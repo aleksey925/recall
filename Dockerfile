@@ -37,10 +37,10 @@ WORKDIR /opt/app
 USER app
 
 VOLUME /data
-EXPOSE 7373
+EXPOSE 7575
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --quiet --spider --tries=1 http://127.0.0.1:7373/ping || exit 1
+    CMD wget --quiet --spider --tries=1 http://127.0.0.1:7575/ping || exit 1
 
 ENTRYPOINT ["/opt/app/recall"]
 CMD ["serve"]

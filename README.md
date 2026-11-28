@@ -69,10 +69,10 @@ and no editing of the vocabulary without a network.
 ### Try it on your computer
 
 ```
-docker run --rm -p 7373:7373 -e AUTH_USERS=alice:alice ghcr.io/aleksey925/recall
+docker run --rm -p 7575:7575 -e AUTH_USERS=alice:alice ghcr.io/aleksey925/recall
 ```
 
-Open http://127.0.0.1:7373 and sign in as `alice` with the password `alice`.
+Open http://127.0.0.1:7575 and sign in as `alice` with the password `alice`.
 
 - `--rm` - the data lives only inside the container and is gone when it stops.
 - `AUTH_USERS=alice:alice` - one user with a plain password. Recall warns about
@@ -83,7 +83,7 @@ Open http://127.0.0.1:7373 and sign in as `alice` with the password `alice`.
 ```
 mkdir data
 printf 'alice:%s\n' "$(printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
-docker run -d --name recall -p 7373:7373 -v "$PWD/data:/data" \
+docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   -e AUTH_USERS_FILE=/data/users ghcr.io/aleksey925/recall
 ```
 
@@ -103,7 +103,7 @@ for Docker Compose.
 docker pull ghcr.io/aleksey925/recall
 ```
 
-The image runs as uid 1001, keeps its data in `/data` and listens on port 7373.
+The image runs as uid 1001, keeps its data in `/data` and listens on port 7575.
 A health check calls `/ping`.
 
 ### From source
@@ -166,7 +166,7 @@ Every setting is a command line flag and an environment variable.
 
 | Variable           | Flag                 | Default                  | Meaning                                                                                                              |
 | ------------------ | -------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `LISTEN`           | `--listen`           | `:7373`                  | address to listen on                                                                                                 |
+| `LISTEN`           | `--listen`           | `:7575`                  | address to listen on                                                                                                 |
 | `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                               |
 | `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                       |
 | `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                    |

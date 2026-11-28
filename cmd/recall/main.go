@@ -38,7 +38,7 @@ type dataOptions struct {
 }
 
 type serveOptions struct {
-	Listen string `long:"listen" env:"LISTEN" default:":7373" description:"address to listen on"`
+	Listen string `long:"listen" env:"LISTEN" default:":7575" description:"address to listen on"`
 	dataOptions
 
 	Auth struct {

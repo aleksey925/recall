@@ -24,7 +24,7 @@ func TestServeDefaults(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, serveCommand, name)
 	opts := cmds.Serve
-	assert.Equal(t, ":7373", opts.Listen)
+	assert.Equal(t, ":7575", opts.Listen)
 	assert.Equal(t, "/data", opts.DataDir)
 	assert.Equal(t, "/data/session.key", opts.Auth.SecretFile)
 	assert.Equal(t, "auto", opts.Auth.Secure)

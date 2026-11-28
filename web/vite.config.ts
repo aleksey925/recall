@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 import { themes } from './vite.themes.ts';
 
-const backend = 'http://127.0.0.1:7373';
+const backend = 'http://127.0.0.1:7575';
 
 const serverPaths = ['/api', '/static', '/login', '/logout', '/ping', '/manifest.webmanifest', '/sw.js'];
 

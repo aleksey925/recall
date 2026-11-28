@@ -39,7 +39,7 @@ snapshot:
 
 run:
 	go run ./cmd/recall serve \
-    --listen=:7373 \
+    --listen=:7575 \
     --data-dir=./var \
     --auth.users=admin:admin \
     --library.dir=./examples/library
