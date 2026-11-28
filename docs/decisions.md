@@ -75,3 +75,7 @@ Format: date, stage, what was decided and why (1-2 lines).
   the pause switch on the edit screen is inactive for a started word.
 - 2026-11-25, stage 5: "Learned today" is counted from cards (see
   docs/design/learning.md), there is no separate counter in the database.
+- 2026-11-25, stage 6: where the plan and the spec differ, search follows the
+  spec: typos from 4 and 8 letters, 50 results, 150 ms delay.
+- 2026-11-25, stage 6: all query words must match inside one field (term,
+  translation or transcription); a query that mixes fields finds nothing.

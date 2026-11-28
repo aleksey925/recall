@@ -329,14 +329,14 @@ Result: screens 16-17; search works on the local copy, also without a network.
 
 - [x] `web/src/search/norm.ts` - the same normalization as `internal/search`
       (shared fixture `testdata/norm.json`).
-- [ ] In-memory index: for each word - normalized `term`, `translation` and the
+- [x] In-memory index: for each word - normalized `term`, `translation` and the
       separate words of the translation (split by commas and spaces). It is
       rebuilt incrementally on store events.
-- [ ] Ranks by the spec (exact → without accents → starts with → contains →
+- [x] Ranks by the spec (exact → without accents → starts with → contains →
       typo 1-2). Typos: only for a query of ≥3 characters (1 edit) and ≥6 (2
       edits), Damerau-Levenshtein with early exit on length difference. Inside
       a rank - shorter ones go higher, then alphabetical. At most 100 results.
-- [ ] UI: debounce 120 ms, groups "Best match" (ranks 1-3) and "Close matches",
+- [x] UI: debounce 120 ms, groups "Best match" (ranks 1-3) and "Close matches",
       a match type chip, highlighting the found part; tap → word sheet (18/19).
       Empty → screen 17 with the button "Add "…"" (online).
 
