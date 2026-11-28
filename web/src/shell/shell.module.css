@@ -185,6 +185,75 @@ button.row:not(:disabled):active {
   color: var(--recall-danger);
 }
 
+.words {
+  background: var(--recall-card);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.group + .words {
+  margin-top: 16px;
+}
+
+.wordRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 22px;
+  cursor: pointer;
+}
+
+.wordRow + .wordRow {
+  border-top: 1px solid var(--recall-separator);
+}
+
+.wordRow::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--strip);
+}
+
+.wordMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--recall-textSecondary);
+}
+
+.wordTerm {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wordTranslation {
+  font-size: 16px;
+}
+
+.play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--recall-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.play:disabled {
+  color: var(--recall-textFaint);
+  cursor: default;
+}
+
 .note {
   text-align: center;
   font-size: 14px;
@@ -391,18 +460,6 @@ body:has(.tabBar):not(:has(.page:not([data-closing]))) .toast {
   min-height: 44px;
   padding: 0 4px;
   cursor: pointer;
-}
-
-.banner {
-  background: var(--recall-card);
-  color: var(--recall-textSecondary);
-  border-radius: 14px;
-  padding: 10px 14px;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
 }
 
 .center {

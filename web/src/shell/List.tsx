@@ -1,6 +1,8 @@
-import { CaretRight } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { CaretRight, Play } from '@phosphor-icons/react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
+
+import type { WordStatus } from '../learn/status';
 
 import s from './shell.module.css';
 
@@ -70,4 +72,58 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
 
 export function Note({ children }: { children: ReactNode }) {
   return <p className={s.note}>{children}</p>;
+}
+
+export function WordGroup({ children, label }: { children: ReactNode; label?: string }) {
+  return (
+    <>
+      {label !== undefined && <div className={s.groupLabel}>{label}</div>}
+      <div className={s.words}>{children}</div>
+    </>
+  );
+}
+
+interface WordRowProps {
+  color: WordStatus['color'];
+  meta: ReactNode;
+  term: string;
+  translation: string;
+  end?: ReactNode;
+  canPlay: boolean;
+  onOpen: () => void;
+  onPlay: () => void;
+  testId: string;
+}
+
+export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, onPlay, testId }: WordRowProps) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      className={s.wordRow}
+      style={{ '--strip': `var(--recall-${color})` } as CSSProperties}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      data-testid={testId}
+    >
+      <span className={s.rowBody}>
+        <span className={s.wordMeta}>{meta}</span>
+        <span className={s.wordTerm}>{term}</span>
+        <span className={s.wordTranslation}>{translation}</span>
+      </span>
+      {end}
+      <button
+        type="button"
+        className={s.play}
+        aria-label="Listen"
+        disabled={!canPlay}
+        onClick={(e) => {
+          e.stopPropagation();
+          onPlay();
+        }}
+      >
+        <Play size={22} />
+      </button>
+    </div>
+  );
 }

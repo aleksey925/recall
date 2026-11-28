@@ -1,4 +1,4 @@
-import { MagnifyingGlass, Play, Plus, X, XCircle } from '@phosphor-icons/react';
+import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
@@ -7,6 +7,7 @@ import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
 import { LangChip } from '../shell/Bits';
+import { WordGroup, WordRow } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -66,44 +67,33 @@ export function Search() {
     const status = wordStatus(hit.word, state.cards, state.settings);
     const label = chip(hit);
     return (
-      <div
+      <WordRow
         key={hit.word.id}
-        role="button"
-        tabIndex={0}
-        className={s.hit}
-        style={{ '--strip': `var(--recall-${status.color})` } as React.CSSProperties}
-        onClick={() => setOpen(hit.word.id)}
-        onKeyDown={(e) => e.key === 'Enter' && setOpen(hit.word.id)}
-        data-testid="search-hit"
-      >
-        <span className={s.hitBody}>
-          <span className={s.hitMeta}>
+        color={status.color}
+        meta={
+          <>
             {category !== undefined && <LangChip lang={category.lang} />}
             {category?.name}
-          </span>
-          <span className={s.hitTerm}>{hit.word.term}</span>
-          <span className={s.hitTranslation}>{hit.word.translation}</span>
-        </span>
-        {label !== null && (
-          <span className={hit.rank === 2 ? `${s.chip} ${s.chipGreen}` : hit.rank === 3 ? `${s.chip} ${s.chipAccent}` : s.chip} data-testid="search-chip">
-            {label}
-          </span>
-        )}
-        <button
-          type="button"
-          className={s.play}
-          aria-label="Listen"
-          disabled={category === undefined || !voices.has(category.lang)}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (category !== undefined) {
-              void speech.speak(hit.word.term, category.lang, state.settings.speech_rate);
-            }
-          }}
-        >
-          <Play size={22} />
-        </button>
-      </div>
+          </>
+        }
+        term={hit.word.term}
+        translation={hit.word.translation}
+        end={
+          label !== null && (
+            <span className={hit.rank === 2 ? `${s.chip} ${s.chipGreen}` : hit.rank === 3 ? `${s.chip} ${s.chipAccent}` : s.chip} data-testid="search-chip">
+              {label}
+            </span>
+          )
+        }
+        canPlay={category !== undefined && voices.has(category.lang)}
+        onOpen={() => setOpen(hit.word.id)}
+        onPlay={() => {
+          if (category !== undefined) {
+            void speech.speak(hit.word.term, category.lang, state.settings.speech_rate);
+          }
+        }}
+        testId="search-hit"
+      />
     );
   };
 
@@ -150,14 +140,12 @@ export function Search() {
       )}
       {best.length > 0 && (
         <>
-          <div className={s.groupLabel}>Best match</div>
-          <div className={s.group}>{best.map(row)}</div>
+          <WordGroup label="Best match">{best.map(row)}</WordGroup>
         </>
       )}
       {close.length > 0 && (
         <>
-          <div className={s.groupLabel}>Close matches · ranked by similarity</div>
-          <div className={s.group}>{close.map(row)}</div>
+          <WordGroup label="Close matches · ranked by similarity">{close.map(row)}</WordGroup>
         </>
       )}
       {hits.length > 0 && (

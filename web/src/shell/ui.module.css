@@ -97,6 +97,26 @@
   cursor: pointer;
 }
 
+.speak {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--recall-accent);
+  background: none;
+  color: var(--recall-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
 .pill {
   flex: none;
   min-height: 40px;
@@ -307,6 +327,7 @@
 }
 
 .round,
+.speak,
 .pill,
 .fab,
 .filterChip,
@@ -316,6 +337,7 @@
 }
 
 .round:not(:disabled):active,
+.speak:not(:disabled):active,
 .pill:not(:disabled):active,
 .fab:not(:disabled):active,
 .filterChip:active,
@@ -323,4 +345,9 @@
 .link:active {
   opacity: 0.5;
   transition: var(--press-in);
+}
+
+.speak:disabled {
+  color: var(--recall-textFaint);
+  cursor: default;
 }

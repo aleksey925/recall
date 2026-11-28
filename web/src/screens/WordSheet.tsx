@@ -20,6 +20,7 @@ import { LangChip } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { SheetFrame } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
+import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
 
@@ -132,7 +133,7 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
         <div className={w.card}>
           <div className={w.cardTop}>
             <span className={w.status}>
-              <span className={w.dot} style={{ background: `var(--recall-${status.color})` }} />
+              <span className={ui.dot} style={{ background: `var(--recall-${status.color})` }} />
               {status.label}
             </span>
             <button type="button" className={w.close} aria-label="Close" onClick={onClose}>
@@ -151,7 +152,7 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
             </div>
             <button
               type="button"
-              className={w.speak}
+              className={ui.speak}
               aria-label="Listen"
               disabled={!canSpeak}
               onClick={() => void speech.speak(word.term, category.lang, state.settings.speech_rate)}

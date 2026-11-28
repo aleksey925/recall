@@ -23,80 +23,6 @@
   white-space: nowrap;
 }
 
-.words {
-  background: var(--recall-card);
-  border-radius: 14px;
-  margin-top: 16px;
-  overflow: hidden;
-}
-
-.wordCard {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px 7px 22px;
-  cursor: pointer;
-  color: var(--recall-text);
-}
-
-.wordCard + .wordCard {
-  border-top: 1px solid var(--recall-separator);
-}
-
-.wordCard::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--strip);
-}
-
-.wordBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.wordStatus {
-  font-size: 14px;
-  color: var(--recall-textSecondary);
-}
-
-.wordTerm {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.wordTranslation {
-  font-size: 16px;
-}
-
-.play {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: var(--recall-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.sectionLabel {
-  font-size: 14px;
-  color: var(--recall-textSecondary);
-  padding: 0 16px;
-  margin: 20px 0 6px;
-}
-
 .share {
   font-size: 16px;
   color: var(--recall-accent);
@@ -106,9 +32,4 @@
   font-size: 13px;
   color: var(--recall-textSecondary);
   margin: 7px 16px 16px;
-}
-
-.play:disabled {
-  color: var(--recall-textFaint);
-  cursor: default;
 }

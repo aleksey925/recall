@@ -3,7 +3,6 @@ import {
   DownloadSimple,
   FileArrowDown,
   PencilSimple,
-  Play,
   Plus,
   ShareNetwork,
   SortAscending,
@@ -22,7 +21,7 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { BackHeader, LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
 import { errorText } from '../shell/errors';
-import { Group, Row } from '../shell/List';
+import { Group, Row, WordGroup, WordRow } from '../shell/List';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -73,8 +72,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
   }, [words, order, state.cards, state.settings]);
   return (
     <>
-      <div className={v.sectionLabel}>{label ?? `Words · ${words.length}`}</div>
-      <Group>
+      <Group label={label ?? `Words · ${words.length}`}>
         <Row
           icon={<SortAscending size={24} />}
           hint={<span className={v.share}>{orderLabels[order]}</span>}
@@ -89,41 +87,24 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
         </Row>
       </Group>
       {sorted.length > 0 && (
-        <div className={v.words}>
+        <WordGroup>
           {sorted.map((word) => {
             const status = wordStatus(word, state.cards, state.settings);
             return (
-              <div
+              <WordRow
                 key={word.id}
-                role="button"
-                tabIndex={0}
-                className={v.wordCard}
-                style={{ '--strip': `var(--recall-${status.color})` } as React.CSSProperties}
-                onClick={() => setOpen(word.id)}
-                onKeyDown={(e) => e.key === 'Enter' && setOpen(word.id)}
-                data-testid="word-row"
-              >
-                <span className={v.wordBody}>
-                  <span className={v.wordStatus}>{status.label}</span>
-                  <span className={v.wordTerm}>{word.term}</span>
-                  <span className={v.wordTranslation}>{word.translation}</span>
-                </span>
-                <button
-                  type="button"
-                  className={v.play}
-                  aria-label="Listen"
-                  disabled={!canSpeak}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void speech.speak(word.term, lang, state.settings.speech_rate);
-                  }}
-                >
-                  <Play size={22} />
-                </button>
-              </div>
+                color={status.color}
+                meta={status.label}
+                term={word.term}
+                translation={word.translation}
+                canPlay={canSpeak}
+                onOpen={() => setOpen(word.id)}
+                onPlay={() => void speech.speak(word.term, lang, state.settings.speech_rate)}
+                testId="word-row"
+              />
             );
           })}
-        </div>
+        </WordGroup>
       )}
       <WordSheet wordId={open} onClose={() => setOpen(null)} />
     </>

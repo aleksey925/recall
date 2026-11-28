@@ -148,14 +148,6 @@
   cursor: default;
 }
 
-.rowBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
 .muted {
   color: var(--recall-textSecondary);
   font-size: 14px;
@@ -328,12 +320,6 @@
   margin-top: 14px;
 }
 
-.readAs {
-  color: var(--recall-textSecondary);
-  font-size: 13px;
-  margin: 8px 16px 0;
-}
-
 .drop[hidden] {
   display: none;
 }
@@ -363,6 +349,7 @@
   font-size: 14px;
 }
 
+.readAs,
 .formatsNote {
   color: var(--recall-textSecondary);
   font-size: 13px;

@@ -80,10 +80,12 @@ screens by these numbers.
   in `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
   41px. Mantine gives 1.55, and with it every row and block of text stood
   taller and looser.
-- A list of words (a category, search) is one group: a row per word with a 4px
-  strip of the status color 8px from the left, the status in 14px, the word in
-  16px bold and the translation in 16px, with 3px between the lines, 81px high
-  in a category; in search the first line holds the language chip, 84px.
+- A list of words (a category, search) is one group, `WordGroup` and `WordRow`
+  in `web/src/shell/List.tsx`, so both screens draw it the same: a row per word
+  with a 4px strip of the status color 8px from the left, the status in 14px,
+  the word in 16px bold and the translation in 16px, with 3px between the
+  lines, 81px high in a category; in search the first line holds the language
+  chip, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.

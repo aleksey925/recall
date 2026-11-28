@@ -14,6 +14,7 @@ import { go, historyIndex, useBack, useSheetClose } from '../shell/nav';
 import { Segmented } from '../shell/Segmented';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
+import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
 import { CategorySheet } from './CategorySheet';
@@ -410,7 +411,7 @@ export function Import() {
                 <span className={disabled ? `${ui.box} ${s.boxDashed}` : on ? `${ui.box} ${ui.boxOn}` : ui.box}>
                   {on && !disabled && <Check size={16} weight="bold" />}
                 </span>
-                <span className={s.rowBody}>
+                <span className={shell.rowBody}>
                   <span>
                     <b>{row.term}</b> <span className={s.muted}>{row.transcription}</span>
                   </span>

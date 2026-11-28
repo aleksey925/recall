@@ -35,6 +35,7 @@ import { Group, Row } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
 import { ActionSheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
+import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
 
@@ -294,7 +295,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   return (
     <div className={st.screen} onPointerDown={() => (touched.current = true)}>
       <div className={st.top}>
-        <button type="button" className={st.round} aria-label="Back" onClick={back} data-testid="study-back">
+        <button type="button" className={ui.round} aria-label="Back" onClick={back} data-testid="study-back">
           <ArrowLeft size={22} />
         </button>
         <div className={st.segments}>
@@ -487,7 +488,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
         <div className={st.term} data-testid="card-term">
           {word.term}
         </div>
-        <button type="button" className={st.speak} aria-label="Listen" disabled={!canSpeak} onClick={() => say(word.term)}>
+        <button type="button" className={ui.speak} aria-label="Listen" disabled={!canSpeak} onClick={() => say(word.term)}>
           <Play size={22} />
         </button>
       </div>
@@ -512,7 +513,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
     >
       <div className={st.cardTop}>
         <span className={st.status}>
-          <span className={st.dot} style={{ background: `var(--recall-${status.color})` }} />
+          <span className={ui.dot} style={{ background: `var(--recall-${status.color})` }} />
           <span data-testid="card-status">{status.label}</span>
         </span>
         <button type="button" className={st.more} aria-label="Card actions" onClick={onMenu} data-testid="card-more">

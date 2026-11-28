@@ -53,12 +53,6 @@
   font-size: 15px;
 }
 
-.dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-}
-
 .close {
   width: 44px;
   height: 44px;
@@ -93,20 +87,6 @@
   font-size: 36px;
   line-height: 1.15;
   word-break: break-word;
-}
-
-.speak {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1.5px solid var(--recall-accent);
-  background: none;
-  color: var(--recall-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
 }
 
 .transcription {
@@ -215,11 +195,6 @@
   }
 }
 
-.speak:disabled {
-  color: var(--recall-textFaint);
-  cursor: default;
-}
-
 .examplePlay:disabled {
   color: var(--recall-textFaint);
   cursor: default;
@@ -238,14 +213,12 @@
 }
 
 .close,
-.speak,
 .examplePlay,
 .action {
   transition: var(--press-out);
 }
 
 .close:active,
-.speak:not(:disabled):active,
 .examplePlay:not(:disabled):active {
   opacity: 0.5;
   transition: var(--press-in);

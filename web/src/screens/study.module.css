@@ -11,20 +11,6 @@
   gap: 10px;
 }
 
-.round {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--recall-card);
-  color: var(--recall-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
 .segments {
   flex: 1;
   display: flex;
@@ -140,12 +126,6 @@
   font-size: 16px;
 }
 
-.dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-}
-
 .more {
   width: 26px;
   height: 26px;
@@ -180,20 +160,6 @@
   font-size: 34px;
   line-height: 1.2;
   word-break: break-word;
-}
-
-.speak {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1.5px solid var(--recall-accent);
-  background: none;
-  color: var(--recall-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
 }
 
 .transcription {
@@ -416,16 +382,9 @@
   }
 }
 
-.speak:disabled {
-  color: var(--recall-textFaint);
-  cursor: default;
-}
-
-.round,
 .segment,
 .undo,
 .more,
-.speak,
 .tool,
 .check,
 .choice,
@@ -435,11 +394,9 @@
   transition: var(--press-out);
 }
 
-.round:not(:disabled):active,
 .segment:active,
 .undo:not(:disabled):active,
 .more:active,
-.speak:not(:disabled):active,
 .tool:active,
 .check:active,
 .choice:not(:disabled):active,
