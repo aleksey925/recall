@@ -372,49 +372,6 @@ button.row:not(:disabled):active {
   animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.actionSheet {
-  position: fixed;
-  left: 50%;
-  bottom: var(--keyboard, 0px);
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 430px;
-  max-height: calc(92dvh - var(--keyboard, 0px) - var(--keyboard-top, 0px));
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 0 8px calc(env(safe-area-inset-bottom) + 8px);
-  z-index: 41;
-  overscroll-behavior: contain;
-  outline: none;
-  animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.actionSheet[data-closing] {
-  pointer-events: none;
-}
-
-.actionSheet .group {
-  background: var(--recall-actionSheet);
-}
-
-.actionSheet .group + .group {
-  margin-top: 8px;
-}
-
-.actionSheet .row {
-  min-height: 52px;
-  font-size: 16px;
-}
-
-.actionSheet .row + .row::before {
-  right: 12px;
-  border-top-color: var(--recall-controlTrack);
-}
-
-.actionSheet .row:not(.danger) .rowIcon {
-  color: var(--recall-text);
-}
-
 .menu .group {
   background: var(--recall-fill);
 }

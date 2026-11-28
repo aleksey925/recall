@@ -127,9 +127,10 @@ screens by these numbers.
   can still be undone.
 - No new words left looks again when the local data change, so the words of
   categories chosen in Choose categories come at once.
-- The card actions (07) are an action sheet: Edit (own word), Copy to
-  category…, Show this word later (new word), Mark as already known, Reset word
-  progress (review card), Delete (own word), and Cancel apart.
+- The card actions (07) are a menu sheet with the word and "translation · in
+  Animals" on top, in groups: Edit (own word), Copy to category…; Show this
+  word later (new word), Mark as already known, Reset word progress (review
+  card); Delete word (own word).
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
   come after all other new words, the earliest first, from any category, as

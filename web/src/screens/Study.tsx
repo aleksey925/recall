@@ -14,7 +14,6 @@ import {
   Play,
   SquaresFour,
   Trash,
-  X,
 } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -33,7 +32,7 @@ import { norm } from '../search/norm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
-import { ActionSheet } from '../shell/Sheet';
+import { MenuSheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -377,10 +376,16 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
           step={serial}
         />
       )}
-      <ActionSheet open={menu} onClose={() => setMenu(false)} testId="card-menu">
+      <MenuSheet
+        open={menu}
+        onClose={() => setMenu(false)}
+        title={word?.term ?? ''}
+        subtitle={`${word?.translation ?? ''} · in ${category?.name ?? ''}`}
+        testId="card-menu"
+      >
         <Group>
           {category?.owner === session.user && (
-            <Row icon={<PencilSimple size={24} />} disabled={!online} onClick={() => {
+            <Row icon={<PencilSimple size={22} weight="light" />} disabled={!online} onClick={() => {
               setMenu(false);
               if (word !== undefined) {
                 navigate(`/words/${word.id}/edit`);
@@ -389,37 +394,36 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
               Edit
             </Row>
           )}
-          <Row icon={<Copy size={24} />} disabled={!online} onClick={() => {
+          <Row icon={<Copy size={22} weight="light" />} disabled={!online} onClick={() => {
             setMenu(false);
             setCopyOf(word?.id ?? null);
           }}>
             Copy to category…
           </Row>
+        </Group>
+        <Group>
           {item?.kind === 'new' && (
-            <Row icon={<ClockCountdown size={24} />} onClick={() => skipWith('later')} testId="card-later">
+            <Row icon={<ClockCountdown size={22} weight="light" />} onClick={() => skipWith('later')} testId="card-later">
               Show this word later
             </Row>
           )}
-          <Row icon={<ClipboardText size={24} />} onClick={() => skipWith('known')} testId="card-known">
+          <Row icon={<ClipboardText size={22} weight="light" />} onClick={() => skipWith('known')} testId="card-known">
             Mark as already known
           </Row>
           {item?.kind === 'review' && (
-            <Row icon={<ArrowCounterClockwise size={24} />} onClick={() => skipWith('reset')} testId="card-reset">
+            <Row icon={<ArrowCounterClockwise size={22} weight="light" />} onClick={() => skipWith('reset')} testId="card-reset">
               Reset word progress
             </Row>
           )}
-          {category?.owner === session.user && (
-            <Row icon={<Trash size={24} />} danger disabled={!online} onClick={() => void remove()}>
-              Delete
+        </Group>
+        {category?.owner === session.user && (
+          <Group>
+            <Row icon={<Trash size={22} weight="light" />} danger disabled={!online} onClick={() => void remove()}>
+              Delete word
             </Row>
-          )}
-        </Group>
-        <Group>
-          <Row icon={<X size={24} />} onClick={() => setMenu(false)}>
-            Cancel
-          </Row>
-        </Group>
-      </ActionSheet>
+          </Group>
+        )}
+      </MenuSheet>
       <CopySheet wordId={copyOf} lang={category?.lang ?? ''} onClose={() => setCopyOf(null)} />
     </div>
   );

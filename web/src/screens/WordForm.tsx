@@ -16,7 +16,7 @@ import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { confirm } from '../shell/confirm';
 import { useBack, useSheetClose } from '../shell/nav';
-import { ActionSheet, HelpSheet, Sheet } from '../shell/Sheet';
+import { HelpSheet, MenuSheet, Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 
@@ -409,10 +409,16 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
           ))}
         </Group>
       </Sheet>
-      <ActionSheet open={duplicate !== null} onClose={() => setDuplicate(null)} testId="duplicate-actions">
+      <MenuSheet
+        open={duplicate !== null}
+        onClose={() => setDuplicate(null)}
+        title={duplicate?.term ?? ''}
+        subtitle={`${duplicate?.translation ?? ''} · in ${duplicate === null ? '' : (state.categories.get(duplicate.category_id)?.name ?? '')}`}
+        testId="duplicate-actions"
+      >
         <Group>
           <Row
-            icon={<PencilSimple size={24} />}
+            icon={<PencilSimple size={22} weight="light" />}
             onClick={() => {
               const target = duplicate;
               setDuplicate(null);
@@ -424,16 +430,16 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
           >
             Edit existing word
           </Row>
-          <Row icon={<Copy size={24} />} onClick={() => void copyDuplicate()} disabled={!online || category === undefined} testId="duplicate-copy">
+          <Row
+            icon={<Copy size={22} weight="light" />}
+            onClick={() => void copyDuplicate()}
+            disabled={!online || category === undefined}
+            testId="duplicate-copy"
+          >
             Copy to “{category?.name}”
           </Row>
         </Group>
-        <Group>
-          <Row icon={<X size={24} />} onClick={() => setDuplicate(null)}>
-            Cancel
-          </Row>
-        </Group>
-      </ActionSheet>
+      </MenuSheet>
       <CategorySheet open={newCategory} onClose={() => setNewCategory(false)} onSaved={(id) => setCategoryId(id)} />
     </div>
   );

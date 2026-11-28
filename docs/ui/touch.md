@@ -28,15 +28,13 @@ and the keyboard. The code is in `web/src/shell/`.
   it.
 - Each sheet is a layer of its own in `body`, so the one opened last is on top,
   whatever it is.
-- An action sheet (`ActionSheet`: the card actions 07, the duplicate
-  actions 15) floats 8px from the sides and the bottom with no handle, as iOS
-  draws one: a group of actions, and Cancel apart.
-- A menu sheet (`MenuSheet`: the category actions 31, the word actions 32) is a
-  sheet with a handle. On top: an icon when there is one, the name in 17px
-  semibold, a gray 14px line under it, and a round 44px ✕. Then the actions in
-  groups of `fill`, rows 50px high in 17px, light 22px icons in the text color,
-  the line between rows starting under the icon, no captions, Delete in red as
-  a group of its own.
+- Every menu of actions is a menu sheet (`MenuSheet`: the card actions 07, the
+  duplicate actions 15, the category actions 31, the word actions 32), a sheet
+  with a handle. On top: an icon when there is one, the name in 17px semibold,
+  a gray 14px line under it, and a round 44px ✕. Then the actions in groups of
+  `fill`, rows 50px high in 17px, light 22px icons in the text color, the line
+  between rows starting under the icon, no captions, Delete in red as a group
+  of its own.
 
 ## Screens that are sheets
 

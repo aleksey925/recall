@@ -155,14 +155,6 @@ export function SheetFrame({ open, onClose, panelClass, overlayClass, children, 
   );
 }
 
-export function ActionSheet({ open, onClose, children, testId }: { open: boolean; onClose: () => void; children: ReactNode; testId?: string }) {
-  return (
-    <SheetFrame open={open} onClose={onClose} panelClass={s.actionSheet} overlayClass={s.overlay} testId={testId}>
-      {children}
-    </SheetFrame>
-  );
-}
-
 interface SheetProps {
   open: boolean;
   onClose: () => void;
@@ -191,14 +183,19 @@ interface MenuSheetProps {
 }
 
 export function MenuSheet({ open, onClose, icon, title, subtitle, children, testId }: MenuSheetProps) {
+  const [kept, setKept] = useState({ icon, title, subtitle });
+  if (open && (kept.title !== title || kept.subtitle !== subtitle)) {
+    setKept({ icon, title, subtitle });
+  }
+  const head = open ? { icon, title, subtitle } : kept;
   return (
     <SheetFrame open={open} onClose={onClose} panelClass={`${s.sheet} ${s.menu}`} overlayClass={s.overlay} testId={testId}>
       <div className={s.handle} />
       <div className={s.menuHead}>
-        {icon}
+        {head.icon}
         <div className={s.menuTitles}>
-          <div className={s.menuTitle}>{title}</div>
-          <div className={s.menuSubtitle}>{subtitle}</div>
+          <div className={s.menuTitle}>{head.title}</div>
+          <div className={s.menuSubtitle}>{head.subtitle}</div>
         </div>
         <button type="button" className={s.menuClose} aria-label="Close" onClick={onClose}>
           <X size={20} />
