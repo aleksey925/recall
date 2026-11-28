@@ -82,11 +82,16 @@ export function orderReview(cards: Card[], seed: number): Card[] {
   const buckets = new Map<number, Card[]>();
   for (const card of cards) {
     const day = dayStart(new Date((card.due_at ?? 0) * 1000)).getTime();
-    buckets.set(day, [...(buckets.get(day) ?? []), card]);
+    const bucket = buckets.get(day);
+    if (bucket === undefined) {
+      buckets.set(day, [card]);
+    } else {
+      bucket.push(card);
+    }
   }
   const res: Card[] = [];
   for (const day of [...buckets.keys()].sort((a, b) => a - b)) {
-    const list = [...(buckets.get(day) ?? [])].sort((a, b) => cardKey(a.word_id, a.direction).localeCompare(cardKey(b.word_id, b.direction)));
+    const list = (buckets.get(day) ?? []).sort((a, b) => cardKey(a.word_id, a.direction).localeCompare(cardKey(b.word_id, b.direction)));
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [list[i], list[j]] = [list[j] as Card, list[i] as Card];

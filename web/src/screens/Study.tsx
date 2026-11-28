@@ -22,7 +22,7 @@ import { useNavigate, useParams } from 'react-router';
 import { imageURL, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
-import { act, undoAction } from '../learn/act';
+import { newAction, undoAction } from '../learn/act';
 import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
 import { daysUntil } from '../learn/day';
@@ -100,38 +100,29 @@ export class Deck {
   history: Entry[] = [];
 
   next(mode: Mode, state: LocalState): Item | Done {
-    const waiting = newWords(state).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
-    const fresh = [...waiting.filter((id) => !this.later.has(id)), ...waiting.filter((id) => this.later.has(id))];
-    const reviews = orderReview(
-      dueCards(state).filter((c) => !this.answered.has(cardKey(c.word_id, c.direction))),
-      this.seed,
-    );
-    const goal = learnedToday(state) >= state.settings.daily_goal && !this.keepGoing;
-    const dueAgain = this.again.find((a) => a.at <= this.shown);
     const newItem = (id: number): Item => ({ kind: 'new', wordId: id, direction: 'fwd' });
     const reviewItem = (c: Card): Item => ({ kind: 'review', wordId: c.word_id, direction: c.direction });
+    if (mode === 'review') {
+      const first = this.reviews(state)[0];
+      return first === undefined ? (this.retrain[0] ?? 'no-review') : reviewItem(first);
+    }
+    const dueAgain = this.again.find((a) => a.at <= this.shown);
+    if (dueAgain !== undefined) {
+      return dueAgain.item;
+    }
+    const goal = learnedToday(state) >= state.settings.daily_goal && !this.keepGoing;
+    if (mode === 'learn' && goal) {
+      return 'goal';
+    }
+    const fresh = this.fresh(state);
     if (mode === 'learn') {
-      if (dueAgain !== undefined) {
-        return dueAgain.item;
-      }
-      if (goal) {
-        return 'goal';
-      }
       const first = fresh[0];
       if (first !== undefined && !this.later.has(first)) {
         return newItem(first);
       }
       return this.again[0]?.item ?? (first === undefined ? 'no-new' : newItem(first));
     }
-    if (mode === 'review') {
-      if (reviews[0] !== undefined) {
-        return reviewItem(reviews[0]);
-      }
-      return this.retrain[0] ?? 'no-review';
-    }
-    if (dueAgain !== undefined) {
-      return dueAgain.item;
-    }
+    const reviews = this.reviews(state);
     const canNew = !goal && fresh[0] !== undefined;
     if (canNew && fresh[0] !== undefined && (this.sinceNew >= mixedReviewsPerNew || reviews.length === 0)) {
       return newItem(fresh[0]);
@@ -140,6 +131,18 @@ export class Deck {
       return reviewItem(reviews[0]);
     }
     return this.again[0]?.item ?? this.retrain[0] ?? (goal ? 'goal' : 'no-review');
+  }
+
+  private fresh(state: LocalState): number[] {
+    const waiting = newWords(state).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
+    return [...waiting.filter((id) => !this.later.has(id)), ...waiting.filter((id) => this.later.has(id))];
+  }
+
+  private reviews(state: LocalState): Card[] {
+    return orderReview(
+      dueCards(state).filter((c) => !this.answered.has(cardKey(c.word_id, c.direction))),
+      this.seed,
+    );
   }
 }
 
@@ -190,7 +193,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     }
   }, [state]);
 
-  const answer = async (good: boolean) => {
+  const answer = (good: boolean) => {
     if (item === null) {
       return;
     }
@@ -219,7 +222,8 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     if (item.kind === 'review' && !good) {
       d.retrain.push({ ...item, retrain: true });
     }
-    const action = await act(session, good ? 'got' : 'missed', { word_id: item.wordId, direction: item.direction });
+    const action = newAction(good ? 'got' : 'missed', { word_id: item.wordId, direction: item.direction });
+    void session.sync.enqueue(action);
     d.history.push({ item, action, outcome: item.kind === 'review' && !good ? 'retrain' : 'answered' });
     advance();
   };
@@ -256,13 +260,14 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     setCurrent(entry.item);
   };
 
-  const skipWith = async (kind: 'known' | 'reset' | 'later') => {
+  const skipWith = (kind: 'known' | 'reset' | 'later') => {
     if (item === null) {
       return;
     }
     setMenu(false);
     deck.again = deck.again.filter((a) => itemKey(a.item) !== itemKey(item));
-    const action = await act(session, kind, { word_id: item.wordId });
+    const action = newAction(kind, { word_id: item.wordId });
+    void session.sync.enqueue(action);
     if (kind === 'later') {
       deck.later.add(item.wordId);
     } else {
@@ -289,7 +294,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   };
 
   const reviewTotal = useMemo(() => dueCards(state).length, [state]);
-  const learned = learnedToday(state);
+  const learned = useMemo(() => learnedToday(state), [state]);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
@@ -366,7 +371,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
           category={category}
           revealed={revealed}
           onReveal={() => setRevealed(true)}
-          onAnswer={(good) => void answer(good)}
+          onAnswer={answer}
           onMenu={() => setMenu(true)}
           canSpeakNow={() => touched.current}
           step={serial}
@@ -391,15 +396,15 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             Copy to category…
           </Row>
           {item?.kind === 'new' && (
-            <Row icon={<ClockCountdown size={24} />} onClick={() => void skipWith('later')} testId="card-later">
+            <Row icon={<ClockCountdown size={24} />} onClick={() => skipWith('later')} testId="card-later">
               Show this word later
             </Row>
           )}
-          <Row icon={<ClipboardText size={24} />} onClick={() => void skipWith('known')} testId="card-known">
+          <Row icon={<ClipboardText size={24} />} onClick={() => skipWith('known')} testId="card-known">
             Mark as already known
           </Row>
           {item?.kind === 'review' && (
-            <Row icon={<ArrowCounterClockwise size={24} />} onClick={() => void skipWith('reset')} testId="card-reset">
+            <Row icon={<ArrowCounterClockwise size={24} />} onClick={() => skipWith('reset')} testId="card-reset">
               Reset word progress
             </Row>
           )}
