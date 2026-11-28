@@ -94,7 +94,7 @@ export function Settings() {
 
   return (
     <>
-      <BackHeader title={<span>{t.screens.settings}</span>} />
+      <BackHeader title={<span>{t.screens.settings}</span>} fallback="/menu" />
       {!online && <OfflineNote text="Settings other than the theme are saved online." />}
       <Group label="Appearance">
         <Row hint={value(themeOptions.find((o) => o.value === theme)?.label ?? '')} onClick={() => setOpen('theme')} testId="settings-theme">

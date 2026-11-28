@@ -98,3 +98,43 @@ test('without network the forms are not available', async ({page, context}) => {
     await expect(page.getByTestId('add-category')).toBeDisabled();
     await context.setOffline(false);
 });
+
+test('the question mark next to the learning switch explains it', async ({page}) => {
+    await signIn(page);
+    await page.goto('/words/new');
+    await expect(page.getByTestId('word-learning-hint')).toHaveCount(0);
+
+    await page.getByTestId('word-learning-help').click();
+
+    await expect(page.getByTestId('word-learning-hint')).toContainText('the word is paused');
+});
+
+test('a failed undo shows why', async ({page, context}, info) => {
+    await signIn(page, 'bob');
+    await createCategory(page, `Undo offline ${info.project.name}`);
+    await addWord(page, 'πίνω', 'пить');
+    await page.getByTestId('word-row').click();
+    await page.getByTestId('word-delete').click();
+    await expect(page.getByTestId('word-row')).toHaveCount(0);
+    await context.setOffline(true);
+
+    await page.getByTestId('toast-undo').click();
+
+    await expect(page.getByTestId('toast')).toContainText('No connection');
+    await context.setOffline(false);
+});
+
+test('without a voice for the language the listen buttons are disabled', async ({page}, info) => {
+    await page.addInitScript(() => {
+        if (window.speechSynthesis !== undefined) {
+            Object.defineProperty(window.speechSynthesis, 'getVoices', {value: () => []});
+        }
+    });
+    await signIn(page);
+    await createCategory(page, `Silent ${info.project.name}`);
+    await addWord(page, 'ακούω', 'слышать');
+
+    await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeDisabled();
+    await page.getByTestId('word-row').click();
+    await expect(page.getByTestId('word-sheet').getByRole('button', {name: 'Listen'})).toBeDisabled();
+});

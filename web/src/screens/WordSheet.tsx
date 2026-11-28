@@ -9,9 +9,9 @@ import {
   Trash,
   X,
 } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { imageURL, vocab } from '../api/vocab';
 import { act, undoAction } from '../learn/act';
@@ -21,6 +21,7 @@ import { LangChip } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { useToast } from '../shell/Toast';
 import { speech } from '../tts/speech';
+import { useCanSpeak } from '../tts/useVoices';
 
 import { CopySheet } from './CopySheet';
 import { Examples } from './Examples';
@@ -31,17 +32,12 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
   const state = useLocal();
   const online = useOnline();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const toast = useToast();
   const [copyOf, setCopyOf] = useState<number | null>(null);
-  const [canSpeak, setCanSpeak] = useState(false);
   const word = wordId === null ? undefined : state.words.get(wordId);
   const category = word === undefined ? undefined : state.categories.get(word.category_id);
-
-  useEffect(() => {
-    if (category !== undefined) {
-      void speech.canSpeak(category.lang).then(setCanSpeak);
-    }
-  }, [category]);
+  const canSpeak = useCanSpeak(category?.lang ?? '');
 
   if (wordId === null || word === undefined || category === undefined) {
     return null;
@@ -78,7 +74,7 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
       online: false,
       run: () => void run(async () => {
         const action = await act(session, 'known', { word_id: word.id });
-        toast('Marked as known', { undo: () => void undoAction(session, action) });
+        toast('Marked as known', { undo: () => undoAction(session, action) });
       }),
     },
     hasCards && {
@@ -88,7 +84,7 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
       online: false,
       run: () => void run(async () => {
         const action = await act(session, 'reset', { word_id: word.id });
-        toast('Progress reset', { undo: () => void undoAction(session, action) });
+        toast('Progress reset', { undo: () => undoAction(session, action) });
       }),
     },
     {
@@ -98,7 +94,9 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
       online: false,
       run: () => {
         onClose();
-        navigate(`/vocabulary/${category.id}`);
+        if (pathname !== `/vocabulary/${category.id}`) {
+          navigate(`/vocabulary/${category.id}`);
+        }
       },
     },
     own && {
@@ -111,7 +109,7 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
         const res = await vocab.deleteWord(session, word.id);
         onClose();
         const undoId = res.undo_id;
-        toast('Word deleted', { undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId) });
+        toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
       }),
     },
   ].filter((a) => a !== false);
@@ -138,16 +136,15 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
             <div className={w.term} data-testid="word-term">
               {word.term}
             </div>
-            {canSpeak && (
-              <button
-                type="button"
-                className={w.speak}
-                aria-label="Listen"
-                onClick={() => void speech.speak(word.term, category.lang, state.settings.speech_rate)}
-              >
-                <Play size={22} />
-              </button>
-            )}
+            <button
+              type="button"
+              className={w.speak}
+              aria-label="Listen"
+              disabled={!canSpeak}
+              onClick={() => void speech.speak(word.term, category.lang, state.settings.speech_rate)}
+            >
+              <Play size={22} />
+            </button>
           </div>
           {word.transcription !== '' && <div className={w.transcription}>{word.transcription}</div>}
           <div className={w.translation}>{word.translation}</div>

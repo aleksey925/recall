@@ -102,3 +102,8 @@
   color: var(--recall-textSecondary);
   line-height: 1.35;
 }
+
+.play:disabled {
+  color: var(--recall-textFaint);
+  cursor: default;
+}

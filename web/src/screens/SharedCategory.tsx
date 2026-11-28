@@ -60,7 +60,7 @@ export function SharedCategory({ category }: { category: Category }) {
       if (ok) {
         const res = await vocab.resetCategory(session, category.id);
         const undoId = res.undo_id;
-        toast('Progress reset', { undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId) });
+        toast('Progress reset', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
       }
     });
 
@@ -75,6 +75,7 @@ export function SharedCategory({ category }: { category: Category }) {
   return (
     <>
       <BackHeader
+        fallback="/vocabulary"
         title={
           <>
             <LangChip lang={category.lang} />

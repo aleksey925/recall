@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { Example } from '../api/types';
 import { useSettings } from '../offline/hooks';
 import { speech } from '../tts/speech';
+import { useCanSpeak } from '../tts/useVoices';
 
 import w from './word.module.css';
 
@@ -13,6 +14,7 @@ export function marked(text: string): ReactNode[] {
 
 export function Examples({ examples, lang }: { examples: readonly Example[]; lang: string }) {
   const settings = useSettings();
+  const canSpeak = useCanSpeak(lang);
   if (examples.length === 0) {
     return null;
   }
@@ -24,7 +26,7 @@ export function Examples({ examples, lang }: { examples: readonly Example[]; lan
             <div>{marked(ex.text)}</div>
             {ex.translation !== '' && <div className={w.exampleTranslation}>{marked(ex.translation)}</div>}
           </div>
-          <button type="button" className={w.examplePlay} aria-label="Listen" onClick={() => void speech.speak(ex.text, lang, settings.speech_rate)}>
+          <button type="button" className={w.examplePlay} aria-label="Listen" disabled={!canSpeak} onClick={() => void speech.speak(ex.text, lang, settings.speech_rate)}>
             <Play size={18} />
           </button>
         </div>

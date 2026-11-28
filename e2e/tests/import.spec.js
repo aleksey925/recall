@@ -46,3 +46,43 @@ test('an import is undone from its toast', async ({page}, info) => {
     await page.goto('/vocabulary');
     await expect(page.getByTestId('category-row').filter({hasText: `Undo import ${info.project.name}`})).toHaveCount(0);
 });
+
+test('back walks through the import steps and then leaves the import', async ({page}, info) => {
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('import').click();
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`Steps ${info.project.name}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`steps ${info.project.name}`))});
+    await page.getByTestId('import-rule').click();
+    await expect(page.getByTestId('import-rules')).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByTestId('import-preview')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('import-pick')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});
+
+test('an import started from a category returns to it and back leads to the vocabulary', async ({page}, info) => {
+    await signIn(page, 'bob');
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-category').click();
+    await page.getByTestId('category-name').fill(`Return ${info.project.name}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    const categoryURL = page.url();
+
+    await page.getByTestId('category-import').click();
+    await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`return ${info.project.name}`))});
+    await page.getByTestId('import-apply').click();
+
+    await expect(page).toHaveURL(categoryURL);
+    await expect(page.getByTestId('word-row')).toHaveCount(2);
+    await page.getByTestId('back').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});

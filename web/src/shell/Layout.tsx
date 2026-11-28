@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { SessionGuard } from '../offline/Guard';
 import { t } from '../strings';
 
+import { historyIndex, isStandalone } from './nav';
 import s from './shell.module.css';
 
 const tabRoots = ['/', '/vocabulary', '/menu'];
@@ -41,7 +42,10 @@ function useSwipeBack(enabled: boolean) {
   return {
     onTouchStart: (event: React.TouchEvent) => {
       const touch = event.touches[0];
-      start.current = enabled && touch !== undefined && touch.clientX < edge ? { x: touch.clientX, y: touch.clientY } : null;
+      const target = event.target as Element;
+      const inside = event.currentTarget.contains(target) && target.closest('[data-own-swipe]') === null;
+      start.current =
+        enabled && inside && touch !== undefined && touch.clientX < edge && historyIndex() > 0 ? { x: touch.clientX, y: touch.clientY } : null;
     },
     onTouchEnd: (event: React.TouchEvent) => {
       const from = start.current;
@@ -52,7 +56,7 @@ function useSwipeBack(enabled: boolean) {
       }
       const dx = touch.clientX - from.x;
       if (dx > swipeDistance && Math.abs(touch.clientY - from.y) < dx) {
-        navigate(-1);
+        void navigate(-1);
       }
     },
   };
@@ -60,7 +64,7 @@ function useSwipeBack(enabled: boolean) {
 
 export function Column({ children, full = false }: { children: ReactNode; full?: boolean }) {
   const { pathname } = useLocation();
-  const swipe = useSwipeBack(!tabRoots.includes(pathname));
+  const swipe = useSwipeBack(isStandalone() && !tabRoots.includes(pathname));
   return (
     <div className={s.column} {...swipe}>
       <main className={full ? s.full : s.content}>{children}</main>

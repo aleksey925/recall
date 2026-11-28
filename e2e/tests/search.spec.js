@@ -37,3 +37,15 @@ test('nothing found offers to add the word', async ({page}) => {
     await expect(page).toHaveURL(/\/words\/new\?term=/);
     await expect(page.getByTestId('word-term-input')).toHaveValue('ξκψζθ');
 });
+
+test('closing the search goes back instead of adding a step', async ({page}) => {
+    await signIn(page);
+    await page.getByTestId('tab-vocabulary').click();
+    await page.getByTestId('search-open').click();
+
+    await page.getByTestId('search-close').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+    await page.goBack();
+
+    await expect(page.getByTestId('main')).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import { Check } from '@phosphor-icons/react';
 import { useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { act } from '../learn/act';
 import { compareCategories, wordCount } from '../learn/categories';
@@ -9,6 +9,7 @@ import { langName } from '../langs';
 import { useLocal, useSession } from '../offline/hooks';
 import { LangChip, SheetHeader } from '../shell/Bits';
 import { Row } from '../shell/List';
+import { useBack } from '../shell/nav';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
@@ -17,7 +18,7 @@ import c from './choose.module.css';
 export function Choose() {
   const session = useSession();
   const state = useLocal();
-  const navigate = useNavigate();
+  const back = useBack('/');
   const [query] = useSearchParams();
   const groups = useMemo(() => {
     const sorted = [...state.categories.values()].sort(compareCategories(session.user));
@@ -39,7 +40,7 @@ export function Choose() {
 
   return (
     <div data-testid="choose">
-      <SheetHeader title="Choose categories" action="Done" onAction={() => navigate(-1)} actionTestId="choose-done" />
+      <SheetHeader title="Choose categories" action="Done" onAction={back} actionTestId="choose-done" />
       {(query.has('hint') || state.study.size === 0) && <p className={c.hint}>Choose what to learn</p>}
       {groups.map(([lang, list]) => (
         <section key={lang}>

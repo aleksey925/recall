@@ -26,6 +26,7 @@ import { Group, Row } from '../shell/List';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
+import { useCanSpeak } from '../tts/useVoices';
 
 import { CategorySheet } from './CategorySheet';
 import { SharedCategory } from './SharedCategory';
@@ -55,6 +56,7 @@ export function CategoryScreen() {
 
 export function WordList({ words, lang, label }: { words: Word[]; lang: string; label?: string }) {
   const state = useLocal();
+  const canSpeak = useCanSpeak(lang);
   const [order, setOrder] = useState<Order>(() => recall(orderKey, 'newest') as Order);
   const [open, setOpen] = useState<number | null>(null);
   const sorted = useMemo(() => {
@@ -109,6 +111,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
               type="button"
               className={v.play}
               aria-label="Listen"
+              disabled={!canSpeak}
               onClick={(e) => {
                 e.stopPropagation();
                 void speech.speak(word.term, lang, state.settings.speech_rate);
@@ -142,7 +145,7 @@ function OwnCategory({ id }: { id: number }) {
 
   const undoToast = (text: string, res: WriteResult) => {
     const undoId = res.undo_id;
-    toast(text, { undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId).catch((e: unknown) => toast(errorText(e))) });
+    toast(text, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
   };
   const run = async (fn: () => Promise<void>) => {
     try {
@@ -228,6 +231,7 @@ function OwnCategory({ id }: { id: number }) {
   return (
     <>
       <BackHeader
+        fallback="/vocabulary"
         title={
           <>
             <LangChip lang={category.lang} />
@@ -263,7 +267,7 @@ function OwnCategory({ id }: { id: number }) {
         <Row icon={<Plus size={24} />} to={`/words/new?category=${id}`} disabled={!online} testId="category-add-word">
           Add word
         </Row>
-        <Row icon={<FileArrowDown size={24} />} to={`/import?category=${id}`} disabled={!online}>
+        <Row icon={<FileArrowDown size={24} />} to={`/import?category=${id}`} disabled={!online} testId="category-import">
           Import from CSV
         </Row>
         <Row icon={<DownloadSimple size={24} />} onClick={() => void exportWords()} disabled={!online || words.length === 0} testId="export">

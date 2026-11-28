@@ -29,9 +29,11 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
+import { useBack } from '../shell/nav';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import { speech } from '../tts/speech';
+import { useCanSpeak } from '../tts/useVoices';
 
 import { CopySheet } from './CopySheet';
 import { Examples } from './Examples';
@@ -133,6 +135,7 @@ function Session({ mode }: { mode: Mode }) {
   const state = useLocal();
   const online = useOnline();
   const navigate = useNavigate();
+  const back = useBack('/');
   const toast = useToast();
   const deck = useRef(new Deck());
   const [current, setCurrent] = useState<Item | Done | null>(null);
@@ -247,7 +250,7 @@ function Session({ mode }: { mode: Mode }) {
       deck.current.answered.add(itemKey(item));
       advance();
       const undoId = res.undo_id;
-      toast('Word deleted', { undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId) });
+      toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
     } catch (err) {
       toast(errorText(err));
     }
@@ -267,7 +270,7 @@ function Session({ mode }: { mode: Mode }) {
   return (
     <div className={st.screen} onPointerDown={() => (touched.current = true)}>
       <div className={st.top}>
-        <button type="button" className={st.round} aria-label="Back" onClick={() => navigate('/')} data-testid="study-back">
+        <button type="button" className={st.round} aria-label="Back" onClick={back} data-testid="study-back">
           <ArrowLeft size={22} />
         </button>
         <div className={st.segments}>
@@ -385,7 +388,7 @@ interface CardViewProps {
 function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, canSpeakNow, step }: CardViewProps) {
   const state = useLocal();
   const settings = state.settings;
-  const [canSpeak, setCanSpeak] = useState(false);
+  const canSpeak = useCanSpeak(category.lang);
   const [exercise, setExercise] = useState<'type' | 'choose' | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
@@ -396,10 +399,6 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
   const nativeFirst = item.kind === 'new' && settings.new_side_first === 'native';
   const frontIsTarget = !reverse && !nativeFirst;
   const say = (text: string) => void speech.speak(text, category.lang, settings.speech_rate);
-
-  useEffect(() => {
-    void speech.canSpeak(category.lang).then(setCanSpeak);
-  }, [category.lang]);
 
   useEffect(() => {
     if (settings.auto_pronounce && canSpeak && canSpeakNow() && (frontIsTarget || revealed)) {
@@ -442,11 +441,9 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
         <div className={st.term} data-testid="card-term">
           {word.term}
         </div>
-        {canSpeak && (
-          <button type="button" className={st.speak} aria-label="Listen" onClick={() => say(word.term)}>
-            <Play size={24} />
-          </button>
-        )}
+        <button type="button" className={st.speak} aria-label="Listen" disabled={!canSpeak} onClick={() => say(word.term)}>
+          <Play size={24} />
+        </button>
       </div>
       {settings.show_transcription && word.transcription !== '' && <div className={st.transcription}>{word.transcription}</div>}
     </>
@@ -475,6 +472,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
         swipe.current = null;
         setDx(0);
       }}
+      data-own-swipe
       data-testid="card"
       data-step={step}
       data-kind={item.kind}
@@ -558,12 +556,13 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
 function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number; onKeepGoing: () => void }) {
   const state = useLocal();
   const navigate = useNavigate();
+  const back = useBack('/');
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
   const when = upcoming === null ? '' : upcoming.days === 1 ? 'tomorrow' : `in ${upcoming.days} days`;
   return (
     <div className={st.finished} data-testid={`done-${done}`}>
-      <button type="button" className={st.round} aria-label="Back" onClick={() => navigate('/')}>
+      <button type="button" className={st.round} aria-label="Back" onClick={back}>
         <ArrowLeft size={22} />
       </button>
       <div className={st.finishedBody}>
@@ -607,7 +606,7 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
             Learn new words
           </button>
         )}
-        <button type="button" className={st.secondary} onClick={() => navigate('/')} data-testid="done">
+        <button type="button" className={st.secondary} onClick={back} data-testid="done">
           Done
         </button>
       </div>

@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom';
 
 import { t } from '../strings';
 
+import { errorText } from './errors';
 import s from './shell.module.css';
 
 export const toastLife = 5000;
 
 interface ToastOptions {
-  undo?: () => void;
+  undo?: () => unknown;
 }
 
 interface ToastItem extends ToastOptions {
@@ -52,8 +53,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className={s.toastAction}
                 data-testid="toast-undo"
                 onClick={() => {
-                  item.undo?.();
+                  const undo = item.undo;
                   setItem(null);
+                  if (undo !== undefined) {
+                    Promise.resolve()
+                      .then(undo)
+                      .catch((err: unknown) => show(errorText(err)));
+                  }
                 }}
               >
                 {t.undo}

@@ -117,3 +117,12 @@
   flex: 1;
   font-size: 17px;
 }
+
+.help {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--recall-accent);
+  cursor: pointer;
+}

@@ -303,3 +303,13 @@
 .changed {
   color: var(--recall-accent);
 }
+
+.dropHint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dropHint {
+    display: inline;
+  }
+}

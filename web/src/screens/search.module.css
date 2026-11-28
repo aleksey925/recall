@@ -197,3 +197,8 @@
   color: var(--recall-textFaint);
   cursor: default;
 }
+
+.play:disabled {
+  color: var(--recall-textFaint);
+  cursor: default;
+}

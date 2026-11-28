@@ -1,6 +1,6 @@
-import { ArrowLeft, CaretRight, Check, Copy, FileText, UploadSimple, X } from '@phosphor-icons/react';
+import { ArrowLeft, Check, Copy, FileText, UploadSimple, X } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import { applyPlan, makePlan, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
@@ -10,6 +10,7 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
+import { historyIndex, useBack } from '../shell/nav';
 import { Segmented } from '../shell/Segmented';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
@@ -19,6 +20,7 @@ import { CategorySheet } from './CategorySheet';
 import s from './import.module.css';
 
 type Filter = 'all' | 'new' | 'dup' | 'error';
+type Step = 'pick' | 'preview' | 'rules';
 
 const rules: readonly { value: Rule; label: string; text: string }[] = [
   { value: 'skip', label: 'Skip', text: 'Keep the existing word as is. The file row is ignored.' },
@@ -50,7 +52,8 @@ export function Import() {
   const [newTarget, setNewTarget] = useState<{ name: string; lang: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [step, setStep] = useState<'pick' | 'preview' | 'rules'>('pick');
+  const location = useLocation();
+  const [startIdx] = useState(historyIndex);
   const [picker, setPicker] = useState(false);
   const [newSheet, setNewSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,6 +65,22 @@ export function Import() {
   const [startLearning, setStartLearning] = useState(true);
 
   const category = categoryId === undefined ? undefined : state.categories.get(categoryId);
+  const close = useBack('/vocabulary');
+  const step: Step = plan === null ? 'pick' : ((location.state as { step?: Step } | null)?.step ?? 'pick');
+  const openStep = (next: Step) => void navigate(location.pathname + location.search, { state: { step: next } });
+  const stepBack = () => void navigate(-1);
+
+  const leave = async (target: number) => {
+    const depth = historyIndex() - startIdx;
+    if (depth > 0) {
+      await navigate(-depth);
+    }
+    if (startIdx > 0 && target === wanted) {
+      await navigate(-1);
+    } else {
+      await navigate(`/vocabulary/${target}`, { replace: true });
+    }
+  };
 
   const buildPlan = async (chosen: File, target: Target) => {
     setBusy(true);
@@ -71,7 +90,7 @@ export function Import() {
       setPlan(p);
       setSelected(new Set(p.rows.filter((r) => r.status === 'new' || r.status === 'duplicate').map((r) => r.line)));
       setOverrides({});
-      setStep('preview');
+      openStep('preview');
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -142,14 +161,14 @@ export function Import() {
       });
       const { added, updated } = res.summary;
       const undoId = res.undo_id;
-      navigate(`/vocabulary/${res.summary.category_id}`, { replace: true });
+      await leave(res.summary.category_id);
       toast(`Imported ${added} new${updated > 0 ? `, updated ${updated}` : ''}`, {
-        undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId),
+        undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId),
       });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'plan_expired') {
         setPlan(null);
-        setStep('pick');
+        stepBack();
         setError('The import has expired. Choose the file again.');
       } else {
         setError(errorText(err));
@@ -178,13 +197,13 @@ export function Import() {
     return (
       <div className={s.page} data-testid="import-rules">
         <div className={ui.header}>
-          <button type="button" className={ui.round} aria-label="Back" onClick={() => setStep('preview')}>
+          <button type="button" className={ui.round} aria-label="Back" onClick={stepBack}>
             <ArrowLeft size={22} />
           </button>
           <div className={ui.headerTitle}>
             <span>Duplicates</span>
           </div>
-          <button type="button" className={ui.pill} onClick={() => setStep('preview')}>
+          <button type="button" className={ui.pill} onClick={stepBack}>
             Done
           </button>
         </div>
@@ -230,7 +249,7 @@ export function Import() {
     return (
       <div className={s.page} data-testid="import-preview">
         <div className={ui.header}>
-          <button type="button" className={ui.round} aria-label="Back" onClick={() => setStep('pick')}>
+          <button type="button" className={ui.round} aria-label="Back" onClick={stepBack}>
             <ArrowLeft size={22} />
           </button>
           <div className={ui.headerTitle}>
@@ -248,7 +267,7 @@ export function Import() {
               </span>
             }
             end={<span className={s.change}>Change</span>}
-            onClick={() => setStep('pick')}
+            onClick={stepBack}
           >
             {plan.file_name}
           </Row>
@@ -259,7 +278,7 @@ export function Import() {
             icon={<Copy size={24} className={s.dupIcon} />}
             hint={<span className={s.change}>{rules.find((r) => r.value === rule)?.label} · {duplicates.length} {duplicates.length === 1 ? 'duplicate' : 'duplicates'} found</span>}
             chevron
-            onClick={() => setStep('rules')}
+            onClick={() => openStep('rules')}
             testId="import-rule"
           >
             If a word already exists
@@ -337,7 +356,7 @@ export function Import() {
   return (
     <div className={s.page} data-testid="import-pick">
       <div className={ui.header}>
-        <button type="button" className={ui.round} aria-label="Close" onClick={() => navigate(-1)}>
+        <button type="button" className={ui.round} aria-label="Close" onClick={close}>
           <X size={20} />
         </button>
         <div className={ui.headerTitle}>
@@ -360,7 +379,7 @@ export function Import() {
         </span>
         <span className={s.dropText}>
           <b>{busy ? 'Reading the file…' : file === null ? 'Choose a CSV file' : file.name}</b>
-          <span>or drop it here</span>
+          <span className={s.dropHint}>or drop it here</span>
         </span>
         <input type="file" accept=".csv,text/csv" hidden disabled={!online || busy} onChange={(e) => choose(e.target.files?.[0])} data-testid="import-file" />
       </label>
@@ -405,7 +424,7 @@ export function Import() {
               key={c.id}
               icon={<LangChip lang={c.lang} />}
               hint={langName(c.lang)}
-              end={c.id === categoryId ? <Check size={18} className={ui.check} /> : <CaretRight size={16} />}
+              end={c.id === categoryId ? <Check size={18} className={ui.check} /> : undefined}
               onClick={() => {
                 setCategoryId(c.id);
                 setPicker(false);

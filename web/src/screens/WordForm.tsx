@@ -1,4 +1,4 @@
-import { CaretRight, Copy, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
+import { Check, Copy, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -14,6 +14,7 @@ import { norm } from '../search/norm';
 import { LangChip, OfflineNote, SheetHeader, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
+import { useBack } from '../shell/nav';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
@@ -88,10 +89,12 @@ function WordForm({ word }: { word?: Word }) {
   const [imageId, setImageId] = useState<number | null>(word?.image_id ?? null);
   const fwd = word === undefined ? undefined : wordCards(state.cards, word.id).find((c) => c.direction === 'fwd');
   const [learning, setLearning] = useState(fwd?.state !== 'paused');
+  const started = fwd !== undefined && fwd.state !== 'queued' && fwd.state !== 'paused';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [picker, setPicker] = useState(false);
   const [newCategory, setNewCategory] = useState(false);
+  const [help, setHelp] = useState(false);
   const [duplicate, setDuplicate] = useState<Word | null>(null);
 
   const category: Category | undefined = categoryId === undefined ? undefined : state.categories.get(categoryId);
@@ -100,7 +103,7 @@ function WordForm({ word }: { word?: Word }) {
   const targetLang = category === undefined ? 'Word' : langName(category.lang);
   const native = langName(state.settings.native_lang);
 
-  const close = () => navigate(-1);
+  const close = useBack('/vocabulary');
   const save = async () => {
     if (category === undefined) {
       return;
@@ -141,7 +144,7 @@ function WordForm({ word }: { word?: Word }) {
       const res = await vocab.deleteWord(session, word.id);
       close();
       const undoId = res.undo_id;
-      toast('Word deleted', { undo: undoId === undefined ? undefined : () => void vocab.undo(session, undoId) });
+      toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
     } catch (err) {
       setError(errorText(err));
     }
@@ -309,21 +312,34 @@ function WordForm({ word }: { word?: Word }) {
       <Group>
         <div className={f.toggleRow}>
           <span className={f.toggleLabel}>{word === undefined ? 'Start learning this word' : 'Learning paused'}</span>
-          <span
-            className={ui.check}
-            title={word === undefined ? 'Off: the word waits on pause and is not shown in Learn new' : 'On: the word is not shown in Learn new'}
+          <button
+            type="button"
+            className={f.help}
+            aria-label="What does it mean?"
+            aria-expanded={help}
+            onClick={() => setHelp(!help)}
+            data-testid="word-learning-help"
           >
             <Question size={24} />
-          </span>
+          </button>
           <Switch
             checked={word === undefined ? learning : !learning}
             onChange={(value) => setLearning(word === undefined ? value : !value)}
             label={word === undefined ? 'Start learning this word' : 'Learning paused'}
-            disabled={fwd !== undefined && fwd.state !== 'queued' && fwd.state !== 'paused'}
+            disabled={started}
             testId="word-learning"
           />
         </div>
       </Group>
+      {help && (
+        <p className={ui.hint} data-testid="word-learning-hint">
+          {word === undefined
+            ? 'On: the word goes to Learn new in the usual order. Off: the word is paused and is not shown in Learn new until you start learning it.'
+            : started
+              ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
+              : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
+        </p>
+      )}
       {word !== undefined && (
         <>
           <div className={f.gap} />
@@ -340,7 +356,7 @@ function WordForm({ word }: { word?: Word }) {
             <Row
               key={c.id}
               icon={<LangChip lang={c.lang} />}
-              end={c.id === categoryId ? <CaretRight size={16} /> : undefined}
+              end={c.id === categoryId ? <Check size={18} className={ui.check} /> : undefined}
               onClick={() => {
                 setCategoryId(c.id);
                 setPicker(false);

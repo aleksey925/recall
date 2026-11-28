@@ -7,8 +7,10 @@ import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
 import { LangChip } from '../shell/Bits';
+import { useBack } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
+import { useVoices } from '../tts/useVoices';
 
 import s from './search.module.css';
 import { WordSheet } from './WordSheet';
@@ -37,12 +39,14 @@ export function Search() {
   const state = useLocal();
   const online = useOnline();
   const navigate = useNavigate();
+  const leave = useBack('/vocabulary');
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
   const [query, setQuery] = useState(text);
   const [open, setOpen] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const idx = useIndex();
+  const voices = useVoices([...state.categories.values()].map((c) => c.lang));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -88,6 +92,7 @@ export function Search() {
           type="button"
           className={s.play}
           aria-label="Listen"
+          disabled={category === undefined || !voices.has(category.lang)}
           onClick={(e) => {
             e.stopPropagation();
             if (category !== undefined) {
@@ -126,7 +131,7 @@ export function Search() {
             </button>
           )}
         </label>
-        <button type="button" className={s.close} aria-label="Close search" onClick={() => navigate('/vocabulary')} data-testid="search-close">
+        <button type="button" className={s.close} aria-label="Close search" onClick={leave} data-testid="search-close">
           <X size={26} />
         </button>
       </div>

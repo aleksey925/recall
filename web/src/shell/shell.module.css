@@ -97,6 +97,10 @@
   border-top: 1px solid var(--recall-separator);
 }
 
+.rowStatic {
+  cursor: default;
+}
+
 .row:disabled {
   cursor: default;
   opacity: 0.45;
@@ -272,7 +276,7 @@
 }
 
 @media (hover: hover) {
-  .row:not(:disabled):hover {
+  .row:not(:disabled, .rowStatic):hover {
     opacity: 0.85;
   }
 

@@ -54,6 +54,13 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
       </Link>
     );
   }
+  if (to === undefined && onClick === undefined) {
+    return (
+      <div className={`${className} ${s.rowStatic}`} data-testid={testId}>
+        {body}
+      </div>
+    );
+  }
   return (
     <button type="button" className={className} onClick={onClick} disabled={disabled} data-testid={testId}>
       {body}

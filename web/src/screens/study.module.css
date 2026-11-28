@@ -423,3 +423,8 @@
     opacity: 0.85;
   }
 }
+
+.speak:disabled {
+  color: var(--recall-textFaint);
+  cursor: default;
+}
