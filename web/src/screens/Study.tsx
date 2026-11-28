@@ -28,7 +28,7 @@ import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
 import targetIcon from '../icons/emoji/target.svg';
 import { iconUrl } from '../icons/icons';
-import { langLabel, langName } from '../langs';
+import { langName } from '../langs';
 import type { LocalState } from '../offline/copy';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
@@ -632,7 +632,7 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
         ? { label: 'Learning', color: 'learning' }
         : { label: 'New', color: 'textFaint' }
       : {
-          label: `${ordinal((card?.reps ?? 0) + 1)} review · ${reverse ? `${langLabel(settings.native_lang)} → ${langLabel(category.lang)}` : `${langLabel(category.lang)} → ${langLabel(settings.native_lang)}`}`,
+          label: `${ordinal((card?.reps ?? 0) + 1)} review`,
           color: 'review',
         };
 
