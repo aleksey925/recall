@@ -1262,5 +1262,148 @@
       ],
       "study": []
     }
+  },
+  {
+    "name": "got after the second and the third review brings the card back in 1 day and in 5 days",
+    "rules": {
+      "mastered_days": 60,
+      "review_both_ways": false
+    },
+    "words": [
+      1,
+      2
+    ],
+    "categories": null,
+    "cards": [
+      {
+        "word_id": 1,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 2.5,
+        "reps": 1,
+        "lapses": 0,
+        "last_review": 1767139200,
+        "learned_at": null
+      },
+      {
+        "word_id": 2,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 2.5,
+        "reps": 2,
+        "lapses": 0,
+        "last_review": 1767139200,
+        "learned_at": null
+      }
+    ],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      },
+      {
+        "id": "a2",
+        "action": "got",
+        "word_id": 2,
+        "direction": "fwd",
+        "at": 1767225600
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied",
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767312000,
+          "ease": 2.75,
+          "reps": 2,
+          "lapses": 0,
+          "last_review": 1767225600,
+          "learned_at": null
+        },
+        {
+          "word_id": 2,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767657600,
+          "ease": 2.75,
+          "reps": 3,
+          "lapses": 0,
+          "last_review": 1767225600,
+          "learned_at": null
+        }
+      ],
+      "study": []
+    }
+  },
+  {
+    "name": "got on a card whose interval is exactly the mastered days makes it mastered",
+    "rules": {
+      "mastered_days": 30,
+      "review_both_ways": false
+    },
+    "words": [
+      1
+    ],
+    "categories": null,
+    "cards": [
+      {
+        "word_id": 1,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 3.5,
+        "reps": 6,
+        "lapses": 0,
+        "last_review": 1764633600,
+        "learned_at": null
+      }
+    ],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "mastered",
+          "priority": 0,
+          "due_at": null,
+          "ease": 3.75,
+          "reps": 7,
+          "lapses": 0,
+          "last_review": 1767225600,
+          "learned_at": null
+        }
+      ],
+      "study": []
+    }
   }
 ]

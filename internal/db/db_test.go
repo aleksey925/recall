@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -135,11 +136,13 @@ func TestReopenChangesNothing(t *testing.T) {
 	assert.Equal(t, version, userVersion(t, second))
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
-	names := make([]string, 0, len(entries))
+	var copies []string
 	for _, entry := range entries {
-		names = append(names, entry.Name())
+		if strings.HasPrefix(entry.Name(), "recall.db.pre-") {
+			copies = append(copies, entry.Name())
+		}
 	}
-	assert.NotContains(t, names, fmt.Sprintf("recall.db.pre-%d", version+1))
+	assert.Empty(t, copies)
 }
 
 func TestMigrationCopiesTheDatabaseFirst(t *testing.T) {

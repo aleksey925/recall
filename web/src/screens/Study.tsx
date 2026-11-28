@@ -24,7 +24,7 @@ import { cardKey } from '../api/types';
 import { act, undoAction } from '../learn/act';
 import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
-import { dayEnd } from '../learn/day';
+import { daysUntil } from '../learn/day';
 import { langLabel, langName } from '../langs';
 import type { LocalState } from '../offline/copy';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
@@ -267,7 +267,7 @@ function Session({ mode }: { mode: Mode }) {
     return <Finished done={current} learned={learned} onKeepGoing={() => {
       deck.current.keepGoing = true;
       advance();
-    }} />;
+    }} onReview={advance} />;
   }
 
   return (
@@ -547,7 +547,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
   );
 }
 
-function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number; onKeepGoing: () => void }) {
+function Finished({ done, learned, onKeepGoing, onReview }: { done: Done; learned: number; onKeepGoing: () => void; onReview: () => void }) {
   const state = useLocal();
   const navigate = useNavigate();
   const back = useBack('/');
@@ -555,7 +555,7 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
   useDueTick(state);
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
-  const later = upcoming !== null && upcoming.at >= dayEnd().getTime() / 1000;
+  const later = upcoming !== null && daysUntil(upcoming.at) > 0;
   return (
     <div className={st.finished} data-testid={`done-${done}`}>
       <button type="button" className={st.round} aria-label="Back" onClick={back}>
@@ -567,7 +567,7 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
           <>
             <h1>Daily goal reached</h1>
             <p>
-              {learned} new {learned === 1 ? 'word' : 'words'} today. They come back for review in 30 minutes.
+              {learned} new {learned === 1 ? 'word' : 'words'} today. They come back for review soon.
             </p>
           </>
         )}
@@ -596,8 +596,13 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
             Keep going
           </button>
         )}
-        {done !== 'no-review' && reviews > 0 && (
-          <button type="button" className={st.secondary} onClick={() => navigate('/study/review', { replace: true })}>
+        {reviews > 0 && (
+          <button
+            type="button"
+            className={st.secondary}
+            onClick={done === 'no-review' ? onReview : () => navigate('/study/review', { replace: true })}
+            data-testid="review-more"
+          >
             Review words · {reviews}
           </button>
         )}

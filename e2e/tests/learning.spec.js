@@ -100,8 +100,9 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     };
     await expect.poll(learned).toBe(30 * 60);
 
-    const toReview = async () => Number(/Words to review: (\d+)/.exec(await page.getByTestId('main-review').innerText())?.[1]);
-    const before = await toReview();
+    await page.getByTestId('main-review').click();
+    await expect(page.getByTestId('done-no-review')).toContainText(/Next review: in (29|30) min/);
     await page.clock.fastForward('31:00');
-    await expect.poll(toReview).toBeGreaterThan(before);
+    await page.getByTestId('review-more').click();
+    await expect(page.getByTestId('card')).toContainText(term);
 });

@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 
 import { dueCards, learnedToday } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
-import { useToday } from '../learn/useToday';
 import { langLabel } from '../langs';
 import { useLocal, useSyncState } from '../offline/hooks';
 import { Group, Row, Title } from '../shell/List';
@@ -14,10 +13,9 @@ import s from './main.module.css';
 export function Main() {
   const state = useLocal();
   const sync = useSyncState();
-  const today = useToday();
-  const learned = useMemo(() => learnedToday(state), [state, today]);
   const tick = useDueTick(state);
-  const review = useMemo(() => dueCards(state).length, [state, today, tick]);
+  const learned = useMemo(() => learnedToday(state), [state, tick]);
+  const review = useMemo(() => dueCards(state).length, [state, tick]);
   const byLang = useMemo(() => {
     const counts = new Map<string, number>();
     for (const id of state.study.keys()) {

@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 
 import type { LocalState } from '../offline/copy';
 
+import { dayEnd } from './day';
 import { nextReview } from './queue';
-
-const longestWaitMs = 86400 * 1000;
 
 export function useDueTick(state: LocalState): number {
   const [tick, setTick] = useState(0);
@@ -12,8 +11,8 @@ export function useDueTick(state: LocalState): number {
     const wake = () => setTick((n) => n + 1);
     const onVisible = () => document.visibilityState === 'visible' && wake();
     document.addEventListener('visibilitychange', onVisible);
-    const next = nextReview(state);
-    const timer = next === null ? undefined : setTimeout(wake, Math.min(next.at * 1000 - Date.now() + 500, longestWaitMs));
+    const due = nextReview(state)?.at ?? Infinity;
+    const timer = setTimeout(wake, Math.min(due * 1000, dayEnd().getTime()) - Date.now() + 500);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
