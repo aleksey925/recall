@@ -484,3 +484,75 @@ func TestRunRefusesEmptyAddress(t *testing.T) {
 	// assert
 	require.Error(t, err)
 }
+
+func TestServiceWorkerCarriesItsConfig(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+
+	// act
+	rec := ts.do(http.MethodGet, "/sw.js", nil)
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "no-cache", rec.Header().Get("Cache-Control"))
+	body := rec.Body.String()
+	prefix, rest, found := strings.Cut(body, ";\n")
+	require.True(t, found)
+	var cfg workerConfig
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimPrefix(prefix, "self.recallOffline = ")), &cfg))
+	static := "/static/" + ts.web.shell.version
+	assert.Equal(t, static+"/shell.html", cfg.Shell)
+	assert.Contains(t, cfg.Assets, static+"/app/assets/index.js")
+	assert.Contains(t, cfg.Assets, static+"/boot/theme.js")
+	assert.Contains(t, cfg.Assets, cfg.Shell)
+	assert.NotContains(t, cfg.Assets, static+"/app/manifest.json")
+	assert.NotEmpty(t, cfg.Build)
+	assert.NotEmpty(t, rest)
+}
+
+func TestEveryWorkerAssetIsServed(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	body := ts.do(http.MethodGet, "/sw.js", nil).Body.String()
+	prefix, _, _ := strings.Cut(body, ";\n")
+	var cfg workerConfig
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimPrefix(prefix, "self.recallOffline = ")), &cfg))
+
+	for _, asset := range cfg.Assets {
+		// act
+		rec := ts.do(http.MethodGet, asset, nil)
+
+		// assert
+		assert.Equal(t, http.StatusOK, rec.Code, asset)
+	}
+}
+
+func TestOfflineShellIsTheAppShell(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+
+	// act
+	rec := ts.do(http.MethodGet, "/static/"+ts.web.shell.version+"/shell.html", nil)
+	stale := ts.do(http.MethodGet, "/static/0000/shell.html", nil)
+
+	// assert
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, string(ts.web.shell.page), rec.Body.String())
+	assert.Equal(t, http.StatusNotFound, stale.Code)
+}
+
+func TestManifest(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+
+	// act
+	rec := ts.do(http.MethodGet, "/manifest.webmanifest", nil)
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code)
+	m := decode[webManifest](t, rec)
+	assert.Equal(t, "Recall", m.Name)
+	assert.Equal(t, "Recall", m.ShortName)
+	assert.Equal(t, "standalone", m.Display)
+	assert.Len(t, m.Icons, 3)
+}

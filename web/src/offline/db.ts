@@ -1,0 +1,158 @@
+import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openDB, type StoreNames } from 'idb';
+
+import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
+import { isDeleted } from '../api/types';
+
+export const schemaVersion = 1;
+
+export type QueuedAction = Action & { seq?: number };
+
+interface CopySchema extends DBSchema {
+  meta: { key: string; value: unknown };
+  settings: { key: string; value: Settings };
+  categories: { key: number; value: Category };
+  words: { key: number; value: Word; indexes: { category_id: number } };
+  study_set: { key: number; value: StudyEntry };
+  cards: { key: [number, string]; value: Card; indexes: { word_id: number } };
+  queue: { key: number; value: QueuedAction; indexes: { id: string } };
+}
+
+export type CopyDB = IDBPDatabase<CopySchema>;
+
+type CardStore = IDBPObjectStore<CopySchema, ArrayLike<StoreNames<CopySchema>>, 'cards', 'readwrite'>;
+
+export interface StoredRows {
+  rev: number | null;
+  settings: Settings | null;
+  categories: Category[];
+  words: Word[];
+  study: StudyEntry[];
+  cards: Card[];
+  queue: QueuedAction[];
+}
+
+const dataStores = ['settings', 'categories', 'words', 'study_set', 'cards'] as const;
+
+export function dbName(user: string): string {
+  return `recall-${user}`;
+}
+
+export function openCopy(user: string): Promise<CopyDB> {
+  return openDB<CopySchema>(dbName(user), schemaVersion, {
+    upgrade(db) {
+      db.createObjectStore('meta');
+      db.createObjectStore('settings');
+      db.createObjectStore('categories', { keyPath: 'id' });
+      db.createObjectStore('words', { keyPath: 'id' }).createIndex('category_id', 'category_id');
+      db.createObjectStore('study_set', { keyPath: 'category_id' });
+      db.createObjectStore('cards', { keyPath: ['word_id', 'direction'] }).createIndex('word_id', 'word_id');
+      db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
+    },
+  });
+}
+
+export async function removeCopy(user: string): Promise<void> {
+  await deleteDB(dbName(user));
+}
+
+export async function readAll(db: CopyDB): Promise<StoredRows> {
+  const tx = db.transaction(['meta', ...dataStores, 'queue'] as const, 'readonly');
+  const [rev, settings, categories, words, study, cards, queue] = await Promise.all([
+    tx.objectStore('meta').get('rev'),
+    tx.objectStore('settings').get('settings'),
+    tx.objectStore('categories').getAll(),
+    tx.objectStore('words').getAll(),
+    tx.objectStore('study_set').getAll(),
+    tx.objectStore('cards').getAll(),
+    tx.objectStore('queue').getAll(),
+  ]);
+  await tx.done;
+  return {
+    rev: typeof rev === 'number' ? rev : null,
+    settings: settings ?? null,
+    categories,
+    words,
+    study,
+    cards,
+    queue,
+  };
+}
+
+export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false): Promise<void> {
+  const tx = db.transaction(['meta', ...dataStores] as const, 'readwrite');
+  const categories = tx.objectStore('categories');
+  const words = tx.objectStore('words');
+  const study = tx.objectStore('study_set');
+  const cards = tx.objectStore('cards');
+  if (snap.full) {
+    await Promise.all(dataStores.map((name) => tx.objectStore(name).clear()));
+  }
+  await tx.objectStore('settings').put(snap.settings, 'settings');
+  for (const row of snap.categories) {
+    if (!isDeleted(row)) {
+      await categories.put(row);
+      continue;
+    }
+    await categories.delete(row.id as number);
+    for (const wordId of await words.index('category_id').getAllKeys(row.id as number)) {
+      await words.delete(wordId);
+      await deleteCards(cards, wordId);
+    }
+    await study.delete(row.id as number);
+  }
+  for (const row of snap.words) {
+    if (isDeleted(row)) {
+      await words.delete(row.id as number);
+      await deleteCards(cards, row.id as number);
+    } else {
+      await words.put(row);
+    }
+  }
+  for (const row of snap.study_set) {
+    if (isDeleted(row)) {
+      await study.delete(row.category_id as number);
+    } else {
+      await study.put(row);
+    }
+  }
+  for (const row of snap.cards) {
+    if (isDeleted(row)) {
+      await cards.delete([row.word_id as number, row.direction as string]);
+    } else {
+      await cards.put(row);
+    }
+  }
+  if (!keepRev) {
+    await tx.objectStore('meta').put(snap.rev, 'rev');
+  }
+  await tx.done;
+}
+
+async function deleteCards(cards: CardStore, wordId: number): Promise<void> {
+  for (const key of await cards.index('word_id').getAllKeys(wordId)) {
+    await cards.delete(key);
+  }
+}
+
+export async function addToQueue(db: CopyDB, action: Action): Promise<void> {
+  await db.add('queue', { ...action });
+}
+
+export async function removeFromQueue(db: CopyDB, ids: readonly string[]): Promise<void> {
+  const tx = db.transaction('queue', 'readwrite');
+  for (const id of ids) {
+    const key = await tx.store.index('id').getKey(id);
+    if (key !== undefined) {
+      await tx.store.delete(key);
+    }
+  }
+  await tx.done;
+}
+
+export async function setMeta(db: CopyDB, key: string, value: unknown): Promise<void> {
+  await db.put('meta', value, key);
+}
+
+export async function getMeta(db: CopyDB, key: string): Promise<unknown> {
+  return db.get('meta', key);
+}

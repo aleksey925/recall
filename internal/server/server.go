@@ -54,6 +54,7 @@ type Web struct {
 
 	shell     *appShell
 	templates *template.Template
+	worker    []byte
 }
 
 func (wb *Web) Run(ctx context.Context) error {
@@ -122,6 +123,9 @@ func (wb *Web) router() (http.Handler, error) {
 		return nil, fmt.Errorf("build app shell: %w", err)
 	}
 	wb.shell = shell
+	if wb.worker, err = wb.newWorker(); err != nil {
+		return nil, fmt.Errorf("build the service worker: %w", err)
+	}
 	if wb.templates, err = template.ParseFS(templateFiles, "templates/*.html"); err != nil {
 		return nil, fmt.Errorf("parse templates: %w", err)
 	}
@@ -134,6 +138,9 @@ func (wb *Web) router() (http.Handler, error) {
 	router.HandleFunc("GET /ping", pingHandler)
 	router.With(rest.CacheControl(staticCacheTTL, wb.Version)).
 		HandleFunc("GET /static/{version}/{path...}", wb.staticHandler)
+	router.HandleFunc("GET /static/{version}/shell.html", wb.offlineShellHandler)
+	router.HandleFunc("GET /sw.js", wb.workerHandler)
+	router.HandleFunc("GET /manifest.webmanifest", wb.manifestHandler)
 	router.HandleFunc("GET /login", wb.loginPage)
 	router.With(auth.CrossOrigin).HandleFunc("POST /login", wb.loginSubmit)
 

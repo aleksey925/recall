@@ -69,6 +69,9 @@ e2e/                     Playwright против собранного бинар
 docs/adr/ docs/design/ docs/ui/ docs/decisions.md
 ```
 
+Документы по частям: [хранилище](docs/design/storage.md),
+[сервер](docs/design/server.md), [фронтенд](docs/design/frontend.md).
+
 ## Правила
 
 - Go 1.27, модуль `github.com/aleksey925/recall`, стиль umputun: `go-flags` с
@@ -84,8 +87,9 @@ docs/adr/ docs/design/ docs/ui/ docs/decisions.md
   одном языке — меняйте в другом и перегенерируйте фикстуру
   (`go test ./internal/srs -run TestFixture -update`).
   [ADR 2](docs/adr/0002-own-fsrs.md)
-- Цвета только из тем `internal/theme/themes/`, брейкпоинты только из
-  `web/src/breakpoints.json`, hover только внутри `@media (hover: hover)`.
+- Цвета только из тем `internal/theme/themes/` (переменные `--recall-*`), hover
+  только внутри `@media (hover: hover)`. Колонка шириной 430 px одна на любом
+  экране, брейкпоинтов нет.
 - Человек не ждёт сети: ответ на карточке сразу показывает следующую карточку,
   запрос уходит в фоне. Сервер — источник истины.
   [ADR 3](docs/adr/0003-offline-first-client.md)
