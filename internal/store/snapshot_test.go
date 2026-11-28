@@ -193,3 +193,26 @@ func TestTemplatesAreInNoSnapshot(t *testing.T) {
 		assert.Empty(t, snap.Words)
 	}
 }
+
+func TestDeltaAfterDeletingACategorySendsItsWords(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+	cat := mkWord(t, s, alice, animals.ID, "γάτα")
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, cat.ID, pets.ID) })
+	lion := mkWord(t, s, alice, animals.ID, "λιοντάρι")
+	since := snapshot(t, s, alice, -1).Rev
+
+	// act
+	inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, animals.ID) })
+	delta := snapshot(t, s, alice, since)
+
+	// assert
+	assert.Equal(t, map[int64]bool{cat.ID: false, lion.ID: true}, wordIDs(delta.Words))
+	categories := map[int64][]int64{}
+	for _, row := range delta.Words {
+		categories[row.ID] = row.Categories
+	}
+	assert.Equal(t, map[int64][]int64{cat.ID: {pets.ID}, lion.ID: {}}, categories)
+}

@@ -1,9 +1,11 @@
 package store
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -18,7 +20,7 @@ const maxCategoryName = 100
 
 type Category struct {
 	ID        int64   `json:"id"`
-	Owner     *string `json:"owner"`
+	Owner     *string `json:"-"`
 	Name      string  `json:"name"`
 	Lang      string  `json:"lang"`
 	Icon      *string `json:"icon"`
@@ -143,11 +145,11 @@ func (tx *Tx) freeName(user, lang, name string) (string, error) {
 	}
 }
 
-func (tx *Tx) insertCategory(owner *string, name, lang string, icon, libraryKey *string) (Category, error) {
+func (tx *Tx) insertCategory(owner *string, name, lang string, icon, libraryKey *string, templateID *int64) (Category, error) {
 	var id int64
-	err := tx.queryRow(`INSERT INTO categories (owner, name, name_norm, lang, icon, library_key, created_at, updated_at, rev)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-		owner, name, search.Norm(name), lang, icon, libraryKey, tx.now, tx.now, tx.rev).Scan(&id)
+	err := tx.queryRow(`INSERT INTO categories (owner, name, name_norm, lang, icon, library_key, template_id, created_at, updated_at, rev)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		owner, name, search.Norm(name), lang, icon, libraryKey, templateID, tx.now, tx.now, tx.rev).Scan(&id)
 	if err != nil {
 		return Category{}, fmt.Errorf("insert category: %w", err)
 	}
@@ -177,7 +179,7 @@ func (tx *Tx) NewCategory(user, name, lang, icon string, study bool) (Category, 
 	if taken {
 		return Category{}, ErrNameTaken
 	}
-	c, err := tx.insertCategory(&user, name, lang, cleanIcon, nil)
+	c, err := tx.insertCategory(&user, name, lang, cleanIcon, nil, nil)
 	if err != nil {
 		return Category{}, err
 	}
@@ -243,30 +245,23 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 
 func (tx *Tx) liveWordCount(categoryID int64) (int, error) {
 	var n int
-	if err := tx.queryRow("SELECT COUNT(*) FROM word_categories WHERE category_id = ? AND deleted_at IS NULL",
-		categoryID).Scan(&n); err != nil {
+	if err := tx.queryRow("SELECT COUNT(*) FROM word_categories WHERE category_id = ?", categoryID).Scan(&n); err != nil {
 		return 0, fmt.Errorf("count words: %w", err)
 	}
 	return n, nil
 }
 
 type CardKey struct {
-	User      string `json:"user"`
 	WordID    int64  `json:"word_id"`
 	Direction string `json:"direction"`
 }
 
-type StudyMember struct {
-	User    string `json:"user"`
-	AddedAt int64  `json:"added_at"`
-}
-
 type Removed struct {
-	CategoryID int64         `json:"category_id,omitempty"`
-	Links      []Link        `json:"links,omitempty"`
-	Words      []int64       `json:"words,omitempty"`
-	Cards      []CardKey     `json:"cards,omitempty"`
-	Study      []StudyMember `json:"study,omitempty"`
+	CategoryID   int64     `json:"category_id,omitempty"`
+	Links        []Link    `json:"links,omitempty"`
+	Words        []int64   `json:"words,omitempty"`
+	Cards        []CardKey `json:"cards,omitempty"`
+	StudyAddedAt *int64    `json:"study_added_at,omitempty"`
 }
 
 func (tx *Tx) DeleteCategory(user string, id int64) (Removed, error) {
@@ -282,7 +277,7 @@ func (tx *Tx) DeleteCategory(user string, id int64) (Removed, error) {
 		return Removed{}, err
 	}
 	res.CategoryID = id
-	if res.Study, err = tx.dropStudyRows(id); err != nil {
+	if res.StudyAddedAt, err = tx.dropStudyRow(user, id); err != nil {
 		return Removed{}, err
 	}
 	return res, nil
@@ -298,14 +293,15 @@ func (tx *Tx) ClearCategory(user string, id int64) (Removed, error) {
 }
 
 func (tx *Tx) dropCards(where string, args ...any) ([]CardKey, error) {
-	rows, err := tx.query("SELECT user_name, word_id, direction FROM cards WHERE deleted_at IS NULL AND "+where, args...)
+	rows, err := tx.query("UPDATE cards SET deleted_at = ?, updated_at = ?, rev = ? WHERE deleted_at IS NULL AND "+where+
+		" RETURNING word_id, direction", append([]any{tx.now, tx.now, tx.rev}, args...)...)
 	if err != nil {
 		return nil, err
 	}
 	var keys []CardKey
 	for rows.Next() {
 		var k CardKey
-		if err = rows.Scan(&k.User, &k.WordID, &k.Direction); err != nil {
+		if err = rows.Scan(&k.WordID, &k.Direction); err != nil {
 			_ = rows.Close()
 			return nil, fmt.Errorf("scan card key: %w", err)
 		}
@@ -314,45 +310,26 @@ func (tx *Tx) dropCards(where string, args ...any) ([]CardKey, error) {
 	if closeErr := closeRows(rows); closeErr != nil {
 		return nil, closeErr
 	}
-	for _, k := range keys {
-		if _, err = tx.exec(`UPDATE cards SET deleted_at = ?, updated_at = ?, rev = ?
-			WHERE user_name = ? AND word_id = ? AND direction = ?`, tx.now, tx.now, tx.rev, k.User, k.WordID, k.Direction); err != nil {
-			return nil, err
-		}
-	}
+	slices.SortFunc(keys, func(a, b CardKey) int {
+		return cmp.Or(cmp.Compare(a.WordID, b.WordID), strings.Compare(a.Direction, b.Direction))
+	})
 	return keys, nil
 }
 
-func (tx *Tx) dropStudyRows(categoryID int64) ([]StudyMember, error) {
-	rows, err := tx.query("SELECT user_name, added_at FROM study_set WHERE category_id = ? AND removed = 0", categoryID)
-	if err != nil {
+func (tx *Tx) dropStudyRow(user string, categoryID int64) (*int64, error) {
+	ids, err := tx.int64s(`UPDATE study_set SET removed = 1, rev = ? WHERE user_name = ? AND category_id = ? AND removed = 0
+		RETURNING added_at`, tx.rev, user, categoryID)
+	if err != nil || len(ids) == 0 {
 		return nil, err
 	}
-	var res []StudyMember
-	for rows.Next() {
-		var r StudyMember
-		if err = rows.Scan(&r.User, &r.AddedAt); err != nil {
-			_ = rows.Close()
-			return nil, fmt.Errorf("scan study row: %w", err)
-		}
-		res = append(res, r)
-	}
-	if closeErr := closeRows(rows); closeErr != nil {
-		return nil, closeErr
-	}
-	if _, err = tx.exec("UPDATE study_set SET removed = 1, rev = ? WHERE category_id = ? AND removed = 0",
-		tx.rev, categoryID); err != nil {
-		return nil, err
-	}
-	return res, nil
+	return &ids[0], nil
 }
 
 func (tx *Tx) ResetCategoryProgress(user string, id int64) (Removed, error) {
 	if _, err := tx.OwnCategory(user, id); err != nil {
 		return Removed{}, err
 	}
-	keys, err := tx.dropCards(`user_name = ? AND word_id IN
-		(SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)`, user, id)
+	keys, err := tx.dropCards("user_name = ? AND word_id IN (SELECT word_id FROM word_categories WHERE category_id = ?)", user, id)
 	if err != nil {
 		return Removed{}, err
 	}
@@ -368,21 +345,16 @@ func (tx *Tx) CopyCategory(user string, id int64) (Category, error) {
 	if err != nil {
 		return Category{}, err
 	}
-	dst, err := tx.insertCategory(&user, name, src.Lang, src.Icon, nil)
+	dst, err := tx.insertCategory(&user, name, src.Lang, src.Icon, nil, nil)
 	if err != nil {
 		return Category{}, err
 	}
-	words, err := tx.int64s("SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL ORDER BY added_at, word_id",
-		src.ID)
-	if err != nil {
+	if _, err = tx.exec(`INSERT INTO word_categories (word_id, category_id, added_at)
+		SELECT word_id, ?, ? FROM word_categories WHERE category_id = ?`, dst.ID, tx.now, src.ID); err != nil {
 		return Category{}, err
 	}
-	for _, wordID := range words {
-		if _, err = tx.link(wordID, dst.ID); err != nil {
-			return Category{}, err
-		}
-	}
-	return dst, nil
+	_, err = tx.exec("UPDATE words SET rev = ? WHERE id IN (SELECT word_id FROM word_categories WHERE category_id = ?)", tx.rev, dst.ID)
+	return dst, err
 }
 
 func (tx *Tx) int64s(query string, args ...any) ([]int64, error) {

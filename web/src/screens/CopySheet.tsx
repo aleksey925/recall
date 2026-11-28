@@ -20,7 +20,7 @@ export function CopySheet({ wordId, onClose }: Props) {
   const toast = useToast();
   const [error, setError] = useState('');
   const word = wordId === null ? undefined : state.words.get(wordId);
-  const own = [...state.categories.values()]
+  const targets = [...state.categories.values()]
     .filter((c) => c.lang === word?.lang && !word.categories.includes(c.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const copy = async (categoryId: number, name: string) => {
@@ -40,13 +40,13 @@ export function CopySheet({ wordId, onClose }: Props) {
       <h2 className={ui.headerTitle}>Copy to my category</h2>
       {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
-        {own.map((c) => (
+        {targets.map((c) => (
           <Row key={c.id} icon={<LangChip lang={c.lang} />} onClick={() => void copy(c.id, c.name)} testId="copy-target">
             {c.name}
           </Row>
         ))}
       </Group>
-      {own.length === 0 && <p className={ui.empty}>You have no categories in this language yet.</p>}
+      {targets.length === 0 && <p className={ui.empty}>You have no categories in this language yet.</p>}
     </Sheet>
   );
 }

@@ -158,9 +158,10 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("PATCH /api/settings", wb.apiSettings)
 	mutating.HandleFunc("POST /api/categories", wb.apiCreateCategory)
 	mutating.HandleFunc("PATCH /api/categories/{id}", wb.withID(wb.apiUpdateCategory))
-	mutating.HandleFunc("DELETE /api/categories/{id}", wb.withID(wb.undoable(store.UndoDeleteCategory, deleteCategory)))
-	mutating.HandleFunc("POST /api/categories/{id}/clear", wb.withID(wb.undoable(store.UndoClearCategory, clearCategory)))
-	mutating.HandleFunc("POST /api/categories/{id}/reset-progress", wb.withID(wb.undoable(store.UndoResetCategory, resetCategory)))
+	mutating.HandleFunc("DELETE /api/categories/{id}", wb.withID(wb.undoable(store.UndoDeleteCategory, (*store.Tx).DeleteCategory)))
+	mutating.HandleFunc("POST /api/categories/{id}/clear", wb.withID(wb.undoable(store.UndoClearCategory, (*store.Tx).ClearCategory)))
+	mutating.HandleFunc("POST /api/categories/{id}/reset-progress",
+		wb.withID(wb.undoable(store.UndoResetCategory, (*store.Tx).ResetCategoryProgress)))
 	mutating.HandleFunc("POST /api/categories/{id}/copy", wb.withID(wb.apiCopyCategory))
 	mutating.HandleFunc("POST /api/words", wb.apiCreateWord)
 	mutating.HandleFunc("PATCH /api/words/{id}", wb.withID(wb.apiUpdateWord))

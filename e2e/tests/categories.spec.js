@@ -62,13 +62,13 @@ test('every user has an own copy of a category from the library', async ({page, 
     // act
     const [alices, bobs] = await Promise.all([page, bob].map((p) => p.evaluate(async () => {
         const snap = await (await fetch('/api/offline/snapshot')).json();
-        return snap.categories.filter((c) => c.name === 'Greetings').map((c) => ({id: c.id, owner: c.owner}));
+        return snap.categories.filter((c) => c.name === 'Greetings').map((c) => c.id);
     })));
 
     // assert
-    expect(alices).toEqual([{id: alices[0].id, owner: 'alice'}]);
-    expect(bobs).toEqual([{id: bobs[0].id, owner: 'bob'}]);
-    expect(alices[0].id).not.toBe(bobs[0].id);
+    expect(alices).toHaveLength(1);
+    expect(bobs).toHaveLength(1);
+    expect(alices[0]).not.toBe(bobs[0]);
 });
 
 test('a category from the library is turned on and off in Choose categories', async ({page}) => {

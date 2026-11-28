@@ -68,12 +68,9 @@ CREATE TABLE word_categories (
   word_id     INTEGER NOT NULL REFERENCES words(id),
   category_id INTEGER NOT NULL REFERENCES categories(id),
   added_at    INTEGER NOT NULL,
-  deleted_at  INTEGER,
-  rev         INTEGER NOT NULL,
   PRIMARY KEY (word_id, category_id)
 );
 CREATE INDEX word_categories_category ON word_categories(category_id);
-CREATE INDEX word_categories_rev ON word_categories(rev);
 
 CREATE TABLE study_set (
   user_name   TEXT NOT NULL,

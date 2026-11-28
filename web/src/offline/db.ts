@@ -3,7 +3,7 @@ import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openD
 import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { isDeleted } from '../api/types';
 
-export const schemaVersion = 2;
+export const schemaVersion = 1;
 
 export type QueuedAction = Action & { seq?: number };
 
@@ -11,7 +11,7 @@ interface CopySchema extends DBSchema {
   meta: { key: string; value: unknown };
   settings: { key: string; value: Settings };
   categories: { key: number; value: Category };
-  words: { key: number; value: Word; indexes: { categories: number } };
+  words: { key: number; value: Word };
   study_set: { key: number; value: StudyEntry };
   cards: { key: [number, string]; value: Card; indexes: { word_id: number } };
   queue: { key: number; value: QueuedAction; indexes: { id: string } };
@@ -40,13 +40,10 @@ export function dbName(user: string): string {
 export function openCopy(user: string): Promise<CopyDB> {
   return openDB<CopySchema>(dbName(user), schemaVersion, {
     upgrade(db) {
-      for (const name of [...db.objectStoreNames]) {
-        db.deleteObjectStore(name);
-      }
       db.createObjectStore('meta');
       db.createObjectStore('settings');
       db.createObjectStore('categories', { keyPath: 'id' });
-      db.createObjectStore('words', { keyPath: 'id' }).createIndex('categories', 'categories', { multiEntry: true });
+      db.createObjectStore('words', { keyPath: 'id' });
       db.createObjectStore('study_set', { keyPath: 'category_id' });
       db.createObjectStore('cards', { keyPath: ['word_id', 'direction'] }).createIndex('word_id', 'word_id');
       db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
@@ -93,7 +90,10 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
   }
   await tx.objectStore('settings').put(snap.settings, 'settings');
   for (const row of snap.categories) {
-    if (!isDeleted(row)) {
+    if (isDeleted(row)) {
+      await categories.delete(row.id as number);
+      await study.delete(row.id as number);
+    } else {
       puts.push(categories.put(row));
     }
   }
@@ -104,22 +104,6 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
     } else {
       puts.push(words.put(row));
     }
-  }
-  for (const row of snap.categories) {
-    if (!isDeleted(row)) {
-      continue;
-    }
-    await categories.delete(row.id as number);
-    for (const cached of await words.index('categories').getAll(row.id as number)) {
-      const left = cached.categories.filter((c) => c !== row.id);
-      if (left.length > 0) {
-        await words.put({ ...cached, categories: left });
-        continue;
-      }
-      await words.delete(cached.id);
-      await deleteCards(cards, cached.id);
-    }
-    await study.delete(row.id as number);
   }
   for (const row of snap.study_set) {
     if (isDeleted(row)) {

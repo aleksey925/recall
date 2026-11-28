@@ -135,7 +135,7 @@ func TestDeleteWordDropsItsCards(t *testing.T) {
 	assert.Equal(t, Removed{
 		Links: []Link{{WordID: w.ID, CategoryID: c.ID}},
 		Words: []int64{w.ID},
-		Cards: []CardKey{{User: alice, WordID: w.ID, Direction: Forward}, {User: alice, WordID: w.ID, Direction: Reverse}},
+		Cards: []CardKey{{WordID: w.ID, Direction: Forward}, {WordID: w.ID, Direction: Reverse}},
 	}, removed)
 }
 
@@ -173,7 +173,7 @@ func TestDeleteWordFromOneCategory(t *testing.T) {
 		{name: "the last one deletes it", linked: false, readable: false,
 			removed: func(w Word, animals Category) Removed {
 				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}, Words: []int64{w.ID},
-					Cards: []CardKey{{User: alice, WordID: w.ID, Direction: Forward}}}
+					Cards: []CardKey{{WordID: w.ID, Direction: Forward}}}
 			}},
 	}
 	for _, tt := range tests {

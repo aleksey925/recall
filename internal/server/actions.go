@@ -72,7 +72,7 @@ func (w txWorld) WordExists(id int64) bool {
 	return err == nil
 }
 
-func (w txWorld) CategoryReadable(id int64) bool {
+func (w txWorld) CategoryExists(id int64) bool {
 	_, err := w.tx.OwnCategory(w.user, id)
 	return err == nil
 }

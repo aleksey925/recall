@@ -59,7 +59,7 @@ func mkCategory(t *testing.T, s *Store, user, name, lang string) Category {
 func mkBase(t *testing.T, s *Store, name, lang string) Category {
 	t.Helper()
 	key := lang + "/" + name + ".csv"
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, &key) })
+	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, &key, nil) })
 }
 
 func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) Word {
@@ -137,6 +137,6 @@ func TestRowsCarryTheRevOfTheirTransaction(t *testing.T) {
 func wordsIn(t *testing.T, s *Store, categoryID int64) []int64 {
 	t.Helper()
 	return inTx(t, s, func(tx *Tx) ([]int64, error) {
-		return tx.int64s("SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL ORDER BY word_id", categoryID)
+		return tx.int64s("SELECT word_id FROM word_categories WHERE category_id = ? ORDER BY word_id", categoryID)
 	})
 }

@@ -27,7 +27,7 @@ type Example struct {
 
 type Word struct {
 	ID            int64     `json:"id"`
-	Owner         *string   `json:"owner"`
+	Owner         *string   `json:"-"`
 	Lang          string    `json:"lang"`
 	Categories    []int64   `json:"categories"`
 	Term          string    `json:"term"`
@@ -88,14 +88,14 @@ func (tx *Tx) wordRow(id int64) (Word, error) {
 }
 
 func (tx *Tx) OwnWord(user string, id int64) (Word, error) {
-	own, err := tx.wordReadable(user, id)
+	w, err := tx.wordRow(id)
 	if err != nil {
 		return Word{}, err
 	}
-	if !own {
+	if w.DeletedAt != nil || w.Owner == nil || *w.Owner != user {
 		return Word{}, ErrNotFound
 	}
-	return tx.wordRow(id)
+	return w, nil
 }
 
 func CleanWord(f WordFields) (WordFields, error) {
@@ -289,15 +289,4 @@ func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
 		return Word{}, err
 	}
 	return tx.wordRow(id)
-}
-
-func (tx *Tx) copyWordRow(user string, w Word, categoryID int64) (int64, error) {
-	id, err := tx.insertWord(&user, w.Lang, WordFields{
-		Term: w.Term, Transcription: w.Transcription, Translation: w.Translation, ImageID: w.ImageID, Examples: w.Examples,
-	})
-	if err != nil {
-		return 0, err
-	}
-	_, err = tx.link(id, categoryID)
-	return id, err
 }

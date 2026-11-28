@@ -13,7 +13,7 @@ export function applyAction(progress: Progress, action: Action, state: LocalStat
         const word = state.words.get(id);
         return word !== undefined && word.categories.some((c) => state.categories.has(c));
       },
-      categoryReadable: (id) => state.categories.has(id),
+      categoryExists: (id) => state.categories.has(id),
       prev: (id) => history.get(id),
     },
   );

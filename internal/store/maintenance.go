@@ -14,7 +14,6 @@ const (
 
 type CleanupStats struct {
 	Categories int64
-	Links      int64
 	Words      int64
 	Cards      int64
 	Study      int64
@@ -23,11 +22,7 @@ type CleanupStats struct {
 	Actions    int64
 }
 
-const (
-	purgedLinks = `deleted_at < ?1 OR word_id IN (SELECT id FROM words WHERE deleted_at < ?1)
-		OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)`
-	purgedCards = "deleted_at < ?1 OR word_id IN (SELECT id FROM words WHERE deleted_at < ?1)"
-)
+const purgedCards = "deleted_at < ?1 OR word_id IN (SELECT id FROM words WHERE deleted_at < ?1)"
 
 func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 	var st CleanupStats
@@ -36,7 +31,6 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 		var maxRev int64
 		if err := tx.queryRow(`SELECT MAX(
 			COALESCE((SELECT MAX(rev) FROM categories WHERE deleted_at < ?1), 0),
-			COALESCE((SELECT MAX(rev) FROM word_categories WHERE `+purgedLinks+`), 0),
 			COALESCE((SELECT MAX(rev) FROM words WHERE deleted_at < ?1), 0),
 			COALESCE((SELECT MAX(rev) FROM cards WHERE `+purgedCards+`), 0),
 			COALESCE((SELECT MAX(rev) FROM study_set WHERE category_id IN
@@ -49,7 +43,6 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 			query string
 			args  []any
 		}{
-			{&st.Links, "DELETE FROM word_categories WHERE " + purgedLinks, []any{before}},
 			{&st.Cards, "DELETE FROM cards WHERE " + purgedCards, []any{before}},
 			{&st.Study, "DELETE FROM study_set WHERE category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
 				[]any{before}},
@@ -79,14 +72,13 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 
 func (s *Store) PurgeUser(ctx context.Context, user string) error {
 	return s.Tx(ctx, func(tx *Tx) error {
-		own := "SELECT id FROM words WHERE owner = ?1"
 		for _, query := range []string{
-			"DELETE FROM cards WHERE user_name = ?1 OR word_id IN (" + own + ")",
-			"DELETE FROM study_set WHERE user_name = ?1 OR category_id IN (SELECT id FROM categories WHERE owner = ?1)",
-			"DELETE FROM word_categories WHERE word_id IN (" + own + ") OR category_id IN (SELECT id FROM categories WHERE owner = ?1)",
+			"DELETE FROM cards WHERE user_name = ?1",
+			"DELETE FROM study_set WHERE user_name = ?1",
+			"DELETE FROM word_categories WHERE word_id IN (SELECT id FROM words WHERE owner = ?1)",
 			"DELETE FROM words WHERE owner = ?1",
 			"DELETE FROM categories WHERE owner = ?1",
-			"DELETE FROM images WHERE owner = ?1 AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
+			"DELETE FROM images WHERE owner = ?1",
 			"DELETE FROM actions WHERE user_name = ?1",
 			"DELETE FROM undo_log WHERE user_name = ?1",
 			"DELETE FROM library_given WHERE user_name = ?1",

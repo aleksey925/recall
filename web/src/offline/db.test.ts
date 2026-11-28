@@ -67,10 +67,10 @@ describe('applySnapshot', () => {
     expect(rows.cards).toEqual([]);
   });
 
-  test('a deleted category takes its words, cards and study row along', async () => {
+  test('a deleted category takes its study row along', async () => {
     // arrange
     const copy = await fresh();
-    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1), category(2)], words: [word(10, 1), word(20, 2)], study_set: [study(1)], cards: [card(10), card(20)] }));
+    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1), category(2)], study_set: [study(1), study(2)] }));
 
     // act
     await applySnapshot(copy, snapshot({ rev: 6, categories: [{ id: 1, deleted: true }] }));
@@ -78,23 +78,7 @@ describe('applySnapshot', () => {
     // assert
     const rows = await readAll(copy);
     expect(rows.categories).toEqual([category(2)]);
-    expect(rows.words).toEqual([word(20, 2)]);
-    expect(rows.cards).toEqual([card(20)]);
-    expect(rows.study).toEqual([]);
-  });
-
-  test('a word in another category too stays, without the deleted one', async () => {
-    // arrange
-    const copy = await fresh();
-    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1), category(2)], words: [word(10, 1, { categories: [1, 2] })], cards: [card(10)] }));
-
-    // act
-    await applySnapshot(copy, snapshot({ rev: 6, categories: [{ id: 1, deleted: true }] }));
-
-    // assert
-    const rows = await readAll(copy);
-    expect(rows.words).toEqual([word(10, 2)]);
-    expect(rows.cards).toEqual([card(10)]);
+    expect(rows.study).toEqual([study(2)]);
   });
 
   test('a word that moved to a new category in the same delta keeps its cards', async () => {

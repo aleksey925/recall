@@ -162,11 +162,11 @@ func TestDeleteCategoryCascades(t *testing.T) {
 
 	// assert
 	assert.Equal(t, Removed{
-		CategoryID: c.ID,
-		Links:      []Link{{WordID: w1.ID, CategoryID: c.ID}, {WordID: w2.ID, CategoryID: c.ID}},
-		Words:      []int64{w1.ID, w2.ID},
-		Cards:      []CardKey{{User: alice, WordID: w1.ID, Direction: Forward}},
-		Study:      []StudyMember{{User: alice, AddedAt: testNow.Unix()}},
+		CategoryID:   c.ID,
+		Links:        []Link{{WordID: w1.ID, CategoryID: c.ID}, {WordID: w2.ID, CategoryID: c.ID}},
+		Words:        []int64{w1.ID, w2.ID},
+		Cards:        []CardKey{{WordID: w1.ID, Direction: Forward}},
+		StudyAddedAt: new(testNow.Unix()),
 	}, removed)
 	err := txErr(s, func(tx *Tx) error { _, readErr := tx.OwnCategory(alice, c.ID); return readErr })
 	require.ErrorIs(t, err, ErrNotFound)

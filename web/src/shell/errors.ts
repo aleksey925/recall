@@ -12,8 +12,6 @@ export function errorText(error: unknown): string {
         return 'The language can change only while the category has no words.';
       case 'lang_mismatch':
         return 'The categories have different languages.';
-      case 'not_owner':
-        return 'Only the owner can change this.';
       case 'not_found':
         return 'It is gone: someone deleted it.';
       case 'too_large':

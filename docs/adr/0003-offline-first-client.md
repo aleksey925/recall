@@ -10,9 +10,8 @@ lives on the server, and several devices of one person must come to one state.
 
 ## Decision
 
-- The client keeps a local copy in IndexedDB: settings, all available
-  categories with words, own cards and `study_set`. All screens read only this
-  copy.
+- The client keeps a local copy in IndexedDB: settings, the person's categories
+  with words, cards and `study_set`. All screens read only this copy.
 - Answers and other learning actions change the copy at once and go into a
   queue; the queue goes to the server in batches (`POST /api/actions`).
 - The server applies the actions with its own scheduler from its own current

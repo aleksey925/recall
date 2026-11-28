@@ -127,10 +127,10 @@ export class LocalCopy {
 
   private mergeRows(snap: Snapshot): void {
     const s = this.current;
-    const gone: number[] = [];
     for (const row of snap.categories) {
       if (isDeleted(row)) {
-        gone.push(row.id as number);
+        s.categories.delete(row.id as number);
+        this.baseStudy.delete(row.id as number);
       } else {
         s.categories.set(row.id, row);
       }
@@ -141,22 +141,6 @@ export class LocalCopy {
         this.dropCards(row.id as number);
       } else {
         s.words.set(row.id, row);
-      }
-    }
-    for (const id of gone) {
-      s.categories.delete(id);
-      this.baseStudy.delete(id);
-      for (const [wordId, word] of s.words) {
-        if (!word.categories.includes(id)) {
-          continue;
-        }
-        const left = word.categories.filter((c) => c !== id);
-        if (left.length > 0) {
-          s.words.set(wordId, { ...word, categories: left });
-          continue;
-        }
-        s.words.delete(wordId);
-        this.dropCards(wordId);
       }
     }
     for (const row of snap.study_set) {

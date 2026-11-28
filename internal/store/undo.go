@@ -80,7 +80,7 @@ func (tx *Tx) Undo(user, id string) error {
 	default:
 		return fmt.Errorf("unknown undo kind %q", kind)
 	}
-	return tx.restore(removed)
+	return tx.restore(user, removed)
 }
 
 func (tx *Tx) restoreCategory(user string, id int64) error {
@@ -103,42 +103,43 @@ func (tx *Tx) restoreCategory(user string, id int64) error {
 	return err
 }
 
-func (tx *Tx) restore(r Removed) error {
+func (tx *Tx) restore(user string, r Removed) error {
 	for _, l := range r.Links {
-		if _, err := tx.exec(`UPDATE word_categories SET deleted_at = NULL, rev = ?
-			WHERE word_id = ? AND category_id = ? AND deleted_at IS NOT NULL
-			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL AND lang = (SELECT lang FROM words WHERE id = ?))
-			AND (? OR word_id IN (SELECT id FROM words WHERE deleted_at IS NULL))`,
-			tx.rev, l.WordID, l.CategoryID, l.WordID, slices.Contains(r.Words, l.WordID)); err != nil {
+		res, err := tx.exec(`INSERT OR IGNORE INTO word_categories (word_id, category_id, added_at) SELECT ?, ?, ?
+			WHERE EXISTS (SELECT 1 FROM categories c JOIN words w ON w.id = ? WHERE c.id = ? AND c.owner = ? AND c.deleted_at IS NULL
+				AND c.lang = w.lang AND (? OR w.deleted_at IS NULL))`,
+			l.WordID, l.CategoryID, tx.now, l.WordID, l.CategoryID, user, slices.Contains(r.Words, l.WordID))
+		if err != nil {
 			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count restored links: %w", err)
+		}
+		if n == 0 {
+			continue
+		}
+		if touchErr := tx.touchWord(l.WordID); touchErr != nil {
+			return touchErr
 		}
 	}
 	for _, wordID := range r.Words {
 		if _, err := tx.exec(`UPDATE words SET deleted_at = NULL, updated_at = ?, rev = ?
-			WHERE id = ? AND deleted_at IS NOT NULL
-			AND id IN (SELECT word_id FROM word_categories WHERE deleted_at IS NULL)`, tx.now, tx.rev, wordID); err != nil {
+			WHERE id = ? AND deleted_at IS NOT NULL AND id IN (SELECT word_id FROM word_categories)`, tx.now, tx.rev, wordID); err != nil {
 			return err
 		}
 	}
 	for _, k := range r.Cards {
-		readable, err := tx.wordReadable(k.User, k.WordID)
-		if err != nil {
-			return err
-		}
-		if !readable {
-			continue
-		}
-		if _, err = tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
-			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL`,
-			tx.now, tx.rev, k.User, k.WordID, k.Direction); err != nil {
+		if _, err := tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
+			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL
+			AND word_id IN (SELECT id FROM words WHERE deleted_at IS NULL)`, tx.now, tx.rev, user, k.WordID, k.Direction); err != nil {
 			return err
 		}
 	}
-	for _, m := range r.Study {
-		if _, err := tx.exec(`UPDATE study_set SET removed = 0, added_at = ?, rev = ?
-			WHERE user_name = ? AND category_id = ? AND removed = 1`, m.AddedAt, tx.rev, m.User, r.CategoryID); err != nil {
-			return err
-		}
+	if r.StudyAddedAt == nil {
+		return nil
 	}
-	return nil
+	_, err := tx.exec("UPDATE study_set SET removed = 0, added_at = ?, rev = ? WHERE user_name = ? AND category_id = ? AND removed = 1",
+		*r.StudyAddedAt, tx.rev, user, r.CategoryID)
+	return err
 }

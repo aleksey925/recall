@@ -6,9 +6,8 @@ Status: accepted.
 
 The design canvas draws Choose categories, the word form and import as iOS
 sheets: a card 14px below the top with a grabber, over the screen it was opened
-from. They were built as full screens in their own layout, which replaced the
-screen under them, so they could not be pulled down, and Study lost its deck
-when a word was edited from a card.
+from. A full screen in its own layout replaces the screen under it: it cannot
+be pulled down, and Study loses its deck when a word is edited from a card.
 
 ## Decision
 
@@ -20,7 +19,7 @@ when a word was edited from a card.
 - Opened by its address, a sheet lies over a default screen: `/` for Choose,
   `/vocabulary` for the rest.
 
-## Options turned down
+## Rejected options
 
 - Full screens that slide up: the screen under is gone, so a pull down shows
   nothing under the sheet, and Study still loses its deck.

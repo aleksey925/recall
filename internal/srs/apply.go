@@ -82,7 +82,7 @@ type Rules struct {
 
 type World interface {
 	WordExists(id int64) bool
-	CategoryReadable(id int64) bool
+	CategoryExists(id int64) bool
 	Prev(refID string) (Change, bool)
 }
 
@@ -148,7 +148,7 @@ func Apply(state *State, a Action, rules Rules, world World) (Change, bool) {
 func (ap *applier) run(a Action, world World) bool {
 	switch a.Action {
 	case ActStudyAdd:
-		return a.CategoryID != nil && world.CategoryReadable(*a.CategoryID) && ap.studyAdd(*a.CategoryID, a.At)
+		return a.CategoryID != nil && world.CategoryExists(*a.CategoryID) && ap.studyAdd(*a.CategoryID, a.At)
 	case ActStudyRemove:
 		return a.CategoryID != nil && ap.studyRemove(*a.CategoryID)
 	case ActUndo:
@@ -281,7 +281,7 @@ func (ap *applier) undo(refID string, world World) bool {
 	}
 	for _, ch := range prev.Study {
 		cur, exists := ap.state.Study[ch.CategoryID]
-		if exists != (ch.After != nil) || (exists && cur != *ch.After) {
+		if !world.CategoryExists(ch.CategoryID) || exists != (ch.After != nil) || (exists && cur != *ch.After) {
 			return false
 		}
 	}

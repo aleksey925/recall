@@ -62,8 +62,22 @@ func (s *Store) OwnWordsInLang(ctx context.Context, user, lang string) ([]Word, 
 	var words []Word
 	err := s.Tx(ctx, func(tx *Tx) error {
 		var err error
-		words, err = tx.words("owner = ? AND lang = ? AND deleted_at IS NULL ORDER BY id", user, lang)
-		return err
+		const where = "owner = ? AND lang = ? AND deleted_at IS NULL"
+		if words, err = tx.words(where+" ORDER BY id", user, lang); err != nil {
+			return err
+		}
+		links, err := tx.links("word_id IN (SELECT id FROM words WHERE "+where+")", "added_at, category_id", user, lang)
+		if err != nil {
+			return err
+		}
+		byID := make(map[int64]int, len(words))
+		for i, w := range words {
+			byID[w.ID] = i
+		}
+		for _, l := range links {
+			words[byID[l.WordID]].Categories = append(words[byID[l.WordID]].Categories, l.CategoryID)
+		}
+		return nil
 	})
 	return words, err
 }
@@ -76,7 +90,7 @@ func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64
 		if c, err = tx.OwnCategory(user, categoryID); err != nil {
 			return err
 		}
-		words, err = tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
+		words, err = tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ?)
 			AND deleted_at IS NULL ORDER BY created_at, id`, categoryID)
 		return err
 	})
@@ -84,25 +98,6 @@ func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64
 }
 
 func (tx *Tx) words(where string, args ...any) ([]Word, error) {
-	res, err := tx.scanWords(where, args...)
-	if err != nil {
-		return nil, err
-	}
-	links, err := tx.liveLinks("word_id IN (SELECT id FROM words WHERE "+where+")", "added_at, category_id", args...)
-	if err != nil {
-		return nil, err
-	}
-	byID := make(map[int64]int, len(res))
-	for i, w := range res {
-		byID[w.ID] = i
-	}
-	for _, l := range links {
-		res[byID[l.WordID]].Categories = append(res[byID[l.WordID]].Categories, l.CategoryID)
-	}
-	return res, nil
-}
-
-func (tx *Tx) scanWords(where string, args ...any) ([]Word, error) {
 	rows, err := tx.query("SELECT "+wordColumns+" FROM words WHERE "+where, args...)
 	if err != nil {
 		return nil, err
@@ -192,7 +187,7 @@ func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *imp
 func (tx *Tx) importDuplicate(existing Word, category Category, fields WordFields, rule string, undo *importUndo,
 	sum *ImportSummary) error {
 	next := WordFields{Term: existing.Term, Transcription: existing.Transcription, Translation: existing.Translation,
-		ImageID: existing.ImageID, Examples: existing.Examples}
+		Examples: existing.Examples}
 	switch rule {
 	case RuleUse:
 		sum.Used++
@@ -201,7 +196,6 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 		sum.Updated++
 	case RuleMerge:
 		next = mergeFields(existing, fields)
-		next.ImageID = existing.ImageID
 		sum.Updated++
 	default:
 		sum.Skipped++

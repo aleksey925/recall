@@ -33,7 +33,7 @@ export interface Rules {
 
 export interface World {
   wordExists(id: number): boolean;
-  categoryReadable(id: number): boolean;
+  categoryExists(id: number): boolean;
   prev(refId: string): Change | undefined;
 }
 
@@ -201,18 +201,18 @@ class Applier {
     return true;
   }
 
-  undo(prev: Change | undefined, wordExists: (id: number) => boolean): boolean {
+  undo(prev: Change | undefined, world: World): boolean {
     if (prev === undefined) {
       return false;
     }
     for (const ch of prev.cards) {
-      if (!wordExists(ch.word_id) || !sameCard(this.card(ch.word_id, ch.direction), ch.after)) {
+      if (!world.wordExists(ch.word_id) || !sameCard(this.card(ch.word_id, ch.direction), ch.after)) {
         return false;
       }
     }
     for (const ch of prev.study) {
       const cur = this.p.study.get(ch.category_id);
-      if ((cur === undefined) !== (ch.after === null) || (cur !== undefined && ch.after !== null && (cur.category_id !== ch.after.category_id || cur.added_at !== ch.after.added_at))) {
+      if (!world.categoryExists(ch.category_id) || (cur === undefined) !== (ch.after === null) || (cur !== undefined && ch.after !== null && (cur.category_id !== ch.after.category_id || cur.added_at !== ch.after.added_at))) {
         return false;
       }
     }
@@ -252,13 +252,13 @@ export function apply(progress: Progress, action: Action, rules: Rules, world: W
       ok = word !== undefined && world.wordExists(word) && ap.queue(word, action.action);
       break;
     case 'study_add':
-      ok = category !== undefined && world.categoryReadable(category) && ap.studyAdd(category);
+      ok = category !== undefined && world.categoryExists(category) && ap.studyAdd(category);
       break;
     case 'study_remove':
       ok = category !== undefined && ap.studyRemove(category);
       break;
     case 'undo':
-      ok = action.ref_id !== undefined && ap.undo(world.prev(action.ref_id), world.wordExists);
+      ok = action.ref_id !== undefined && ap.undo(world.prev(action.ref_id), world);
       break;
   }
   return ok ? ap.change : null;

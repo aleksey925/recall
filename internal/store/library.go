@@ -23,7 +23,7 @@ func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 	c, err := scanCategory(tx.queryRow("SELECT "+categoryColumns+" FROM categories WHERE library_key = ?", key))
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return tx.insertCategory(nil, name, lang, icon, &key)
+		return tx.insertCategory(nil, name, lang, icon, &key, nil)
 	case err != nil:
 		return Category{}, fmt.Errorf("read library category %s: %w", key, err)
 	case c.Name != name || !equalPtr(c.Icon, icon):
@@ -41,8 +41,7 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 	if err != nil {
 		return res, err
 	}
-	words, err := tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
-		AND deleted_at IS NULL ORDER BY id`, c.ID)
+	words, err := tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ?) ORDER BY id`, c.ID)
 	if err != nil {
 		return res, err
 	}
@@ -68,16 +67,17 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 			res.Added++
 			continue
 		}
-		if row.Transcription == existing.Transcription && row.Translation == existing.Translation &&
+		if row.Term == existing.Term && row.Transcription == existing.Transcription && row.Translation == existing.Translation &&
 			slices.Equal(row.Examples, existing.Examples) {
 			continue
 		}
-		if _, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, updated_at = ?,
-			rev = ? WHERE id = ?`, row.Transcription, row.Translation, search.Norm(row.Translation),
+		if _, err = tx.exec(`UPDATE words SET term = ?, transcription = ?, translation = ?, trans_norm = ?, examples = ?,
+			updated_at = ?, rev = ? WHERE id = ?`, row.Term, row.Transcription, row.Translation, search.Norm(row.Translation),
 			examplesJSON(row.Examples), tx.now, tx.rev, existing.ID); err != nil {
 			return res, err
 		}
-		existing.Transcription, existing.Translation, existing.Examples = row.Transcription, row.Translation, row.Examples
+		existing.Term, existing.Transcription, existing.Translation, existing.Examples = row.Term, row.Transcription, row.Translation,
+			row.Examples
 		byNorm[key] = existing
 		res.Updated++
 	}
@@ -110,10 +110,11 @@ func (tx *Tx) SeedLibrary(user string) (SeedResult, error) {
 			return res, seedErr
 		}
 	}
-	updated, err := tx.exec(`UPDATE words SET transcription = t.transcription, translation = t.translation,
+	updated, err := tx.exec(`UPDATE words SET term = t.term, transcription = t.transcription, translation = t.translation,
 		trans_norm = t.trans_norm, examples = t.examples, updated_at = ?, rev = ?
 		FROM words t WHERE t.id = words.template_id AND words.owner = ? AND words.edited = 0 AND words.deleted_at IS NULL
-		AND (words.transcription != t.transcription OR words.translation != t.translation OR words.examples != t.examples)`,
+		AND (words.term != t.term OR words.transcription != t.transcription OR words.translation != t.translation
+			OR words.examples != t.examples)`,
 		tx.now, tx.rev, user)
 	if err != nil {
 		return res, err
@@ -131,23 +132,20 @@ func (tx *Tx) seedCategory(user string, templateID int64, res *SeedResult) error
 	if err != nil || copyID == 0 {
 		return err
 	}
-	words, err := tx.int64s(`SELECT l.word_id FROM word_categories l JOIN words w ON w.id = l.word_id
-		WHERE l.category_id = ? AND l.deleted_at IS NULL AND w.deleted_at IS NULL
-		AND NOT EXISTS (SELECT 1 FROM library_given g WHERE g.user_name = ? AND g.kind = ? AND g.template_id = l.word_id)
-		ORDER BY l.word_id`, templateID, user, givenWord)
+	words, err := tx.int64s(`SELECT word_id FROM word_categories WHERE category_id = ?
+		AND word_id NOT IN (SELECT template_id FROM library_given WHERE user_name = ? AND kind = ?) ORDER BY word_id`,
+		templateID, user, givenWord)
 	if err != nil {
 		return err
 	}
 	for _, wordID := range words {
-		w, readErr := tx.wordRow(wordID)
-		if readErr != nil {
-			return readErr
+		var newID int64
+		if err = tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation, trans_norm, examples,
+			template_id, created_at, updated_at, rev) SELECT ?, lang, term, term_norm, transcription, translation, trans_norm, examples,
+			id, ?, ?, ? FROM words WHERE id = ? RETURNING id`, user, tx.now, tx.now, tx.rev, wordID).Scan(&newID); err != nil {
+			return fmt.Errorf("copy word %d: %w", wordID, err)
 		}
-		newID, copyErr := tx.copyWordRow(user, w, copyID)
-		if copyErr != nil {
-			return copyErr
-		}
-		if _, err = tx.exec("UPDATE words SET template_id = ? WHERE id = ?", wordID, newID); err != nil {
+		if _, err = tx.link(newID, copyID); err != nil {
 			return err
 		}
 		if giveErr := tx.give(user, givenWord, wordID); giveErr != nil {
@@ -180,11 +178,8 @@ func (tx *Tx) libraryCopy(user string, templateID int64, res *SeedResult) (int64
 	if err != nil {
 		return 0, err
 	}
-	c, err := tx.insertCategory(&user, name, template.Lang, template.Icon, nil)
+	c, err := tx.insertCategory(&user, name, template.Lang, template.Icon, nil, &templateID)
 	if err != nil {
-		return 0, err
-	}
-	if _, err = tx.exec("UPDATE categories SET template_id = ? WHERE id = ?", templateID, c.ID); err != nil {
 		return 0, err
 	}
 	res.Categories++

@@ -170,18 +170,6 @@ func (wb *Web) apiUndo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func clearCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
-	return tx.ClearCategory(user, id)
-}
-
-func resetCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
-	return tx.ResetCategoryProgress(user, id)
-}
-
-func deleteCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
-	return tx.DeleteCategory(user, id)
-}
-
 func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
 		n, err := tx.ResetAllProgress(user)

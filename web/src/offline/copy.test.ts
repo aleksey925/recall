@@ -59,19 +59,15 @@ describe('LocalCopy', () => {
     expect(copy.state.cards.get(cardKey(10, 'fwd'))?.reps).toBe(2);
   });
 
-  test('a word in two categories is listed in both and outlives one of them', () => {
+  test('a word in two categories is listed in both', () => {
     // arrange
     const copy = new LocalCopy('alice', bumpReps);
-    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1), category(2)], words: [word(10, 1, { categories: [1, 2] })], cards: [card(10)] }));
-    const before = [copy.state.wordsByCategory.get(1), copy.state.wordsByCategory.get(2)];
 
     // act
-    copy.applySnapshot(snapshot({ rev: 2, categories: [{ id: 1, deleted: true }] }));
+    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1), category(2)], words: [word(10, 1, { categories: [1, 2] })] }));
 
     // assert
-    expect(before).toEqual([[10], [10]]);
-    expect(copy.state.words.get(10)).toEqual(word(10, 2));
-    expect(copy.state.cards.get(cardKey(10, 'fwd'))).toEqual(card(10));
+    expect([copy.state.wordsByCategory.get(1), copy.state.wordsByCategory.get(2)]).toEqual([[10], [10]]);
   });
 
   test('a word that moved to a new category in the same delta keeps its cards', () => {

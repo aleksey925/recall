@@ -9,7 +9,7 @@ import { categoriesOf, categoryNames, recall, remember } from '../learn/categori
 import { wordCards } from '../learn/status';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
-import { useLocal, useOnline, useSession } from '../offline/hooks';
+import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { LangChip, OfflineNote, SheetHeader, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
@@ -67,16 +67,14 @@ function WordForm({ word }: { word?: Word }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [query] = useSearchParams();
-  const own = useMemo(
-    () => [...state.categories.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    [state.categories],
-  );
+  const categories = useCategories();
+  const all = useMemo(() => [...categories].sort((a, b) => a.name.localeCompare(b.name)), [categories]);
   const initialCategories = (): number[] => {
     if (word !== undefined) {
-      return word.categories.filter((id) => own.some((c) => c.id === id));
+      return word.categories;
     }
     const wanted = [Number(query.get('category')), Number(recall(lastCategoryKey, ''))];
-    const first = wanted.find((id) => own.some((c) => c.id === id)) ?? own[0]?.id;
+    const first = wanted.find((id) => all.some((c) => c.id === id)) ?? all[0]?.id;
     return first === undefined ? [] : [first];
   };
   const [categoryIds, setCategoryIds] = useState<number[]>(initialCategories);
@@ -98,7 +96,7 @@ function WordForm({ word }: { word?: Word }) {
   const chosen = categoryIds.map((id) => state.categories.get(id)).filter((c): c is Category => c !== undefined);
   const category: Category | undefined = chosen[0];
   const duplicates = useDuplicates(term, word?.lang ?? category?.lang, word?.id);
-  const choices = word === undefined ? own : own.filter((c) => c.lang === word.lang);
+  const choices = word === undefined ? all : all.filter((c) => c.lang === word.lang);
   const toggle = (c: Category) => {
     if (category !== undefined && c.lang !== category.lang) {
       setCategoryIds([c.id]);

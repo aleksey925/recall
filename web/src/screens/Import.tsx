@@ -8,7 +8,7 @@ import type { Word } from '../api/types';
 import { vocab } from '../api/vocab';
 import { categoryNames } from '../learn/categories';
 import { langName } from '../langs';
-import { useLocal, useOnline, useSession } from '../offline/hooks';
+import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
@@ -83,13 +83,11 @@ export function Import() {
   const navigate = useNavigate();
   const toast = useToast();
   const [query] = useSearchParams();
-  const own = useMemo(
-    () => [...state.categories.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    [state.categories],
-  );
+  const categories = useCategories();
+  const all = useMemo(() => [...categories].sort((a, b) => a.name.localeCompare(b.name)), [categories]);
   const wanted = Number(query.get('category'));
-  const [categoryId, setCategoryId] = useState<number | undefined>(own.find((c) => c.id === wanted)?.id ?? own[0]?.id);
-  const [mode, setMode] = useState<'existing' | 'new'>(own.length === 0 ? 'new' : 'existing');
+  const [categoryId, setCategoryId] = useState<number | undefined>(all.find((c) => c.id === wanted)?.id ?? all[0]?.id);
+  const [mode, setMode] = useState<'existing' | 'new'>(all.length === 0 ? 'new' : 'existing');
   const [newTarget, setNewTarget] = useState<{ name: string; lang: string; icon: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<Source>('file');
@@ -526,7 +524,7 @@ export function Import() {
           icon={<span className={mode === 'existing' ? `${s.radio} ${s.radioOn}` : s.radio} />}
           hint={category === undefined ? 'No categories yet' : <span className={s.target}><LangChip lang={category.lang} /> <span className={s.change}>{category.name}</span></span>}
           chevron
-          disabled={own.length === 0}
+          disabled={all.length === 0}
           onClick={() => {
             setMode('existing');
             setPicker(true);
@@ -563,7 +561,7 @@ export function Import() {
       </p>
       <Sheet open={picker} onClose={() => setPicker(false)}>
         <Group>
-          {own.map((c) => (
+          {all.map((c) => (
             <Row
               key={c.id}
               icon={<LangChip lang={c.lang} />}

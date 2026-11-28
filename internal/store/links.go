@@ -1,7 +1,6 @@
 package store
 
 import (
-	"database/sql"
 	"fmt"
 )
 
@@ -10,23 +9,9 @@ type Link struct {
 	CategoryID int64 `json:"category_id"`
 }
 
-func readableBy(alias string) string {
-	return alias + ".owner = :user AND " + alias + ".deleted_at IS NULL"
-}
-
-func (tx *Tx) wordReadable(user string, wordID int64) (bool, error) {
-	var n int
-	if err := tx.queryRow("SELECT COUNT(*) FROM words w WHERE w.id = :word AND "+readableBy("w"),
-		sql.Named("word", wordID), sql.Named("user", user)).Scan(&n); err != nil {
-		return false, fmt.Errorf("check word access: %w", err)
-	}
-	return n > 0, nil
-}
-
 func (tx *Tx) link(wordID, categoryID int64) (bool, error) {
-	res, err := tx.exec(`INSERT INTO word_categories (word_id, category_id, added_at, rev) VALUES (?, ?, ?, ?)
-		ON CONFLICT (word_id, category_id) DO UPDATE SET deleted_at = NULL, added_at = excluded.added_at, rev = excluded.rev
-		WHERE deleted_at IS NOT NULL`, wordID, categoryID, tx.now, tx.rev)
+	res, err := tx.exec("INSERT OR IGNORE INTO word_categories (word_id, category_id, added_at) VALUES (?, ?, ?)",
+		wordID, categoryID, tx.now)
 	if err != nil {
 		return false, err
 	}
@@ -34,16 +19,23 @@ func (tx *Tx) link(wordID, categoryID int64) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("count links: %w", err)
 	}
-	return n > 0, nil
+	if n == 0 {
+		return false, nil
+	}
+	return true, tx.touchWord(wordID)
+}
+
+func (tx *Tx) touchWord(wordID int64) error {
+	_, err := tx.exec("UPDATE words SET rev = ? WHERE id = ?", tx.rev, wordID)
+	return err
 }
 
 func (tx *Tx) linkedCategories(wordID int64) ([]int64, error) {
-	return tx.int64s(`SELECT category_id FROM word_categories WHERE word_id = ? AND deleted_at IS NULL
-		ORDER BY added_at, category_id`, wordID)
+	return tx.int64s("SELECT category_id FROM word_categories WHERE word_id = ? ORDER BY added_at, category_id", wordID)
 }
 
-func (tx *Tx) liveLinks(where, order string, args ...any) ([]Link, error) {
-	rows, err := tx.query("SELECT word_id, category_id FROM word_categories WHERE deleted_at IS NULL AND "+where+" ORDER BY "+order, args...)
+func (tx *Tx) links(where, order string, args ...any) ([]Link, error) {
+	rows, err := tx.query("SELECT word_id, category_id FROM word_categories WHERE "+where+" ORDER BY "+order, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -62,15 +54,14 @@ func (tx *Tx) liveLinks(where, order string, args ...any) ([]Link, error) {
 func (tx *Tx) removeLinks(where string, args ...any) (Removed, error) {
 	var res Removed
 	var err error
-	if res.Links, err = tx.liveLinks(where, "word_id, category_id", args...); err != nil {
+	if res.Links, err = tx.links(where, "word_id, category_id", args...); err != nil {
+		return Removed{}, err
+	}
+	if _, err = tx.exec("DELETE FROM word_categories WHERE "+where, args...); err != nil {
 		return Removed{}, err
 	}
 	var touched []int64
 	for _, l := range res.Links {
-		if _, err = tx.exec("UPDATE word_categories SET deleted_at = ?, rev = ? WHERE word_id = ? AND category_id = ?",
-			tx.now, tx.rev, l.WordID, l.CategoryID); err != nil {
-			return Removed{}, err
-		}
 		if len(touched) == 0 || touched[len(touched)-1] != l.WordID {
 			touched = append(touched, l.WordID)
 		}
@@ -89,7 +80,7 @@ func (tx *Tx) settleWord(wordID int64, res *Removed) error {
 		return err
 	}
 	if len(left) > 0 {
-		return nil
+		return tx.touchWord(wordID)
 	}
 	keys, err := tx.dropCards("word_id = ?", wordID)
 	if err != nil {
@@ -97,7 +88,6 @@ func (tx *Tx) settleWord(wordID int64, res *Removed) error {
 	}
 	res.Cards = append(res.Cards, keys...)
 	res.Words = append(res.Words, wordID)
-	_, err = tx.exec("UPDATE words SET deleted_at = ?, updated_at = ?, rev = ? WHERE id = ? AND deleted_at IS NULL",
-		tx.now, tx.now, tx.rev, wordID)
+	_, err = tx.exec("UPDATE words SET deleted_at = ?, updated_at = ?, rev = ? WHERE id = ?", tx.now, tx.now, tx.rev, wordID)
 	return err
 }

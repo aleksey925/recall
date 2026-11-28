@@ -4,10 +4,11 @@ Status: accepted.
 
 ## Context
 
-Import took only the ReWord format: UTF-8, `;`, fields in quotes. Lists come
-from spreadsheets (tabs when copied), other apps (Anki, Quizlet), notes written
-by hand ("word - translation") and old Windows tools (cp1251). Each had to be
-reworked by hand before import, and one broken quote failed the whole file.
+Word lists come from spreadsheets (tabs when copied), other apps (Anki,
+Quizlet), notes written by hand ("word - translation") and old Windows tools
+(cp1251), not only in the ReWord format (UTF-8, `;`, fields in quotes). A
+reader of that one format makes people rework every other list by hand, and one
+broken quote fails the whole file.
 
 ## Decision
 
@@ -22,7 +23,7 @@ reworked by hand before import, and one broken quote failed the whole file.
   import.
 - `csvio.Write` stays strict: export always writes the base format.
 
-## Options turned down
+## Rejected options
 
 - Only the strict format: every other list must be reworked by hand.
 - A choice of separator and columns in the interface: more steps for the case

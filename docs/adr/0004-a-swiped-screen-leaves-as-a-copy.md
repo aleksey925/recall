@@ -21,7 +21,7 @@ slides in from the left.
 - The real `main` is hidden until the next screen enters, three seconds at
   most.
 
-## Options turned down
+## Rejected options
 
 - View Transitions: the pictures are drawn above every fixed bar, so the tab
   bar would slide off with the page, and not every browser has them.

@@ -41,7 +41,7 @@ func TestCleanupPurgesOldRows(t *testing.T) {
 
 	// assert
 	require.NoError(t, err)
-	assert.Equal(t, CleanupStats{Categories: 1, Links: 1, Words: 1, Cards: 1, Study: 1, Images: 1, Undo: 1}, stats)
+	assert.Equal(t, CleanupStats{Categories: 1, Words: 1, Cards: 1, Study: 1, Images: 1, Undo: 1}, stats)
 }
 
 func TestCleanupKeepsStudyRemovals(t *testing.T) {

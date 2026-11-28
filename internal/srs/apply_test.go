@@ -27,8 +27,8 @@ type fixtureWorld struct {
 	changes    map[string]Change
 }
 
-func (w fixtureWorld) WordExists(id int64) bool       { return slices.Contains(w.words, id) }
-func (w fixtureWorld) CategoryReadable(id int64) bool { return slices.Contains(w.categories, id) }
+func (w fixtureWorld) WordExists(id int64) bool     { return slices.Contains(w.words, id) }
+func (w fixtureWorld) CategoryExists(id int64) bool { return slices.Contains(w.categories, id) }
 func (w fixtureWorld) Prev(refID string) (Change, bool) {
 	ch, ok := w.changes[refID]
 	return ch, ok
@@ -194,4 +194,23 @@ func TestUndoSkipsAWordThatIsGone(t *testing.T) {
 	// assert
 	assert.False(t, undone)
 	assert.Empty(t, state.Cards)
+}
+
+func TestUndoSkipsACategoryThatIsGone(t *testing.T) {
+	// arrange
+	state := NewState()
+	state.Study[1] = Study{CategoryID: 1, AddedAt: fixtureStart}
+	category, ref := int64(1), "r1"
+	world := fixtureWorld{categories: []int64{1}, changes: map[string]Change{}}
+	change, ok := Apply(state, Action{ID: ref, Action: ActStudyRemove, CategoryID: &category, At: fixtureStart}, Rules{MasteredDays: 60}, world)
+	require.True(t, ok)
+	world.changes[ref] = change
+	world.categories = nil
+
+	// act
+	_, undone := Apply(state, Action{ID: "u1", Action: ActUndo, RefID: &ref, At: fixtureStart + 1}, Rules{MasteredDays: 60}, world)
+
+	// assert
+	assert.False(t, undone)
+	assert.Empty(t, state.Study)
 }

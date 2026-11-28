@@ -359,7 +359,13 @@ func TestImportUseExistingPutsTheWordIntoTheTarget(t *testing.T) {
 	assert.Equal(t, []any{float64(verbs), float64(target)}, linked[0].(map[string]any)["categories"])
 	require.Equal(t, http.StatusOK, undone.Code, undone.Body.String())
 	assert.Empty(t, wordsOf(t, ts, alice, target))
-	kept := wordsOf(t, ts, alice, verbs)["ξέρω"]
-	assert.Equal(t, existing.ID, kept.ID)
-	assert.Equal(t, []int64{verbs}, kept.Categories)
+	own, err := ts.store.OwnWordsInLang(t.Context(), alice, "el")
+	require.NoError(t, err)
+	var categories []int64
+	for _, w := range own {
+		if w.ID == existing.ID {
+			categories = w.Categories
+		}
+	}
+	assert.Equal(t, []int64{verbs}, categories)
 }
