@@ -14,6 +14,9 @@ and the keyboard. The code is in `web/src/shell/`.
   otherwise it settles back. A drag that starts in a list scrolled away from
   its top scrolls the list, a move up or more across than down drags nothing, a
   second finger puts the sheet back.
+- A sheet let go to close goes down at the speed of the finger. Where the
+  browser can vibrate (Android), a short tick marks the moment a pull passes
+  the close line.
 - Escape closes only the sheet on top, and nothing while a confirm dialog is
   open. The focus goes into the sheet and back to what opened it.
 - Android's back closes the sheet or the confirm dialog on top, as Escape does,
@@ -84,6 +87,8 @@ and the keyboard. The code is in `web/src/shell/`.
 - The card follows the finger across; up or down is the page scroll. Let go
   past 80 px or with a flick, it flies off to its side (right is Got it, left
   is Missed it / Show again), and the next card comes after it.
+- Where the browser can vibrate (Android), a short tick marks the moment the
+  card passes 80 px.
 
 ## Toasts
 

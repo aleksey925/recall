@@ -2,11 +2,13 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { createPortal } from 'react-dom';
 
 import { watchClose, watchesClose } from './closeWatcher';
+import { releaseMotion } from './gesture';
 import { motionMs, sheetEasing } from './motion';
 import s from './shell.module.css';
-import { useSheetDrag } from './useSheetDrag';
+import { type DragRelease, useSheetDrag } from './useSheetDrag';
 
 const exitMs = 250;
+const releaseFreshMs = 300;
 
 const openSheets: symbol[] = [];
 
@@ -93,7 +95,11 @@ export function SheetFrame({ open, onClose, panelClass, overlayClass, children, 
   useEffect(() => {
     exitedRef.current = onExited;
   });
-  useSheetDrag(panel, overlay, open && shown, onClose);
+  const released = useRef<(DragRelease & { at: number }) | null>(null);
+  useSheetDrag(panel, overlay, open && shown, (release) => {
+    released.current = { ...release, at: performance.now() };
+    onClose();
+  });
   useCloseRequest(open && shown, onClose);
   useFocusInside(open && shown, panel);
 
@@ -103,7 +109,13 @@ export function SheetFrame({ open, onClose, panelClass, overlayClass, children, 
     if (open || !shown || node === null || shade === null) {
       return undefined;
     }
-    const timing = { duration: motionMs(exitMs), easing: sheetEasing, fill: 'forwards' as const };
+    const drag = released.current;
+    released.current = null;
+    const motion =
+      drag !== null && performance.now() - drag.at < releaseFreshMs
+        ? releaseMotion(node.offsetHeight - drag.offset, drag.speed)
+        : { duration: exitMs, easing: sheetEasing };
+    const timing = { duration: motionMs(motion.duration), easing: motion.easing, fill: 'forwards' as const };
     const from = getComputedStyle(node).translate;
     const animations = [
       node.animate([{ translate: from === 'none' ? '0 0' : from }, { translate: '0 100%' }], timing),

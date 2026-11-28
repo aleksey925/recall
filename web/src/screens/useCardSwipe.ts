@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
 import { addSample, releaseMotion, type Sample, speedOf } from '../shell/gesture';
+import { tick } from '../shell/haptics';
 import { motionMs } from '../shell/motion';
 
 const decidePx = 6;
@@ -17,6 +18,7 @@ interface Track {
   y: number;
   dx: number;
   across: boolean;
+  past: boolean;
   samples: Sample[];
 }
 
@@ -43,7 +45,7 @@ export function useCardSwipe(card: RefObject<HTMLElement | null>, onAnswer: (goo
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0];
       track = !gone && event.touches.length === 1 && touch !== undefined
-        ? { x: touch.clientX, y: touch.clientY, dx: 0, across: false, samples: [{ at: event.timeStamp, pos: touch.clientX }] }
+        ? { x: touch.clientX, y: touch.clientY, dx: 0, across: false, past: false, samples: [{ at: event.timeStamp, pos: touch.clientX }] }
         : undefined;
     };
 
@@ -69,6 +71,11 @@ export function useCardSwipe(card: RefObject<HTMLElement | null>, onAnswer: (goo
       }
       event.preventDefault();
       track.dx = dx;
+      const past = Math.abs(dx) >= answerPx;
+      if (past && !track.past) {
+        tick();
+      }
+      track.past = past;
       track.samples = addSample(track.samples, { at: event.timeStamp, pos: touch.clientX });
       node.style.transform = placed(dx);
     };

@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
 import { addSample, type Sample, speedOf } from './gesture';
+import { tick } from './haptics';
 import { motionMs, sheetEasing } from './motion';
 
 const slopPx = 6;
@@ -22,12 +23,18 @@ function scrollerOf(target: EventTarget | null, root: HTMLElement): HTMLElement 
   return null;
 }
 
+export interface DragRelease {
+  offset: number;
+  speed: number;
+}
+
 interface Touched {
   x: number;
   y: number;
   scroller: HTMLElement | null;
   dragging: boolean;
   blocking: boolean;
+  past: boolean;
   offset: number;
   samples: Sample[];
   dim: number;
@@ -37,7 +44,7 @@ export function useSheetDrag(
   panel: RefObject<HTMLElement | null>,
   overlay: RefObject<HTMLElement | null>,
   active: boolean,
-  dismiss: () => void,
+  dismiss: (release: DragRelease) => void,
 ): void {
   const dismissRef = useRef(dismiss);
   useEffect(() => {
@@ -79,6 +86,7 @@ export function useSheetDrag(
         scroller: scrollerOf(event.target, node),
         dragging: false,
         blocking: false,
+        past: false,
         offset: 0,
         samples: [{ at: event.timeStamp, pos: touch.clientY }],
         dim: 1,
@@ -121,6 +129,11 @@ export function useSheetDrag(
       touched.offset = Math.max(0, down);
       touched.samples = addSample(touched.samples, { at: event.timeStamp, pos: touch.clientY });
       place(touched.offset, touched.dim, 0);
+      const past = touched.offset > node.offsetHeight * closeShare;
+      if (past && !touched.past) {
+        tick();
+      }
+      touched.past = past;
     };
 
     const onEnd = (event: TouchEvent) => {
@@ -129,13 +142,14 @@ export function useSheetDrag(
       if (ended === undefined || !ended.dragging) {
         return;
       }
-      const flicked = speedOf(ended.samples, event.timeStamp) > flickPxPerMs;
+      const speed = speedOf(ended.samples, event.timeStamp);
+      const flicked = speed > flickPxPerMs;
       if (ended.offset <= node.offsetHeight * closeShare && !flicked) {
         settle(ended.dim);
         return;
       }
       node.style.transition = 'none';
-      dismissRef.current();
+      dismissRef.current({ offset: ended.offset, speed: Math.max(0, speed) });
       requestAnimationFrame(() => {
         if (node.isConnected && node.dataset.closing !== 'true') {
           settle(ended.dim);
