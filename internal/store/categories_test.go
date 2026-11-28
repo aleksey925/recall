@@ -332,6 +332,32 @@ func TestUpdateCategoryIcon(t *testing.T) {
 	}
 }
 
+func TestCopyOwnCategoryLeavesProgressOnTheOriginal(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	src := mkCategory(t, s, bob, "Verbs", "el")
+	w := mkWord(t, s, bob, src.ID, "μπορώ")
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, src.ID, 77) }))
+	putCard(t, s, bob, w.ID, Forward)
+
+	// act
+	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(bob, src.ID) })
+
+	// assert
+	assert.Equal(t, "Verbs (2)", dst.Name)
+	assert.True(t, dst.OwnedBy(bob))
+	words := inTx(t, s, func(tx *Tx) ([]int64, error) { return tx.int64s("SELECT id FROM words WHERE category_id = ?", dst.ID) })
+	require.Len(t, words, 1)
+	copied := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, words[0]) })
+	assert.Empty(t, copied)
+	kept := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
+	assert.Len(t, kept, 1)
+	_, dstActive := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, dst.ID) })
+	assert.False(t, dstActive)
+	_, srcActive := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, src.ID) })
+	assert.True(t, srcActive)
+}
+
 func TestCopyCategoryKeepsTheIcon(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)

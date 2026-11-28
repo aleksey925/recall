@@ -25,6 +25,7 @@ test('a CSV file is imported into a new category and exported back', async ({pag
     await expect(page.getByTestId('word-row')).toHaveCount(2);
     await expect(page.getByTestId('toast')).toContainText('Imported 2 new');
 
+    await page.getByTestId('category-actions').click();
     const download = page.waitForEvent('download');
     await page.getByTestId('export').click();
     const file = await download;
@@ -81,6 +82,7 @@ test('an import started from a category returns to it and back leads to the voca
     await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
     const categoryURL = page.url();
 
+    await page.getByTestId('category-actions').click();
     await page.getByTestId('category-import').click();
     await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`return ${info.project.name}`))});
     await page.getByTestId('import-apply').click();

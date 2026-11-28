@@ -5,10 +5,11 @@ and the keyboard. The code is in `web/src/shell/`.
 
 ## Sheets
 
-- Every sheet (`Sheet`, the word sheet, the screens below) is one `SheetFrame`.
-  It rises from the bottom in 300 ms and goes down in 250 ms when it closes;
-  only after that it leaves the page. While it goes down it takes no taps and
-  is `inert`: a test or a quick finger could type into a form that was closing.
+- Every sheet (`Sheet`, the menu sheets, the screens below) is one
+  `SheetFrame`. It rises from the bottom in 300 ms and goes down in 250 ms when
+  it closes; only after that it leaves the page. While it goes down it takes no
+  taps and is `inert`: a test or a quick finger could type into a form that was
+  closing.
 - A finger drags a sheet down by any part of it. Let go past a quarter of its
   height or with a flick (over 0.5 px/ms in the last 100 ms), it closes;
   otherwise it settles back. A drag that starts in a list scrolled away from
@@ -30,6 +31,12 @@ and the keyboard. The code is in `web/src/shell/`.
 - An action sheet (`ActionSheet`: the card actions 07, the duplicate
   actions 15) floats 8px from the sides and the bottom with no handle, as iOS
   draws one: a group of actions, and Cancel apart.
+- A menu sheet (`MenuSheet`: the category actions 31, the word actions 32) is a
+  sheet with a handle. On top: an icon when there is one, the name in 17px
+  semibold, a gray 14px line under it, and a round 44px ✕. Then the actions in
+  groups of `fill`, rows 50px high in 17px, light 22px icons in the text color,
+  the line between rows starting under the icon, no captions, Delete in red as
+  a group of its own.
 
 ## Screens that are sheets
 
@@ -103,8 +110,13 @@ and the keyboard. The code is in `web/src/shell/`.
   only starts a scroll leaves no flash. iOS draws `:active` only when the
   document has a `touchstart` listener, so `main.tsx` adds an empty one.
 - A long press on a link or a button shows no Safari menu and selects no text;
-  the text of words and examples can still be selected. A double tap does not
-  zoom (`touch-action: manipulation`), a pinch still does.
+  the text of words and examples can still be selected. A word row selects no
+  text either. A double tap does not zoom (`touch-action: manipulation`), a
+  pinch still does.
+- A long press on a category or word row opens its actions (`useLongPress` in
+  `web/src/shell/`): 500 ms, a finger that moves 10 px first starts no press,
+  and the tap that ends a press opens nothing. Where the browser can vibrate, a
+  short tick marks it. A right click with a mouse does the same.
 - A small round button keeps a 44 px tap area around it, as the card actions
   button does.
 

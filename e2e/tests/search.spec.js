@@ -22,7 +22,7 @@ test('search finds words by accents, typos and works offline', async ({page, con
     await expect(page.getByTestId('search-hit').first()).toContainText('любить');
 
     await page.getByTestId('search-hit').first().click();
-    await expect(page.getByTestId('word-sheet')).toBeVisible();
+    await expect(page.getByTestId('word-term-input')).toHaveValue(tag);
     await context.setOffline(false);
 });
 

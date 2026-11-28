@@ -43,6 +43,7 @@ test('words and categories are edited, undone and seen in a second tab', async (
     await expect(other.getByTestId('word-row')).toHaveCount(3);
     await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
 
+    await page.getByTestId('category-actions').click();
     await page.getByTestId('edit-category').click();
     await page.getByTestId('category-name').fill(`Glagoly ${suffix}`);
     await page.getByTestId('category-save').click();
@@ -54,7 +55,6 @@ test('words and categories are edited, undone and seen in a second tab', async (
     const targetURL = page.url();
     await page.goto(glagolyURL);
     await page.getByTestId('word-row').filter({hasText: 'ξέρω'}).click();
-    await page.getByTestId('word-edit').click();
     await page.getByTestId('word-category').click();
     await page.getByRole('dialog').getByText(`Target ${suffix}`).click();
     await page.getByTestId('word-save').click();
@@ -63,6 +63,7 @@ test('words and categories are edited, undone and seen in a second tab', async (
     await expect(page.getByTestId('word-row').filter({hasText: 'ξέρω'})).toBeVisible();
 
     await page.goto(glagolyURL);
+    await page.getByTestId('category-actions').click();
     await page.getByTestId('delete-category').click();
     await expect(page).toHaveURL(/\/vocabulary$/);
     await expect(page.getByTestId('category-row').filter({hasText: `Glagoly ${suffix}`})).toHaveCount(0);
@@ -119,7 +120,7 @@ test('a failed undo shows why', async ({page, context}, info) => {
     await signIn(page, 'bob');
     await createCategory(page, `Undo offline ${info.project.name}`);
     await addWord(page, 'πίνω', 'пить');
-    await page.getByTestId('word-row').click();
+    await page.getByTestId('word-row').click({button: 'right'});
     await page.getByTestId('word-delete').click();
     await expect(page.getByTestId('word-row')).toHaveCount(0);
     await context.setOffline(true);
@@ -130,19 +131,66 @@ test('a failed undo shows why', async ({page, context}, info) => {
     await context.setOffline(false);
 });
 
-test('without a voice for the language the listen buttons are disabled', async ({page}, info) => {
+test('without a voice for the language the listen buttons are disabled', async ({page}) => {
     await page.addInitScript(() => {
         if (window.SpeechSynthesis !== undefined) {
             SpeechSynthesis.prototype.getVoices = () => [];
         }
     });
     await signIn(page);
-    await createCategory(page, `Silent ${info.project.name}`);
-    await addWord(page, 'ακούω', 'слышать');
+    await page.goto('/vocabulary');
+    await page.getByTestId('category-row').filter({hasText: 'Greetings'}).click();
 
-    await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeDisabled();
+    await expect(page.getByTestId('word-row').first().getByRole('button', {name: 'Listen'})).toBeDisabled();
+});
+
+test('a tap on an own word opens its form', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await createCategory(page, `Tap ${info.project.name}`);
+    await addWord(page, 'τρώω', 'есть');
+
+    // act
     await page.getByTestId('word-row').click();
-    await expect(page.getByTestId('word-sheet').getByRole('button', {name: 'Listen'})).toBeDisabled();
+
+    // assert
+    await expect(page).toHaveURL(/\/words\/\d+\/edit$/);
+    await expect(page.getByTestId('word-term-input')).toHaveValue('τρώω');
+});
+
+test('the actions of an own category are in its menu, not on the screen', async ({page}, info) => {
+    // arrange
+    const name = `Actions ${info.project.name}`;
+    await signIn(page, 'bob');
+    await createCategory(page, name);
+    await expect(page.getByTestId('edit-category')).toHaveCount(0);
+
+    // act
+    await page.getByTestId('category-actions').click();
+
+    // assert
+    const menu = page.getByTestId('category-menu');
+    await expect(menu).toContainText('Greek · 0 words · Mine');
+    const items = await menu.locator('[data-testid]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
+    expect(items).toEqual(['edit-category', 'copy-category', 'share', 'category-import', 'export', 'reset-category', 'clear-category', 'delete-category']);
+});
+
+test('an own category is copied with its words', async ({page}, info) => {
+    // arrange
+    const name = `Copy ${info.project.name}`;
+    await signIn(page, 'bob');
+    await createCategory(page, name);
+    await addWord(page, 'γράφω', 'писать');
+    const original = page.url();
+
+    // act
+    await page.getByTestId('category-actions').click();
+    await page.getByTestId('copy-category').click();
+
+    // assert
+    await expect(page).not.toHaveURL(original);
+    await expect(page.getByText(`${name} (2)`)).toBeVisible();
+    await expect(page.getByTestId('word-row')).toHaveText([/γράφω/]);
 });
 
 test('with a voice for the language the listen buttons work', async ({page}, info) => {

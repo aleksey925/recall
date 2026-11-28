@@ -1,6 +1,7 @@
 # Vocabulary
 
-Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
+Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
+[screens](screens.md).
 
 ## Vocabulary (08, 30)
 
@@ -25,6 +26,7 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
   kept apart (`recall.choose.lang`). In place of "N categories" a language has
   Select all, or Deselect all when all its categories are chosen; a checkbox
   stands after the progress.
+- A long press on a category opens its actions (31); a tap opens it.
 - The list ends 96px lower, so "+ Word" covers no row.
 - Without a network Import, Add category and "+ Word" are inactive, and there
   is a "Needs connection" banner above the list.
@@ -49,25 +51,48 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
   whose keyword matches the earliest word of its name (Animals - elephant), or
   none.
 
-## Category (09)
+## Category (09, 27)
 
-- The top of the screen, own or not (09, 27): the category icon, the same 22px
-  mark as on the main screen, and the name. The language is the first part of
-  the line above the words, by its name: "Greek · Words · 20", and for a
-  category that is not own also " · 45% learned" once it is started.
-- The "Share with everyone" switch with a caption about the number of learners
-  (`learners` from the snapshot).
+- The top of the screen, own or not: the category icon, the same 22px mark as
+  on the main screen, the name, and on the right ••• that opens the category
+  actions (31). The language is the first part of the line above the words, by
+  its name: "Greek · Words · 20", and for a category that is not own also " ·
+  45% learned" once it is started.
+- The screen holds only the words; every action on the category is in 31. A
+  category that is not own has a line under the top: "Built-in category" or
+  "Shared by bob", " · read-only".
+- An own category has "+ Word" at the bottom, as on Vocabulary: the word form
+  with this category already chosen. A category that is not own has none.
+- Word order switches in a cycle: Newest first → Alphabetical → By status and
+  is remembered (`recall.category.order`). By status: New, Paused, Review,
+  Mastered, Known.
+- A tap on a word opens its form (28), read-only for a word of a category that
+  is not own. A long press opens the word actions (32). ▶ only plays the sound.
+  Search (16) does the same.
+- A category holds words and the progress on them; what to learn is chosen only
+  in Choose categories (02). So the screen of a category, own, built-in or
+  someone else's (09, 27), has no switch to learn it.
+
+## Category actions (31)
+
+- Opened by ••• on the category screen, and by a long press on a category on
+  Vocabulary (08). On top: the icon, the name, and "Greek · 20 words · Mine"
+  (Shared, Built-in, Shared by bob). A shared own category adds the number of
+  learners (`learners` from the snapshot): "Shared · 2 people learning".
+- An own category, in groups: Edit category, Make a copy, the "Share with
+  everyone" switch, Import words, Export to CSV; Reset progress, Clear
+  category; Delete category.
+- A category that is not own: Make a copy, Export to CSV; Reset my progress.
+- Make a copy makes an own category with the same words, named "Animals (2)"
+  when the name is taken, and opens it. A copy of an own category starts with
+  no progress; a copy of a category that is not own takes the progress and the
+  place in Choose categories with it.
+- All of them need a network. A tap on an item closes the sheet first, except
+  the switch.
 - Reset progress and Clear category ask for confirmation with the number of
   words, then a toast with Undo. Delete of an own unshared category happens at
   once, with a toast with Undo; of a shared one - with a dialog about the
   number of learners.
-- Word order switches in a cycle: Newest first → Alphabetical → By status and
-  is remembered (`recall.category.order`). By status: New, Paused, Review,
-  Mastered, Known.
-- A tap on a word opens the word sheet, ▶ only plays the sound.
-- A category holds words and the progress on them; what to learn is chosen only
-  in Choose categories (02). So the screen of a category, own, built-in or
-  someone else's (09, 27), has no switch to learn it.
 
 ## Word (10, 14, 15, 28)
 
@@ -82,22 +107,24 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 - On the edit screen the "Learning paused" switch puts a `pause` or `start`
   action into the queue after saving. It is inactive for a word that already
   has progress: `start` and `pause` only work on words without it.
+- A word of a category that is not own opens in the same form, titled "Word":
+  the fields cannot be changed, and there is no Save, no Delete, no New example
+  and no learning switch. Its progress actions are in 32.
 - The question mark next to the learning switch opens a help sheet, as in the
   reference app: the name of the switch as a 24px bold title and the text in a
   card of `fill` with an 8px radius (`HelpSheet` in `web/src/shell/Sheet.tsx`,
   for any help of this kind).
 
-## Word sheet (18, 19)
+## Word actions (32)
 
-- Items, in this order: Edit (own word), Copy to category…, Start learning and
-  Mark as already known (word without progress), Reset word progress (word with
-  cards), Show in category, Delete (own word). Edit, Copy and Delete need a
-  network.
+- Opened by a long press on a word. On top: the word and "translation · in
+  Animals".
+- Items, in groups: Edit (own word), Copy to category…, Show in category (away
+  from the screen of that category); Start learning and Mark as already known
+  (word without progress), Reset word progress (word with cards); Delete word
+  (own word). Edit, Copy and Delete need a network.
 - Start learning, Mark as already known and Reset word progress are queue
   actions and work without a network; Known and Reset show a toast with Undo.
-- The sheet covers the screen: the card fills it above the actions, and the
-  translation stands under a line, as large as the word. The category line
-  shows only away from the screen of that category.
 
 ## Import (20, 21, 23)
 

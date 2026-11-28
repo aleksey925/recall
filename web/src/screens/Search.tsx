@@ -14,7 +14,7 @@ import { speech } from '../tts/speech';
 import { useVoices } from '../tts/useVoices';
 
 import s from './search.module.css';
-import { WordSheet } from './WordSheet';
+import { WordMenu } from './WordMenu';
 
 const searchDelay = 150;
 const indexes = new WeakMap<LocalCopy, SearchIndex>();
@@ -45,7 +45,7 @@ export function Search() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
   const [query, setQuery] = useState(text);
-  const [open, setOpen] = useState<number | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const idx = useIndex();
   const voices = useVoices([...state.categories.values()].map((c) => c.lang));
@@ -86,7 +86,8 @@ export function Search() {
           )
         }
         canPlay={category !== undefined && voices.has(category.lang)}
-        onOpen={() => setOpen(hit.word.id)}
+        onOpen={() => navigate(`/words/${hit.word.id}/edit`)}
+        onMenu={() => setMenu(hit.word.id)}
         onPlay={() => {
           if (category !== undefined) {
             void speech.speak(hit.word.term, category.lang, state.settings.speech_rate);
@@ -158,7 +159,7 @@ export function Search() {
           Word
         </button>
       )}
-      <WordSheet wordId={open} onClose={() => setOpen(null)} />
+      <WordMenu wordId={menu} onClose={() => setMenu(null)} />
     </div>
   );
 }

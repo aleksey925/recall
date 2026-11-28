@@ -432,10 +432,10 @@ func (tx *Tx) CopyCategory(user string, id int64) (Category, error) {
 	if err != nil {
 		return Category{}, err
 	}
-	return tx.copyCategoryFor(user, src)
+	return tx.copyCategoryFor(user, src, !src.OwnedBy(user))
 }
 
-func (tx *Tx) copyCategoryFor(user string, src Category) (Category, error) {
+func (tx *Tx) copyCategoryFor(user string, src Category, takeProgress bool) (Category, error) {
 	name, err := tx.freeName(user, src.Lang, src.Name)
 	if err != nil {
 		return Category{}, err
@@ -453,9 +453,15 @@ func (tx *Tx) copyCategoryFor(user string, src Category) (Category, error) {
 		if copyErr != nil {
 			return Category{}, copyErr
 		}
+		if !takeProgress {
+			continue
+		}
 		if moveErr := tx.moveCards(user, wordID, newID); moveErr != nil {
 			return Category{}, moveErr
 		}
+	}
+	if !takeProgress {
+		return dst, nil
 	}
 	var addedAt int64
 	err = tx.queryRow("SELECT added_at FROM study_set WHERE user_name = ? AND category_id = ? AND removed = 0",
@@ -541,7 +547,7 @@ func (tx *Tx) giveCopies(owner string, src Category) error {
 		return err
 	}
 	for _, learner := range learners {
-		if _, err = tx.copyCategoryFor(learner, src); err != nil {
+		if _, err = tx.copyCategoryFor(learner, src, true); err != nil {
 			return fmt.Errorf("copy for %s: %w", learner, err)
 		}
 	}

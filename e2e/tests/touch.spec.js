@@ -37,6 +37,17 @@ function phoneOnly(info) {
     test.skip(info.project.name !== 'iphone', 'touch gestures are for a phone');
 }
 
+function hold(locator, ms) {
+    return locator.evaluate(async (element, ms) => {
+        const box = element.getBoundingClientRect();
+        const init = {bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, clientX: box.x + 20, clientY: box.y + 20};
+        element.dispatchEvent(new PointerEvent('pointerdown', init));
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        element.dispatchEvent(new PointerEvent('pointerup', init));
+        element.dispatchEvent(new MouseEvent('click', init));
+    }, ms);
+}
+
 async function asHomeScreenApp(page) {
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', {value: true}));
 }
@@ -52,6 +63,7 @@ async function openCategory(page, name, words) {
 test('a sheet pulled down past a quarter of its height closes, and a short pull puts it back', async ({page}, info) => {
     phoneOnly(info);
     await openCategory(page, `Pull ${info.project.name}`, []);
+    await page.getByTestId('category-actions').click();
     await page.getByTestId('edit-category').click();
     const sheet = page.getByTestId('category-sheet');
     await expect(sheet).toBeVisible();
@@ -84,17 +96,35 @@ test('a swipe up on a short sheet does not scroll the page under it', async ({pa
     await expect(hint).toBeVisible();
 });
 
-test('the word sheet is pulled down to close', async ({page}, info) => {
+test('the word menu is pulled down to close', async ({page}, info) => {
     phoneOnly(info);
     await openCategory(page, `Word pull ${info.project.name}`, [['σπίτι', 'дом']]);
-    await page.getByTestId('word-row').click();
-    const sheet = page.getByTestId('word-sheet');
+    await page.getByTestId('word-row').click({button: 'right'});
+    const sheet = page.getByTestId('word-menu');
     await expect(sheet).toBeVisible();
-    const top = await centerOf(page.getByTestId('word-term'));
+    const top = await centerOf(sheet);
 
     await drag(page, top, [top[0], top[1] + 600]);
 
     await expect(sheet).toHaveCount(0);
+});
+
+test('a held word opens its menu and not its form, a tap opens the form', async ({page}, info) => {
+    phoneOnly(info);
+    // arrange
+    await openCategory(page, `Hold ${info.project.name}`, [['νύχτα', 'ночь']]);
+    const word = page.getByTestId('word-row');
+
+    // act
+    await hold(word, 700);
+
+    // assert
+    await expect(page.getByTestId('word-menu')).toContainText('ночь · in Hold');
+    await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('word-menu')).toHaveCount(0);
+    await hold(word, 100);
+    await expect(page.getByTestId('word-term-input')).toHaveValue('νύχτα');
 });
 
 test('Escape closes only the sheet on top', async ({page}, info) => {
@@ -150,7 +180,7 @@ test('the screen under a word form stays as it was', async ({page}, info) => {
 
 test('a tapped toast goes away', async ({page}, info) => {
     await openCategory(page, `Toast ${info.project.name}`, [['δέντρο', 'дерево']]);
-    await page.getByTestId('word-row').click();
+    await page.getByTestId('word-row').click({button: 'right'});
     await page.getByTestId('word-known').click();
     const toast = page.getByTestId('toast');
     await expect(toast).toBeVisible();

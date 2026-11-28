@@ -79,7 +79,7 @@ Before changing a part, read its doc:
 - the list of screens and routes, the screen top, the tab titles, icons, the
   study screen: [screens](docs/ui/screens.md)
 - the vocabulary, category, category sheet and category icons, Choose
-  categories, word form and word sheet screens:
+  categories, category and word actions, word form screens:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
   history, the study card swipe, toasts, the pressed state:

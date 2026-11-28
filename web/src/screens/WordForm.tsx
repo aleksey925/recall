@@ -35,10 +35,10 @@ export function WordFormScreen() {
   }
   const word = state.words.get(Number(params.id));
   const category = word === undefined ? undefined : state.categories.get(word.category_id);
-  if (word === undefined || category?.owner !== user) {
+  if (word === undefined || category === undefined) {
     return <Navigate to="/vocabulary" replace />;
   }
-  return <WordForm key={word.id} word={word} />;
+  return <WordForm key={word.id} word={word} readOnly={category.owner !== user} />;
 }
 
 function useDuplicates(term: string, lang: string | undefined, except: number | undefined): Word[] {
@@ -64,7 +64,7 @@ function useDuplicates(term: string, lang: string | undefined, except: number | 
   }, [key, lang, except, state.words, state.categories, user]);
 }
 
-function WordForm({ word }: { word?: Word }) {
+function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean }) {
   const session = useSession();
   const state = useLocal();
   const online = useOnline();
@@ -196,14 +196,14 @@ function WordForm({ word }: { word?: Word }) {
   return (
     <div className={f.form}>
       <SheetHeader
-        title={word === undefined ? 'New word' : 'Edit word'}
+        title={word === undefined ? 'New word' : readOnly ? 'Word' : 'Edit word'}
         onClose={() => void leave()}
-        action="Save"
+        action={readOnly ? undefined : 'Save'}
         onAction={() => void save()}
         actionDisabled={busy || !online || category === undefined || term.trim() === '' || translation.trim() === ''}
         actionTestId="word-save"
       />
-      {!online && <OfflineNote text="Adding and editing words works online." />}
+      {!online && !readOnly && <OfflineNote text="Adding and editing words works online." />}
       {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
         {category === undefined ? (
@@ -211,7 +211,7 @@ function WordForm({ word }: { word?: Word }) {
             Create a category first
           </Row>
         ) : (
-          <Row icon={<LangChip lang={category.lang} />} onClick={() => setPicker(true)} chevron testId="word-category">
+          <Row icon={<LangChip lang={category.lang} />} onClick={readOnly ? undefined : () => setPicker(true)} chevron={!readOnly} testId="word-category">
             {category.name}
           </Row>
         )}
@@ -229,10 +229,11 @@ function WordForm({ word }: { word?: Word }) {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
+            readOnly={readOnly}
             onChange={(e) => setTerm(e.target.value)}
             data-testid="word-term-input"
           />
-          {term !== '' && (
+          {term !== '' && !readOnly && (
             <button type="button" className={f.clear} aria-label="Clear" onClick={() => setTerm('')}>
               <X size={18} />
             </button>
@@ -247,6 +248,7 @@ function WordForm({ word }: { word?: Word }) {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          readOnly={readOnly}
           onChange={(e) => setTranscription(e.target.value)}
           data-testid="word-transcription-input"
         />
@@ -258,11 +260,12 @@ function WordForm({ word }: { word?: Word }) {
           aria-label="Translation"
           lang={state.settings.native_lang}
           autoCapitalize="none"
+          readOnly={readOnly}
           onChange={(e) => setTranslation(e.target.value)}
           data-testid="word-translation-input"
         />
       </div>
-      {duplicates.length > 0 && (
+      {!readOnly && duplicates.length > 0 && (
         <div className={f.duplicates} data-testid="duplicates">
           <div className={f.duplicatesTitle}>This word already exists</div>
           {duplicates.map((d) => {
@@ -277,18 +280,20 @@ function WordForm({ word }: { word?: Word }) {
           })}
         </div>
       )}
-      <label className={f.image}>
+      {!(readOnly && imageId === null) && (
+        <label className={f.image}>
         {imageId === null ? <ImageIcon size={32} /> : <img src={imageURL(imageId)} alt="" />}
         <input
           type="file"
           accept="image/*"
           hidden
-          disabled={!online}
+          disabled={!online || readOnly}
           onChange={(e) => void pickImage(e.target.files?.[0])}
           data-testid="word-image-input"
         />
-      </label>
-      {imageId !== null && (
+        </label>
+      )}
+      {imageId !== null && !readOnly && (
         <button type="button" className={`${ui.link} ${f.removePicture}`} onClick={() => setImageId(null)}>
           Remove picture
         </button>
@@ -305,6 +310,7 @@ function WordForm({ word }: { word?: Word }) {
               lang={category?.lang}
               autoCorrect="off"
               spellCheck={false}
+              readOnly={readOnly}
               onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
               data-testid="example-text"
             />
@@ -315,53 +321,60 @@ function WordForm({ word }: { word?: Word }) {
               placeholder="Example translation"
               aria-label="Example translation"
               lang={state.settings.native_lang}
+              readOnly={readOnly}
               onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, translation: e.target.value } : x)))}
               data-testid="example-translation"
             />
           </div>
-          <button type="button" className={f.removeExample} aria-label="Remove example" onClick={() => setExamples(examples.filter((_, j) => j !== i))}>
-            <MinusCircle size={26} />
-          </button>
+          {!readOnly && (
+            <button type="button" className={f.removeExample} aria-label="Remove example" onClick={() => setExamples(examples.filter((_, j) => j !== i))}>
+              <MinusCircle size={26} />
+            </button>
+          )}
         </div>
       ))}
-      {examples.length > 0 && (
+      {examples.length > 0 && !readOnly && (
         <p className={ui.hint}>
           To highlight part of a phrase, wrap it in <span className={ui.hintMark}>#</span>: this phrase has a{' '}
           <span className={ui.hintMark}>#marked part#</span>.
         </p>
       )}
-      <Group>
-        <Row
-          icon={<Plus size={24} className={ui.check} />}
-          onClick={() => setExamples([...examples, { text: '', translation: '' }])}
-          disabled={examples.length >= 10}
-          testId="add-example"
-        >
-          New example
-        </Row>
-      </Group>
-      <div className={f.gap} />
-      <Group>
-        <div className={f.toggleRow}>
-          <span className={f.toggleLabel}>{word === undefined ? 'Start learning this word' : 'Learning paused'}</span>
-          <button
-            type="button"
-            className={f.help}
-            aria-label="What does it mean?"
-            onClick={() => setHelp(true)}
-            data-testid="word-learning-help"
-          >
-            <Question size={24} />
-          </button>
-          <Switch
-            checked={word === undefined ? learning : !learning}
-            onChange={(value) => setLearning(word === undefined ? value : !value)}
-            label={word === undefined ? 'Start learning this word' : 'Learning paused'}
-            disabled={started}
-            testId="word-learning"
-          />
-        </div>
-      </Group>
+      {!readOnly && (
+        <>
+          <Group>
+            <Row
+              icon={<Plus size={24} className={ui.check} />}
+              onClick={() => setExamples([...examples, { text: '', translation: '' }])}
+              disabled={examples.length >= 10}
+              testId="add-example"
+            >
+              New example
+            </Row>
+          </Group>
+          <div className={f.gap} />
+          <Group>
+            <div className={f.toggleRow}>
+              <span className={f.toggleLabel}>{word === undefined ? 'Start learning this word' : 'Learning paused'}</span>
+              <button
+                type="button"
+                className={f.help}
+                aria-label="What does it mean?"
+                onClick={() => setHelp(true)}
+                data-testid="word-learning-help"
+              >
+                <Question size={24} />
+              </button>
+              <Switch
+                checked={word === undefined ? learning : !learning}
+                onChange={(value) => setLearning(word === undefined ? value : !value)}
+                label={word === undefined ? 'Start learning this word' : 'Learning paused'}
+                disabled={started}
+                testId="word-learning"
+              />
+            </div>
+          </Group>
+        </>
+      )}
       <HelpSheet open={help} onClose={() => setHelp(false)} title={word === undefined ? 'Start learning this word' : 'Learning paused'} testId="word-learning-hint">
         {word === undefined
           ? 'On: the word goes to Learn new in the usual order. Off: the word is paused and is not shown in Learn new until you start learning it.'
@@ -369,7 +382,7 @@ function WordForm({ word }: { word?: Word }) {
             ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
             : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
       </HelpSheet>
-      {word !== undefined && (
+      {word !== undefined && !readOnly && (
         <>
           <div className={f.gap} />
           <Group>

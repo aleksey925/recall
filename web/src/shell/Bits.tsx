@@ -62,8 +62,8 @@ export function SheetHeader({
 }: {
   title: string;
   onClose?: () => void;
-  action: string;
-  onAction: () => void;
+  action?: string;
+  onAction?: () => void;
   actionDisabled?: boolean;
   actionTestId?: string;
 }) {
@@ -79,9 +79,13 @@ export function SheetHeader({
       <div className={s.headerTitle}>
         <span>{title}</span>
       </div>
-      <button type="button" className={s.pill} onClick={onAction} disabled={actionDisabled} data-testid={actionTestId}>
-        {action}
-      </button>
+      {action === undefined ? (
+        <span className={s.spacer} />
+      ) : (
+        <button type="button" className={s.pill} onClick={onAction} disabled={actionDisabled} data-testid={actionTestId}>
+          {action}
+        </button>
+      )}
     </div>
   );
 }

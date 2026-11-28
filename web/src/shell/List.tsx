@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { WordStatus } from '../learn/status';
 
 import s from './shell.module.css';
+import { useLongPress } from './useLongPress';
 
 export function Header({ children, center = false }: { children: ReactNode; center?: boolean }) {
   return <header className={center ? `${s.header} ${s.headerCenter}` : s.header}>{children}</header>;
@@ -38,10 +39,12 @@ interface RowProps {
   chevron?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  onMenu?: () => void;
   testId?: string;
 }
 
-export function Row({ icon, children, hint, end, to, onClick, chevron, danger, disabled, testId }: RowProps) {
+export function Row({ icon, children, hint, end, to, onClick, chevron, danger, disabled, onMenu, testId }: RowProps) {
+  const press = useLongPress(onMenu);
   const body = (
     <>
       {icon !== undefined && <span className={s.rowIcon}>{icon}</span>}
@@ -60,7 +63,7 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
   const className = danger === true ? `${s.row} ${s.danger}` : s.row;
   if (to !== undefined && disabled !== true) {
     return (
-      <Link to={to} className={className} data-testid={testId}>
+      <Link to={to} className={className} data-testid={testId} {...press}>
         {body}
       </Link>
     );
@@ -73,7 +76,7 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
     );
   }
   return (
-    <button type="button" className={className} onClick={onClick} disabled={disabled} data-testid={testId}>
+    <button type="button" className={className} onClick={onClick} disabled={disabled} data-testid={testId} {...press}>
       {body}
     </button>
   );
@@ -92,10 +95,12 @@ interface WordRowProps {
   canPlay: boolean;
   onOpen: () => void;
   onPlay: () => void;
+  onMenu?: () => void;
   testId: string;
 }
 
-export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, onPlay, testId }: WordRowProps) {
+export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, onPlay, onMenu, testId }: WordRowProps) {
+  const press = useLongPress(onMenu);
   return (
     <div
       role="button"
@@ -105,6 +110,7 @@ export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, 
       onClick={onOpen}
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
       data-testid={testId}
+      {...press}
     >
       <span className={s.rowBody}>
         <span className={s.wordMeta}>{meta}</span>

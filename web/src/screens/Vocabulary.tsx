@@ -10,6 +10,7 @@ import ui from '../shell/ui.module.css';
 import { t } from '../strings';
 
 import { CategoryCount, CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
+import { CategoryMenu } from './CategoryMenu';
 import { CategorySheet } from './CategorySheet';
 import v from './vocab.module.css';
 
@@ -36,6 +37,7 @@ export function Vocabulary() {
   const [filter, setFilter] = useState<Filter>(savedFilter);
   const [savedLang, setLang] = useState(() => recall(langKey, ''));
   const [newCategory, setNewCategory] = useState(false);
+  const [menu, setMenu] = useState<number | null>(null);
 
   const { all, langs } = useSortedCategories();
   const lang = usableLang(savedLang, langs);
@@ -97,7 +99,7 @@ export function Vocabulary() {
       {byLang(shown).map(([code, list]) => (
         <LangSection key={code} lang={code} aside={<CategoryCount count={list.length} />}>
           {list.map((c) => (
-            <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} testId="category-row" />
+            <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} onMenu={() => setMenu(c.id)} testId="category-row" />
           ))}
         </LangSection>
       ))}
@@ -106,6 +108,7 @@ export function Vocabulary() {
         <Plus size={20} weight="bold" />
         Word
       </button>
+      <CategoryMenu categoryId={menu} onClose={() => setMenu(null)} />
       <CategorySheet
         open={newCategory}
         onClose={() => setNewCategory(false)}

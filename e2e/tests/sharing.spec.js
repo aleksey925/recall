@@ -15,6 +15,7 @@ test('a shared category is learned by bob and stays with him after alice deletes
     await alice.goto('/vocabulary');
     await alice.getByTestId('category-row').filter({hasText: name}).click();
     await expect(alice).toHaveURL(new RegExp(`/vocabulary/${id}$`));
+    await alice.getByTestId('category-actions').click();
     await alice.getByTestId('share').click();
     await expect(alice.getByTestId('share')).toHaveAttribute('aria-checked', 'true');
 
@@ -42,7 +43,6 @@ test('a shared category is learned by bob and stays with him after alice deletes
 
     await alice.reload();
     await alice.getByTestId('word-row').first().click();
-    await alice.getByTestId('word-edit').click();
     await alice.getByTestId('word-translation-input').fill('общее, общий');
     await alice.getByTestId('word-save').click();
 
@@ -50,6 +50,7 @@ test('a shared category is learned by bob and stays with him after alice deletes
     await expect(bob.getByTestId('word-row').first()).toContainText('общее, общий');
 
     await alice.goto(`/vocabulary/${id}`);
+    await alice.getByTestId('category-actions').click();
     await alice.getByTestId('delete-category').click();
     await expect(alice.getByText('1 person is learning this category - they keep their own copy. This cannot be undone.')).toBeVisible();
     await alice.getByTestId('confirm-ok').click();
@@ -101,6 +102,41 @@ test('a built-in category is read-only and has no learning switch of its own', a
     await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
     await expect(page.getByTestId('word-row')).toHaveCount(3);
     await expect(page.getByRole('switch')).toHaveCount(0);
+});
+
+test('a right click on a built-in category in Vocabulary opens its menu, which has no editing', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/vocabulary');
+
+    // act
+    await page.getByTestId('category-row').filter({hasText: 'Greetings'}).click({button: 'right'});
+
+    // assert
+    const menu = page.getByTestId('category-menu');
+    await expect(menu).toContainText('Greek · 3 words · Built-in');
+    const items = await menu.locator('[data-testid]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
+    expect(items).toEqual(['copy-category', 'export', 'reset-my-progress']);
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});
+
+test('a word of a built-in category opens in the word form that cannot be changed', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('category-row').filter({hasText: 'Greetings'}).click();
+
+    // act
+    await page.getByTestId('word-row').filter({hasText: 'καλημέρα'}).click();
+
+    // assert
+    await expect(page).toHaveURL(/\/words\/\d+\/edit$/);
+    await expect(page.getByTestId('word-term-input')).toHaveValue('καλημέρα');
+    await expect(page.getByTestId('word-term-input')).not.toBeEditable();
+    await expect(page.getByTestId('example-text')).not.toBeEditable();
+    await expect(page.getByTestId('word-save')).toHaveCount(0);
+    await expect(page.getByTestId('word-delete')).toHaveCount(0);
+    await expect(page.getByTestId('add-example')).toHaveCount(0);
 });
 
 test('a built-in category is turned on and off in Choose categories', async ({page}) => {

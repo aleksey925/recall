@@ -22,8 +22,6 @@ screens by these numbers.
 | 15  | Duplicate - actions                       | sheet over 14                     |
 | 16  | Search                                    | `/search`                         |
 | 17  | Search - empty                            | `/search`                         |
-| 18  | Word sheet - new                          | sheet                             |
-| 19  | Word sheet - mastered                     | sheet                             |
 | 20  | Import - pick a file                      | `/import`                         |
 | 21  | Import - preview                          | `/import`                         |
 | 22  | Category export to CSV                    | sheet over 09, 27                 |
@@ -32,9 +30,11 @@ screens by these numbers.
 | 25  | Daily goal reached                        | `/study/*`                        |
 | 26  | Nothing to review                         | `/study/review`                   |
 | 27  | Built-in / someone else's shared category | `/vocabulary/:id`                 |
-| 28  | Edit word                                 | `/words/:id/edit`                 |
+| 28  | Edit word, read-only when not own         | `/words/:id/edit`                 |
 | 29  | Main - offline                            | `/`                               |
 | 30  | Vocabulary - offline                      | `/vocabulary`                     |
+| 31  | Category actions                          | sheet over 08, 09, 27             |
+| 32  | Word actions                              | sheet over 09, 16, 27             |
 
 ## Look
 
@@ -64,7 +64,7 @@ screens by these numbers.
   first block. So the title and the content do not jump when the tab changes.
 - A solid strip of the background color is fixed over the status bar and 4px
   below it, over the sheets too: iOS paints the status bar in the color of what
-  stands at the top edge of the safe area, and the card of the word sheet
+  stands at the top edge of the safe area, and a sheet that reaches the top
   turned it gray. The content starts below the strip. In an app from the home
   screen the safe area on top is 0, and WebKit skips a fixed box 10px high or
   less when it picks that color, so the strip box is 8px taller with that part
@@ -90,9 +90,9 @@ screens by these numbers.
 - Text is weight 500 (`body` in `web/src/global.css`): the strokes of the
   reference app are 0.11 of the size, as SF Medium, and SF Regular gave 0.088,
   so every text looked thinner. Text in lists and rows is 16px and 14px, as in
-  the reference app; titles, buttons, fields, the word sheet and the study card
-  keep their own sizes. The line height is that of iOS, the size plus 5px (`*`
-  in `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
+  the reference app; titles, buttons, fields and the study card keep their own
+  sizes. The line height is that of iOS, the size plus 5px (`*` in
+  `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
   41px. Mantine gives 1.55, and with it every row and block of text stood
   taller and looser.
 - A list of words (a category, search) is one group, `Group` with `flush` and

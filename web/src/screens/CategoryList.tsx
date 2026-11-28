@@ -49,10 +49,11 @@ interface RowProps {
   after?: ReactNode;
   to?: string;
   onClick?: () => void;
+  onMenu?: () => void;
   testId: string;
 }
 
-export function CategoryRow({ category, after, to, onClick, testId }: RowProps) {
+export function CategoryRow({ category, after, to, onClick, onMenu, testId }: RowProps) {
   const { user } = useSession();
   const state = useLocal();
   const words = (state.wordsByCategory.get(category.id) ?? []).map((id) => state.words.get(id)).filter((w) => w !== undefined);
@@ -69,6 +70,7 @@ export function CategoryRow({ category, after, to, onClick, testId }: RowProps) 
       }
       to={to}
       onClick={onClick}
+      onMenu={onMenu}
       testId={testId}
     >
       {category.name}

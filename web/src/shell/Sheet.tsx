@@ -1,3 +1,4 @@
+import { X } from '@phosphor-icons/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -174,6 +175,35 @@ export function Sheet({ open, onClose, children, plain = false, testId }: SheetP
   return (
     <SheetFrame open={open} onClose={onClose} panelClass={plain ? `${s.sheet} ${s.sheetFill}` : s.sheet} overlayClass={s.overlay} testId={testId}>
       <div className={s.handle} />
+      {children}
+    </SheetFrame>
+  );
+}
+
+interface MenuSheetProps {
+  open: boolean;
+  onClose: () => void;
+  icon?: ReactNode;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  testId?: string;
+}
+
+export function MenuSheet({ open, onClose, icon, title, subtitle, children, testId }: MenuSheetProps) {
+  return (
+    <SheetFrame open={open} onClose={onClose} panelClass={`${s.sheet} ${s.menu}`} overlayClass={s.overlay} testId={testId}>
+      <div className={s.handle} />
+      <div className={s.menuHead}>
+        {icon}
+        <div className={s.menuTitles}>
+          <div className={s.menuTitle}>{title}</div>
+          <div className={s.menuSubtitle}>{subtitle}</div>
+        </div>
+        <button type="button" className={s.menuClose} aria-label="Close" onClick={onClose}>
+          <X size={20} />
+        </button>
+      </div>
       {children}
     </SheetFrame>
   );

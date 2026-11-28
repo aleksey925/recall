@@ -213,6 +213,9 @@ button.row:not(:disabled):active {
   gap: 10px;
   padding: 7px 8px 7px 22px;
   cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .wordRow + .wordRow {
@@ -410,6 +413,78 @@ button.row:not(:disabled):active {
 
 .actionSheet .row:not(.danger) .rowIcon {
   color: var(--recall-text);
+}
+
+.menu .group {
+  background: var(--recall-fill);
+}
+
+.menu .group + .group {
+  margin-top: 14px;
+}
+
+.menu .row {
+  --row-gap: 16px;
+  min-height: 50px;
+  font-size: 17px;
+}
+
+.menu .row + .row::before {
+  right: 0;
+  border-top-color: var(--recall-controlTrack);
+}
+
+.menu .row:not(.danger) .rowIcon {
+  color: var(--recall-text);
+}
+
+.menuHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px 4px;
+}
+
+.menuTitles {
+  flex: 1;
+  min-width: 0;
+}
+
+.menuTitle {
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuSubtitle {
+  margin-top: 1px;
+  font-size: 14px;
+  color: var(--recall-textSecondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuClose {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--recall-fill);
+  color: var(--recall-textSecondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--press-out);
+}
+
+.menuClose:active {
+  opacity: 0.5;
+  transition: var(--press-in);
 }
 
 .helpTitle {
