@@ -74,6 +74,19 @@ describe('LocalCopy', () => {
     expect(copy.state.cards.get(cardKey(10, 'fwd'))).toEqual(card(10));
   });
 
+  test('a word that moved to a new category in the same delta keeps its cards', () => {
+    // arrange
+    const copy = new LocalCopy('alice', bumpReps);
+    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1)], words: [word(10, 1)], cards: [card(10)] }));
+
+    // act
+    copy.applySnapshot(snapshot({ rev: 2, categories: [{ id: 1, deleted: true }, category(2)], words: [word(10, 2)] }));
+
+    // assert
+    expect(copy.state.words.get(10)).toEqual(word(10, 2));
+    expect(copy.state.cards.get(cardKey(10, 'fwd'))).toEqual(card(10));
+  });
+
   test('listeners hear every change and words are grouped by category', () => {
     // arrange
     const copy = new LocalCopy('alice', bumpReps);

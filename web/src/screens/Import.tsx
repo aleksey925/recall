@@ -38,8 +38,8 @@ const stepDepth: Record<Step, number> = { pick: 0, preview: 1, rules: 2 };
 const rules: readonly { value: Rule; label: string; text: string }[] = [
   { value: 'skip', label: 'Skip', text: 'Keep the existing word as is. The file row is ignored.' },
   { value: 'use', label: 'Use existing', text: 'Put the existing word into this category too, as it is. Its progress is kept.' },
-  { value: 'update', label: 'Update', text: 'Replace translation, transcription and examples with the file. Learning progress is kept.' },
-  { value: 'merge', label: 'Merge', text: 'Keep existing fields, fill in empty ones and add new examples from the file.' },
+  { value: 'update', label: 'Update', text: 'Replace translation, transcription and examples with the file and put the word into this category. Learning progress is kept.' },
+  { value: 'merge', label: 'Merge', text: 'Keep existing fields, fill in empty ones, add new examples from the file and put the word into this category.' },
   { value: 'add', label: 'Add as a separate word', text: 'Import a second copy with its own progress.' },
 ];
 
@@ -169,7 +169,7 @@ export function Import() {
     try {
       const p = await makePlan(chosen, target);
       setPlan(p);
-      setSelected(new Set(p.rows.filter((r) => r.status === 'new' || r.status === 'duplicate').map((r) => r.line)));
+      setSelected(new Set(p.rows.filter((r) => r.status !== 'error' && r.status !== 'in_file_dup').map((r) => r.line)));
       setOverrides({});
       openStep('preview');
     } catch (err) {

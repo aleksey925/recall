@@ -353,12 +353,12 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   };
 
   const remove = async () => {
-    if (item === null) {
+    if (item === null || category === undefined) {
       return;
     }
     setMenu(false);
     try {
-      const res = await vocab.deleteWord(session, item.wordId);
+      const res = await vocab.deleteWord(session, item.wordId, category.id);
       deck.answered.add(itemKey(item));
       advance();
       const undoId = res.undo_id;

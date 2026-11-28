@@ -39,6 +39,26 @@ describe('newWords', () => {
     expect(order).toEqual([31, 30, 20, 10]);
   });
 
+  test('a word in two studied categories comes once, and one studied category is enough', () => {
+    // arrange
+    const both = copyWith({
+      categories: [category(1), category(2)],
+      words: [word(10, 1, { categories: [1, 2] })],
+      study_set: [study(1, 10), study(2, 20)],
+    });
+    const one = copyWith({
+      categories: [category(1), category(2)],
+      words: [word(10, 1, { categories: [1, 2] })],
+      study_set: [study(2, 20)],
+    });
+
+    // act
+    const orders = [newWords(both), newWords(one)];
+
+    // assert
+    expect(orders).toEqual([[10], [10]]);
+  });
+
   test('words shown later come last, the earliest first', () => {
     // arrange
     const state = copyWith({

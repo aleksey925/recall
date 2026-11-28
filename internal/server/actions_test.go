@@ -70,8 +70,9 @@ func TestActionOnADeletedWordIsSkipped(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)
 	s := ts.login(alice)
-	word := ts.mkWord(s, ts.mkCategory(s, "Verbs"), "μπορώ")
-	require.Equal(t, http.StatusOK, ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word), "").Code)
+	c := ts.mkCategory(s, "Verbs")
+	word := ts.mkWord(s, c, "μπορώ")
+	require.Equal(t, http.StatusOK, ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word)+"?category="+strconv.FormatInt(c, 10), "").Code)
 
 	// act
 	res := decode[actionsResponse](t, ts.send(s, actionJSON("a1", "got", word, time.Now().Unix())))

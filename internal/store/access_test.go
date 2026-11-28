@@ -61,7 +61,10 @@ func TestBobCannotReachAlicesData(t *testing.T) {
 			_, err := tx.UpdateWord(bob, f.privateWord.ID, []int64{f.private.ID}, fields)
 			return err
 		}, privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "delete word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.DeleteWord(bob, f.privateWord.ID, 0); return err },
+		{name: "delete word", call: func(tx *Tx, f fixtureIDs) error {
+			_, err := tx.DeleteWord(bob, f.privateWord.ID, f.private.ID)
+			return err
+		},
 			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
 		{name: "copy word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyWord(bob, f.privateWord.ID, f.bobs.ID); return err },
 			privateErr: ErrNotFound, sharedAllowed: true},
@@ -140,4 +143,33 @@ func TestImageAccess(t *testing.T) {
 	require.ErrorIs(t, bobPrivate, ErrNotFound)
 	require.NoError(t, bobSharedErr)
 	assert.Equal(t, Image{Mime: "image/jpeg", Data: []byte("shared")}, bobShared)
+}
+
+func TestNobodyReachesATemplate(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	base := mkBase(t, s, "Basics", "el")
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+	})
+	word := wordsIn(t, s, base.ID)[0]
+	mine := mkCategory(t, s, alice, "Mine", "el")
+	calls := []func(tx *Tx) error{
+		func(tx *Tx) error { _, err := tx.ReadableCategory(alice, base.ID); return err },
+		func(tx *Tx) error { _, err := tx.CopyCategory(alice, base.ID); return err },
+		func(tx *Tx) error { return tx.StudyAdd(alice, base.ID, 1) },
+		func(tx *Tx) error { _, err := tx.ReadableWord(alice, word); return err },
+		func(tx *Tx) error { _, err := tx.CopyWord(alice, word, mine.ID); return err },
+	}
+
+	// act
+	errs := make([]error, 0, len(calls))
+	for _, fn := range calls {
+		errs = append(errs, txErr(s, fn))
+	}
+
+	// assert
+	for _, got := range errs {
+		require.ErrorIs(t, got, ErrNotFound)
+	}
 }

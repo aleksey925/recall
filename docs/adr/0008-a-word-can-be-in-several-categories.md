@@ -51,5 +51,5 @@ it once.
 
 - Reset progress of a category also resets its words in other categories.
 - An edit of a word shows in all its categories, also in shared ones.
-- A word of someone else's category copied into an own one starts a separate
-  word with its own progress.
+- A word of someone else's category copied into an own one becomes a separate
+  own word and takes the person's progress with it.

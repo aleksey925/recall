@@ -203,14 +203,10 @@ func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (wb *Web) apiDeleteWord(w http.ResponseWriter, r *http.Request, id int64) {
-	var categoryID int64
-	if raw := r.URL.Query().Get("category"); raw != "" {
-		parsed, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || parsed <= 0 {
-			fail(w, r, store.ErrNotFound)
-			return
-		}
-		categoryID = parsed
+	categoryID, err := strconv.ParseInt(r.URL.Query().Get("category"), 10, 64)
+	if err != nil || categoryID <= 0 {
+		fail(w, r, store.ErrNotFound)
+		return
 	}
 	wb.undoable(store.UndoDeleteWord, func(tx *store.Tx, user string, id int64) (store.Removed, error) {
 		return tx.DeleteWord(user, id, categoryID)

@@ -47,9 +47,8 @@ func (tx *Tx) linkedCategories(wordID int64) ([]int64, error) {
 		ORDER BY added_at, category_id`, wordID)
 }
 
-func (tx *Tx) liveLinks(where string, args ...any) ([]Link, error) {
-	rows, err := tx.query("SELECT word_id, category_id FROM word_categories WHERE deleted_at IS NULL AND "+where+
-		" ORDER BY word_id, category_id", args...)
+func (tx *Tx) liveLinks(where, order string, args ...any) ([]Link, error) {
+	rows, err := tx.query("SELECT word_id, category_id FROM word_categories WHERE deleted_at IS NULL AND "+where+" ORDER BY "+order, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +67,7 @@ func (tx *Tx) liveLinks(where string, args ...any) ([]Link, error) {
 func (tx *Tx) removeLinks(where string, args ...any) (Removed, error) {
 	var res Removed
 	var err error
-	if res.Links, err = tx.liveLinks(where, args...); err != nil {
+	if res.Links, err = tx.liveLinks(where, "word_id, category_id", args...); err != nil {
 		return Removed{}, err
 	}
 	var touched []int64
@@ -111,12 +110,12 @@ func (tx *Tx) settleWord(wordID int64, res *Removed) error {
 }
 
 func (tx *Tx) dropUnreadableCards(wordID int64) ([]CardKey, error) {
-	users, err := tx.strings("SELECT DISTINCT user_name FROM cards WHERE word_id = ? AND deleted_at IS NULL ORDER BY 1", wordID)
+	holders, err := tx.strings("SELECT DISTINCT user_name FROM cards WHERE word_id = ? AND deleted_at IS NULL ORDER BY 1", wordID)
 	if err != nil {
 		return nil, err
 	}
 	var res []CardKey
-	for _, user := range users {
+	for _, user := range holders {
 		readable, readErr := tx.wordReadable(user, wordID)
 		if readErr != nil {
 			return nil, readErr

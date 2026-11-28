@@ -38,8 +38,7 @@ export const vocab = {
   copyCategory: (s: Session, id: number) => mutate(s, 'POST', `/api/categories/${id}/copy`),
   createWord: (s: Session, input: WordInput) => mutate(s, 'POST', '/api/words', input),
   updateWord: (s: Session, id: number, input: WordInput) => mutate(s, 'PATCH', `/api/words/${id}`, input),
-  deleteWord: (s: Session, id: number, categoryId?: number) =>
-    mutate(s, 'DELETE', categoryId === undefined ? `/api/words/${id}` : `/api/words/${id}?category=${categoryId}`),
+  deleteWord: (s: Session, id: number, categoryId: number) => mutate(s, 'DELETE', `/api/words/${id}?category=${categoryId}`),
   copyWord: (s: Session, id: number, categoryId: number) => mutate(s, 'POST', `/api/words/${id}/copy`, { category_id: categoryId }),
   undo: (s: Session, undoId: string) => mutate(s, 'POST', `/api/undo/${undoId}`),
   uploadImage: async (blob: Blob): Promise<number> => {

@@ -14,7 +14,7 @@ func TestCleanupKeepsRecentTombstones(t *testing.T) {
 	s, clock := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, 0); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, c.ID); return err }))
 	clock.now = clock.now.Add(TombstoneAge - time.Hour)
 
 	// act
@@ -131,4 +131,27 @@ func TestPurgeUserGivesLearnersCopies(t *testing.T) {
 	}
 	assert.Equal(t, map[string]bool{"Bobs": true, "Shared": true}, names)
 	require.Len(t, snap.Cards, 1)
+}
+
+func TestPurgeUserGivesProgressToEveryCopyOfASharedWord(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkShared(t, s, alice, "Animals", "el")
+	pets := mkShared(t, s, alice, "Pets", "el")
+	w := mkWord(t, s, alice, animals.ID, "γάτα")
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
+	putCard(t, s, bob, w.ID, Forward)
+
+	// act
+	require.NoError(t, s.PurgeUser(context.Background(), alice))
+
+	// assert
+	snap := snapshot(t, s, bob, -1)
+	require.Len(t, snap.Categories, 2)
+	require.Len(t, snap.Words, 2)
+	cards := map[int64]int{}
+	for _, row := range snap.Cards {
+		cards[row.WordID]++
+	}
+	assert.Equal(t, map[int64]int{snap.Words[0].ID: 1, snap.Words[1].ID: 1}, cards)
 }

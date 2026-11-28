@@ -175,3 +175,23 @@ func TestActionsFixture(t *testing.T) {
 		})
 	}
 }
+
+func TestUndoSkipsAWordThatIsGone(t *testing.T) {
+	// arrange
+	state := NewState()
+	learned := Card{WordID: 1, Direction: "fwd", State: "review", Ease: 2.5}
+	state.Cards[CardKey(1, "fwd")] = learned
+	word, ref := int64(1), "r1"
+	world := fixtureWorld{words: []int64{1}, changes: map[string]Change{}}
+	change, ok := Apply(state, Action{ID: ref, Action: ActReset, WordID: &word, At: fixtureStart}, Rules{MasteredDays: 60}, world)
+	require.True(t, ok)
+	world.changes[ref] = change
+	world.words = nil
+
+	// act
+	_, undone := Apply(state, Action{ID: "u1", Action: ActUndo, RefID: &ref, At: fixtureStart + 1}, Rules{MasteredDays: 60}, world)
+
+	// assert
+	assert.False(t, undone)
+	assert.Empty(t, state.Cards)
+}

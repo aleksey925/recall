@@ -275,7 +275,7 @@ func (ap *applier) undo(refID string, world World) bool {
 	}
 	for _, ch := range prev.Cards {
 		cur, exists := ap.card(ch.WordID, ch.Direction)
-		if !sameCard(cur, exists, ch.After) {
+		if !world.WordExists(ch.WordID) || !sameCard(cur, exists, ch.After) {
 			return false
 		}
 	}

@@ -167,11 +167,12 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
     }
   };
   const remove = async () => {
-    if (word === undefined) {
+    const only = word?.categories[0];
+    if (word === undefined || only === undefined) {
       return;
     }
     try {
-      const res = await vocab.deleteWord(session, word.id);
+      const res = await vocab.deleteWord(session, word.id, only);
       close();
       const undoId = res.undo_id;
       toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });

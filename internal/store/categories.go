@@ -17,18 +17,17 @@ import (
 const maxCategoryName = 100
 
 type Category struct {
-	ID         int64   `json:"id"`
-	Owner      *string `json:"owner"`
-	Name       string  `json:"name"`
-	Lang       string  `json:"lang"`
-	Icon       *string `json:"icon"`
-	Shared     bool    `json:"shared"`
-	LibraryKey *string `json:"-"`
-	CreatedAt  int64   `json:"created_at"`
-	UpdatedAt  int64   `json:"updated_at"`
-	Learners   *int    `json:"learners,omitempty"`
-	Rev        int64   `json:"rev"`
-	DeletedAt  *int64  `json:"-"`
+	ID        int64   `json:"id"`
+	Owner     *string `json:"owner"`
+	Name      string  `json:"name"`
+	Lang      string  `json:"lang"`
+	Icon      *string `json:"icon"`
+	Shared    bool    `json:"shared"`
+	CreatedAt int64   `json:"created_at"`
+	UpdatedAt int64   `json:"updated_at"`
+	Learners  *int    `json:"learners,omitempty"`
+	Rev       int64   `json:"rev"`
+	DeletedAt *int64  `json:"-"`
 }
 
 func (c Category) OwnedBy(user string) bool { return c.Owner != nil && *c.Owner == user }
@@ -37,21 +36,20 @@ func (c Category) ReadableBy(user string) bool {
 	return c.DeletedAt == nil && c.Owner != nil && (c.Shared || *c.Owner == user)
 }
 
-const categoryColumns = "id, owner, name, lang, icon, shared, library_key, created_at, updated_at, deleted_at, rev"
+const categoryColumns = "id, owner, name, lang, icon, shared, created_at, updated_at, deleted_at, rev"
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scanCategory(row scanner) (Category, error) {
 	var c Category
-	var owner, icon, libraryKey sql.NullString
+	var owner, icon sql.NullString
 	var deletedAt sql.NullInt64
-	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon, &c.Shared, &libraryKey,
+	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon, &c.Shared,
 		&c.CreatedAt, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
 		return Category{}, err
 	}
 	c.Owner = nullString(owner)
 	c.Icon = nullString(icon)
-	c.LibraryKey = nullString(libraryKey)
 	c.DeletedAt = nullInt(deletedAt)
 	return c, nil
 }
@@ -561,7 +559,7 @@ func (tx *Tx) giveCopies(owner string, src Category, rule learnersRule) error {
 	for _, learner := range learners {
 		keep := func(wordID int64) (bool, error) { return tx.readableElsewhere(learner, wordID, src.ID) }
 		if rule == broadLearners {
-			keep = func(int64) (bool, error) { return false, nil }
+			keep = func(int64) (bool, error) { return true, nil }
 		}
 		if _, err = tx.copyCategoryFor(learner, src, keep); err != nil {
 			return fmt.Errorf("copy for %s: %w", learner, err)

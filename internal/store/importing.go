@@ -88,10 +88,16 @@ func (tx *Tx) words(where string, args ...any) ([]Word, error) {
 	if err != nil {
 		return nil, err
 	}
-	for i := range res {
-		if res[i].Categories, err = tx.linkedCategories(res[i].ID); err != nil {
-			return nil, err
-		}
+	links, err := tx.liveLinks("word_id IN (SELECT id FROM words WHERE "+where+")", "added_at, category_id", args...)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[int64]int, len(res))
+	for i, w := range res {
+		byID[w.ID] = i
+	}
+	for _, l := range links {
+		res[byID[l.WordID]].Categories = append(res[byID[l.WordID]].Categories, l.CategoryID)
 	}
 	return res, nil
 }
@@ -220,6 +226,23 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 		updated_at = ?, rev = ? WHERE id = ?`, next.Transcription, next.Translation, search.Norm(next.Translation),
 		examplesJSON(next.Examples), changed, tx.now, tx.rev, existing.ID)
 	return err
+}
+
+func mergeFields(existing Word, row WordFields) WordFields {
+	next := WordFields{Term: existing.Term, Transcription: existing.Transcription, Translation: existing.Translation,
+		Examples: slices.Clone(existing.Examples)}
+	if next.Transcription == "" {
+		next.Transcription = row.Transcription
+	}
+	if next.Translation == "" {
+		next.Translation = row.Translation
+	}
+	for _, ex := range row.Examples {
+		if !slices.Contains(next.Examples, ex) && len(next.Examples) < maxExamples {
+			next.Examples = append(next.Examples, ex)
+		}
+	}
+	return next
 }
 
 func (tx *Tx) undoImport(user string, payload json.RawMessage) error {

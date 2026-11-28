@@ -26,9 +26,9 @@ func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 		return tx.insertCategory(nil, name, lang, icon, &key)
 	case err != nil:
 		return Category{}, fmt.Errorf("read library category %s: %w", key, err)
-	case c.Name != name || c.Lang != lang || !equalPtr(c.Icon, icon) || c.DeletedAt != nil:
-		if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, icon = ?, deleted_at = NULL,
-			updated_at = ?, rev = ? WHERE id = ?`, name, search.Norm(name), lang, icon, tx.now, tx.rev, c.ID); err != nil {
+	case c.Name != name || !equalPtr(c.Icon, icon):
+		if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, icon = ?, updated_at = ?, rev = ? WHERE id = ?`,
+			name, search.Norm(name), icon, tx.now, tx.rev, c.ID); err != nil {
 			return Category{}, err
 		}
 	}
@@ -77,26 +77,11 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 			examplesJSON(row.Examples), tx.now, tx.rev, existing.ID); err != nil {
 			return res, err
 		}
+		existing.Transcription, existing.Translation, existing.Examples = row.Transcription, row.Translation, row.Examples
+		byNorm[key] = existing
 		res.Updated++
 	}
 	return res, nil
-}
-
-func mergeFields(existing Word, row WordFields) WordFields {
-	next := WordFields{Term: existing.Term, Transcription: existing.Transcription, Translation: existing.Translation,
-		Examples: slices.Clone(existing.Examples)}
-	if next.Transcription == "" {
-		next.Transcription = row.Transcription
-	}
-	if next.Translation == "" {
-		next.Translation = row.Translation
-	}
-	for _, ex := range row.Examples {
-		if !slices.Contains(next.Examples, ex) && len(next.Examples) < maxExamples {
-			next.Examples = append(next.Examples, ex)
-		}
-	}
-	return next
 }
 
 func equalPtr[T comparable](a, b *T) bool {
@@ -116,7 +101,7 @@ const (
 
 func (tx *Tx) SeedLibrary(user string) (SeedResult, error) {
 	var res SeedResult
-	templates, err := tx.int64s("SELECT id FROM categories WHERE owner IS NULL AND library_key IS NOT NULL AND deleted_at IS NULL ORDER BY id")
+	templates, err := tx.int64s("SELECT id FROM categories WHERE owner IS NULL ORDER BY id")
 	if err != nil {
 		return res, err
 	}
@@ -180,7 +165,8 @@ func (tx *Tx) libraryCopy(user string, templateID int64, res *SeedResult) (int64
 		return 0, fmt.Errorf("check the given category: %w", err)
 	}
 	if given > 0 {
-		ids, err := tx.int64s("SELECT id FROM categories WHERE owner = ? AND template_id = ? AND deleted_at IS NULL", user, templateID)
+		ids, err := tx.int64s(`SELECT c.id FROM categories c JOIN categories t ON t.id = c.template_id
+			WHERE c.owner = ? AND c.template_id = ? AND c.deleted_at IS NULL AND c.lang = t.lang`, user, templateID)
 		if err != nil || len(ids) == 0 {
 			return 0, err
 		}

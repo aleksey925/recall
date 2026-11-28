@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/aleksey925/recall/internal/search"
@@ -106,8 +107,9 @@ func (tx *Tx) restore(r Removed) error {
 	for _, l := range r.Links {
 		if _, err := tx.exec(`UPDATE word_categories SET deleted_at = NULL, rev = ?
 			WHERE word_id = ? AND category_id = ? AND deleted_at IS NOT NULL
-			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL AND lang = (SELECT lang FROM words WHERE id = ?))`,
-			tx.rev, l.WordID, l.CategoryID, l.WordID); err != nil {
+			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL AND lang = (SELECT lang FROM words WHERE id = ?))
+			AND (? OR word_id IN (SELECT id FROM words WHERE deleted_at IS NULL))`,
+			tx.rev, l.WordID, l.CategoryID, l.WordID, slices.Contains(r.Words, l.WordID)); err != nil {
 			return err
 		}
 	}

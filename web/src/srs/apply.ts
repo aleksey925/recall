@@ -201,12 +201,12 @@ class Applier {
     return true;
   }
 
-  undo(prev: Change | undefined): boolean {
+  undo(prev: Change | undefined, wordExists: (id: number) => boolean): boolean {
     if (prev === undefined) {
       return false;
     }
     for (const ch of prev.cards) {
-      if (!sameCard(this.card(ch.word_id, ch.direction), ch.after)) {
+      if (!wordExists(ch.word_id) || !sameCard(this.card(ch.word_id, ch.direction), ch.after)) {
         return false;
       }
     }
@@ -258,7 +258,7 @@ export function apply(progress: Progress, action: Action, rules: Rules, world: W
       ok = category !== undefined && ap.studyRemove(category);
       break;
     case 'undo':
-      ok = action.ref_id !== undefined && ap.undo(world.prev(action.ref_id));
+      ok = action.ref_id !== undefined && ap.undo(world.prev(action.ref_id), world.wordExists);
       break;
   }
   return ok ? ap.change : null;

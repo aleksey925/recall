@@ -95,19 +95,7 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
   for (const row of snap.categories) {
     if (!isDeleted(row)) {
       puts.push(categories.put(row));
-      continue;
     }
-    await categories.delete(row.id as number);
-    for (const word of await words.index('categories').getAll(row.id as number)) {
-      const left = word.categories.filter((c) => c !== row.id);
-      if (left.length > 0) {
-        await words.put({ ...word, categories: left });
-        continue;
-      }
-      await words.delete(word.id);
-      await deleteCards(cards, word.id);
-    }
-    await study.delete(row.id as number);
   }
   for (const row of snap.words) {
     if (isDeleted(row)) {
@@ -116,6 +104,22 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
     } else {
       puts.push(words.put(row));
     }
+  }
+  for (const row of snap.categories) {
+    if (!isDeleted(row)) {
+      continue;
+    }
+    await categories.delete(row.id as number);
+    for (const cached of await words.index('categories').getAll(row.id as number)) {
+      const left = cached.categories.filter((c) => c !== row.id);
+      if (left.length > 0) {
+        await words.put({ ...cached, categories: left });
+        continue;
+      }
+      await words.delete(cached.id);
+      await deleteCards(cards, cached.id);
+    }
+    await study.delete(row.id as number);
   }
   for (const row of snap.study_set) {
     if (isDeleted(row)) {

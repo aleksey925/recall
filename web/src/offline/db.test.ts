@@ -97,6 +97,20 @@ describe('applySnapshot', () => {
     expect(rows.cards).toEqual([card(10)]);
   });
 
+  test('a word that moved to a new category in the same delta keeps its cards', async () => {
+    // arrange
+    const copy = await fresh();
+    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1)], words: [word(10, 1)], cards: [card(10)] }));
+
+    // act
+    await applySnapshot(copy, snapshot({ rev: 6, categories: [{ id: 1, deleted: true }, category(2)], words: [word(10, 2)] }));
+
+    // assert
+    const rows = await readAll(copy);
+    expect(rows.words).toEqual([word(10, 2)]);
+    expect(rows.cards).toEqual([card(10)]);
+  });
+
   test('a full snapshot replaces everything but the queue', async () => {
     // arrange
     const copy = await fresh();

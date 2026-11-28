@@ -225,8 +225,8 @@ func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, paused 
 	if err != nil {
 		return Word{}, err
 	}
-	for _, categoryID := range categoryIDs {
-		if _, err = tx.link(id, categoryID); err != nil {
+	for _, target := range categoryIDs {
+		if _, err = tx.link(id, target); err != nil {
 			return Word{}, err
 		}
 	}
@@ -294,9 +294,6 @@ func (tx *Tx) DeleteWord(user string, id, categoryID int64) (Removed, error) {
 	w, err := tx.OwnWord(user, id)
 	if err != nil {
 		return Removed{}, err
-	}
-	if categoryID == 0 {
-		return tx.removeLinks("word_id = ?", id)
 	}
 	if !slices.Contains(w.Categories, categoryID) {
 		return Removed{}, ErrNotFound

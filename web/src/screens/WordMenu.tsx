@@ -117,7 +117,7 @@ function useWordActions(
       group: 3,
       danger: true,
       run: () => void run(async () => {
-        const res = await vocab.deleteWord(session, word.id);
+        const res = await vocab.deleteWord(session, word.id, category.id);
         const undoId = res.undo_id;
         toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
       }),

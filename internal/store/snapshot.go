@@ -142,7 +142,7 @@ func collectCategories(ctx context.Context, q rowsQuerier, user string, since in
 	if since < 0 {
 		query += readableCategory
 	} else {
-		query += "(c.rev > :since AND c.rev <= :until) OR (c.owner = :user AND c.shared = 1 AND c.deleted_at IS NULL)"
+		query += "(c.rev > :since AND c.rev <= :until AND c.owner IS NOT NULL) OR (c.owner = :user AND c.shared = 1 AND c.deleted_at IS NULL)"
 	}
 	rows, err := q.QueryContext(ctx, query+" ORDER BY c.id", args...)
 	if err != nil {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { category } from '../offline/testdata';
+import { category, word } from '../offline/testdata';
 
-import { byLang, sourceTag, usableLang } from './categories';
+import { byLang, categoriesOf, categoryNames, sourceTag, usableLang } from './categories';
 
 describe('byLang', () => {
   it('groups categories by language and keeps their order', () => {
@@ -28,6 +28,22 @@ describe('sourceTag', () => {
   ])('tags a category that is $name', ({ patch, want }) => {
     // act & assert
     expect(sourceTag(category(1, patch), 'alice')).toBe(want);
+  });
+});
+
+describe('categoriesOf', () => {
+  it('keeps the known categories of a word in its order and names them', () => {
+    // arrange
+    const known = new Map([category(2, { name: 'Pets' }), category(1, { name: 'Animals' })].map((c) => [c.id, c]));
+    const w = word(10, 2, { categories: [2, 3, 1] });
+
+    // act
+    const got = categoriesOf(w, known);
+    const names = categoryNames(w, known);
+
+    // assert
+    expect(got).toEqual([known.get(2), known.get(1)]);
+    expect(names).toBe('Pets, Animals');
   });
 });
 

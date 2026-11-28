@@ -74,7 +74,7 @@ func TestUndoDeleteWordBringsBackItsCards(t *testing.T) {
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
 	putCard(t, s, alice, w.ID, Forward)
-	id := undoOf(t, s, alice, UndoDeleteWord, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, 0) })
+	id := undoOf(t, s, alice, UndoDeleteWord, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
 
 	// act
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, id) }))
@@ -185,4 +185,23 @@ func TestUndoRemoveFromCategory(t *testing.T) {
 	back, err := readWord(t, s, w.ID)
 	require.NoError(t, err)
 	assert.Equal(t, []int64{animals.ID, pets.ID}, back.Categories)
+}
+
+func TestUndoRemoveFromCategoryOfADeletedWordBringsNothingBack(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+	w := mkWord(t, s, alice, animals.ID, "γάτα")
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
+	id := undoOf(t, s, alice, UndoDeleteWord, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, animals.ID) })
+	inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, pets.ID) })
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, id) }))
+
+	// assert
+	_, err := readWord(t, s, w.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	assert.Empty(t, wordsIn(t, s, animals.ID))
 }

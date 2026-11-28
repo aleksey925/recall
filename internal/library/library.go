@@ -46,9 +46,9 @@ func Sync(ctx context.Context, st *store.Store, extraDir string, users []string)
 			log.Printf("[WARN] library: skip %s: %v", f.key, syncErr)
 		}
 	}
-	for _, user := range users {
-		if seedErr := seed(ctx, st, user); seedErr != nil {
-			return fmt.Errorf("give the library to %s: %w", user, seedErr)
+	for _, name := range users {
+		if seedErr := seed(ctx, st, name); seedErr != nil {
+			return fmt.Errorf("give the library to %s: %w", name, seedErr)
 		}
 	}
 	return nil

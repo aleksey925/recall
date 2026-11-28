@@ -129,7 +129,7 @@ func TestDeleteWordDropsEveryonesCards(t *testing.T) {
 	putCard(t, s, bob, w.ID, Reverse)
 
 	// act
-	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, 0) })
+	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
 
 	// assert
 	assert.Equal(t, Removed{
@@ -184,15 +184,15 @@ func TestDeleteWordFromOneCategory(t *testing.T) {
 	tests := []struct {
 		name     string
 		linked   bool
-		removed  func(w Word, animals, pets Category) Removed
+		removed  func(w Word, animals Category) Removed
 		readable bool
 	}{
 		{name: "it stays in the other one", linked: true, readable: true,
-			removed: func(w Word, animals, _ Category) Removed {
+			removed: func(w Word, animals Category) Removed {
 				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}}
 			}},
 		{name: "the last one deletes it", linked: false, readable: false,
-			removed: func(w Word, animals, _ Category) Removed {
+			removed: func(w Word, animals Category) Removed {
 				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}, Words: []int64{w.ID},
 					Cards: []CardKey{{User: alice, WordID: w.ID, Direction: Forward}}}
 			}},
@@ -213,7 +213,7 @@ func TestDeleteWordFromOneCategory(t *testing.T) {
 			removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, animals.ID) })
 
 			// assert
-			assert.Equal(t, tt.removed(w, animals, pets), removed)
+			assert.Equal(t, tt.removed(w, animals), removed)
 			_, err := readWord(t, s, w.ID)
 			if tt.readable {
 				require.NoError(t, err)
@@ -281,4 +281,20 @@ func TestUpdateWordCategories(t *testing.T) {
 	assert.Equal(t, []int64{home.ID}, moved.Categories)
 	var invalidErr *ValidationError
 	require.ErrorAs(t, err, &invalidErr)
+}
+
+func TestCreateWordInTwoCategories(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+
+	// act
+	w := inTx(t, s, func(tx *Tx) (Word, error) {
+		return tx.CreateWord(alice, []int64{animals.ID, pets.ID}, WordFields{Term: "γάτα", Translation: "кошка"}, false)
+	})
+
+	// assert
+	assert.Equal(t, []int64{animals.ID, pets.ID}, w.Categories)
+	assert.Equal(t, []int64{w.ID}, wordsIn(t, s, pets.ID))
 }

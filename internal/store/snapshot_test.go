@@ -65,7 +65,7 @@ func TestDeltaSeesSoftDeletion(t *testing.T) {
 	since := snapshot(t, s, alice, -1).Rev
 
 	// act
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w1.ID, 0); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w1.ID, c.ID); return err }))
 	delta := snapshot(t, s, alice, since)
 
 	// assert
@@ -167,7 +167,7 @@ func TestOldSinceGetsAFullSnapshotAfterCleanup(t *testing.T) {
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
 	since := snapshot(t, s, alice, -1).Rev
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, 0); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, c.ID); return err }))
 	fresh := snapshot(t, s, alice, -1).Rev
 	clock.now = clock.now.Add(TombstoneAge + time.Hour)
 
@@ -270,4 +270,42 @@ func TestDeltaFollowsAWordInAndOutOfASharedCategory(t *testing.T) {
 	assert.Equal(t, map[int64]bool{w.ID: false}, wordIDs(added.Words))
 	assert.Equal(t, map[int64]bool{w.ID: true}, wordIDs(removed.Words))
 	assert.Empty(t, edited.Words)
+}
+
+func TestDeltaSendsNothingAboutAPrivateWordMovingBetweenPrivateCategories(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	home := mkCategory(t, s, alice, "Home", "el")
+	work := mkCategory(t, s, alice, "Work", "el")
+	w := mkWord(t, s, alice, home.ID, "γάτα")
+	since := snapshot(t, s, bob, -1).Rev
+
+	// act
+	inTx(t, s, func(tx *Tx) (Word, error) {
+		return tx.UpdateWord(alice, w.ID, []int64{work.ID}, WordFields{Term: w.Term, Translation: w.Translation})
+	})
+	delta := snapshot(t, s, bob, since)
+
+	// assert
+	assert.Empty(t, delta.Words)
+}
+
+func TestTemplatesAreInNoSnapshot(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	since := snapshot(t, s, bob, -1).Rev
+	base := mkBase(t, s, "Basics", "el")
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+	})
+
+	// act
+	full := snapshot(t, s, bob, -1)
+	delta := snapshot(t, s, bob, since)
+
+	// assert
+	for _, snap := range []Snapshot{full, delta} {
+		assert.Empty(t, snap.Categories)
+		assert.Empty(t, snap.Words)
+	}
 }

@@ -62,11 +62,11 @@ func TestSyncGivesEveryUserOwnCopies(t *testing.T) {
 	require.NoError(t, Sync(context.Background(), st, dir, users))
 
 	// assert
-	for _, user := range users {
-		snap := snapshotOf(t, st, user)
+	for _, name := range users {
+		snap := snapshotOf(t, st, name)
 		names := map[string]string{}
 		for _, c := range snap.Categories {
-			assert.True(t, c.OwnedBy(user))
+			assert.True(t, c.OwnedBy(name))
 			names[c.Name] = c.Lang
 		}
 		assert.Equal(t, map[string]string{"Greetings": "el", "Basics": "en"}, names)
@@ -124,7 +124,7 @@ func TestSyncLeavesWhatTheUserChanged(t *testing.T) {
 			store.WordFields{Term: morning.Term, Translation: "добрый день"}); err != nil {
 			return err
 		}
-		if _, err := tx.DeleteWord("alice", thanks.ID, 0); err != nil {
+		if _, err := tx.DeleteWord("alice", thanks.ID, thanks.Categories[0]); err != nil {
 			return err
 		}
 		_, err := tx.DeleteCategory("alice", food)
@@ -194,4 +194,91 @@ func TestSyncSkipsABrokenFile(t *testing.T) {
 func TestSyncWithoutExtraDirectory(t *testing.T) {
 	// act & assert
 	require.NoError(t, Sync(context.Background(), newStore(t), "", users))
+}
+
+func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
+	// arrange
+	st := newStore(t)
+	dir := t.TempDir()
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	snap := snapshotOf(t, st, "alice")
+	words := byTerm(snap)
+	morning, thanks := words["καλημέρα"], words["ευχαριστώ"]
+	inTx(t, st, func(tx *store.Tx) error {
+		if _, err := tx.UpdateWord("alice", thanks.ID, thanks.Categories,
+			store.WordFields{Term: thanks.Term, Translation: thanks.Translation, Examples: thanks.Examples}); err != nil {
+			return err
+		}
+		_, _, err := tx.Import("alice", store.ImportTarget{CategoryID: snap.Categories[0].ID}, []store.ImportRow{
+			{Line: 1, Rule: store.RuleUpdate, Fields: store.WordFields{Term: morning.Term, Translation: "утро доброе"}},
+		}, false)
+		return err
+	})
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"благодарю\"\n")
+
+	// act
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+
+	// assert
+	assert.Equal(t, map[string]string{"καλημέρα": "утро доброе", "ευχαριστώ": "благодарю"}, translations(snapshotOf(t, st, "alice")))
+}
+
+func TestSyncGivesTheLibraryToANewUserOnly(t *testing.T) {
+	// arrange
+	st := newStore(t)
+	dir := t.TempDir()
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+
+	// act
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice", "carol"}))
+
+	// assert
+	for _, name := range []string{"alice", "carol"} {
+		snap := snapshotOf(t, st, name)
+		require.Len(t, snap.Categories, 1, name)
+		assert.Len(t, snap.Words, 1, name)
+	}
+}
+
+func TestSyncGivesTheLibraryAgainAfterAPurge(t *testing.T) {
+	// arrange
+	st := newStore(t)
+	dir := t.TempDir()
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, st.PurgeUser(context.Background(), "alice"))
+
+	// act
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+
+	// assert
+	snap := snapshotOf(t, st, "alice")
+	assert.Len(t, snap.Categories, 1)
+	assert.Len(t, snap.Words, 1)
+}
+
+func TestSyncPutsNoWordIntoACopyOfAnotherLanguage(t *testing.T) {
+	// arrange
+	st := newStore(t)
+	dir := t.TempDir()
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	c := snapshotOf(t, st, "alice").Categories[0]
+	english := "en"
+	inTx(t, st, func(tx *store.Tx) error {
+		if _, err := tx.ClearCategory("alice", c.ID); err != nil {
+			return err
+		}
+		_, err := tx.UpdateCategory("alice", c.ID, store.CategoryPatch{Lang: &english})
+		return err
+	})
+	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"νερό\";\"\";\"вода\"\n")
+
+	// act
+	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+
+	// assert
+	assert.Empty(t, snapshotOf(t, st, "alice").Words)
 }

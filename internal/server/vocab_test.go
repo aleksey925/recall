@@ -115,6 +115,18 @@ func TestVocabularyErrors(t *testing.T) {
 			body:   `{"category_ids":[` + strconv.FormatInt(full, 10) + `],"term":"a","translation":""}`,
 			status: http.StatusBadRequest, code: "validation", field: "translation"},
 		{name: "bad id", method: http.MethodDelete, target: "/api/words/abc", status: http.StatusNotFound, code: "not_found"},
+		{name: "delete without a category", method: http.MethodDelete, target: idPath("/api/words/{id}", word),
+			status: http.StatusNotFound, code: "not_found"},
+		{name: "delete from a bad category", method: http.MethodDelete, target: idPath("/api/words/{id}", word) + "?category=abc",
+			status: http.StatusNotFound, code: "not_found"},
+		{name: "delete from a category without the word", method: http.MethodDelete,
+			target: idPath("/api/words/{id}", word) + "?category=" + strconv.FormatInt(englishID, 10),
+			status: http.StatusNotFound, code: "not_found"},
+		{name: "categories of two languages", method: http.MethodPost, target: "/api/words",
+			body:   `{"category_ids":[` + strconv.FormatInt(full, 10) + `,` + strconv.FormatInt(englishID, 10) + `],"term":"a","translation":"b"}`,
+			status: http.StatusUnprocessableEntity, code: "lang_mismatch"},
+		{name: "no category", method: http.MethodPost, target: "/api/words", body: `{"category_ids":[],"term":"a","translation":"b"}`,
+			status: http.StatusBadRequest, code: "validation", field: "category_ids"},
 		{name: "used undo", method: http.MethodPost, target: "/api/undo/nope", status: http.StatusNotFound, code: "not_found"},
 	}
 	for _, tt := range tests {
@@ -166,7 +178,7 @@ func TestWordLifecycle(t *testing.T) {
 		`{"category_ids":[`+strconv.FormatInt(other, 10)+`],"term":"μπορώ","translation":"мочь","examples":[{"text":"a","translation":"b"}]}`)
 	copied := ts.call(s, http.MethodPost, idPath("/api/words/{id}/copy", word), `{"category_id":`+strconv.FormatInt(c, 10)+`}`)
 	removed := ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word)+"?category="+strconv.FormatInt(other, 10), "")
-	deleted := ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word), "")
+	deleted := ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word)+"?category="+strconv.FormatInt(c, 10), "")
 
 	// assert
 	assert.Equal(t, http.StatusOK, moved.Code, moved.Body.String())
@@ -307,6 +319,9 @@ func TestBobAndAlicesVocabulary(t *testing.T) {
 				body := tt.body
 				if tt.path == "/api/words" || (tt.word && tt.method == http.MethodPatch) {
 					body = `{"category_ids":[` + strconv.FormatInt(category, 10) + `],"term":"a","translation":"b"}`
+				}
+				if tt.word && tt.method == http.MethodDelete {
+					return idPath(tt.path, id) + "?category=" + strconv.FormatInt(category, 10), body
 				}
 				return idPath(tt.path, id), body
 			}

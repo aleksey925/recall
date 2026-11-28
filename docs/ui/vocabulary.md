@@ -101,10 +101,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   the switch.
 - Reset progress and Clear category ask for confirmation with the number of
   words, then a toast with Undo. Reset also resets the words of the category
-  that are in other categories too; Clear takes the words out of this category,
-  and deletes only those that are in no other one. Delete of an own unshared
-  category happens at once, with a toast with Undo; of a shared one - with a
-  dialog about the number of learners.
+  that are in other categories too; Clear and Delete category take the words
+  out of this category, and delete only those that are in no other one. Delete
+  of an own unshared category happens at once, with a toast with Undo; of a
+  shared one - with a dialog about the number of learners.
 
 ## Word (10, 14, 15, 28)
 
@@ -123,10 +123,11 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   on a chip opens sheet 15: Edit existing word, and Add to "Animals" (the first
   chosen category), which puts that word into the category instead of making a
   new one. Add is not offered when the word is already there.
-- A word is taken out of a category, not deleted from all of them at once:
-  unchecking a category in the list takes the word out of it, and taking it out
-  of its last category deletes it. So Delete word is in the form only for a
-  word in one category.
+- A word is taken out of one category at a time, never out of all of them at
+  once. Unchecking a category in the list takes the word out of it; the last
+  category cannot be unchecked. A word that leaves its last category (Remove,
+  Clear, Delete category) is deleted, so Delete word is in the form only for a
+  word in one category, and it sends that category to the server.
 - An image is uploaded right after it is chosen, already compressed (WebP,
   otherwise JPEG; up to 1024 px and 512 KB).
 - On the edit screen the "Learning paused" switch puts a `pause` or `start`
@@ -162,6 +163,12 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 
 ## Import (20, 21, 23)
 
+- A word already among own words of the language (by `Norm(term)`) is a
+  duplicate; the rule for duplicates is Skip by default. Use existing puts the
+  existing word into this category as it is; Update and Merge change its fields
+  and also put it into this category; Add makes a separate word. The existing
+  word shown is the one with the same translation, otherwise the first. Rows
+  the same as an existing word are chosen too and follow the rule.
 - The source is a file or text, picked by File / Text at the top (tabs that
   look like Learn new / Review on the study screen). Text is pasted into a
   field and Preview sends it the same way as a file named "Pasted text"; a new

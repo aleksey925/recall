@@ -5,6 +5,8 @@ import srs from '../../../testdata/srs.json';
 import type { Action, Card, StudyEntry } from '../api/types';
 import { cardKey } from '../api/types';
 
+import { card } from '../offline/testdata';
+
 import { apply, type Change, type Progress } from './apply';
 
 interface FixtureCase {
@@ -69,5 +71,27 @@ describe('apply', () => {
   test.each((srs.schedule as unknown as FixtureCase[]).map((c) => [c.name, c] as const))('schedule %s matches Go', (_, c) => {
     // act & assert
     expect(run(c)).toEqual(c.expect);
+  });
+});
+
+describe('undo', () => {
+  test('skips a word that is gone', () => {
+    // arrange
+    const learned = card(1, { state: 'review' });
+    const progress: Progress = { cards: new Map([[cardKey(1, 'fwd'), learned]]), study: new Map() };
+    const changes = new Map<string, Change>();
+    const words = [1];
+    const world = { wordExists: (id: number) => words.includes(id), categoryReadable: () => false, prev: (id: string) => changes.get(id) };
+    const rules = { masteredDays: 60, reviewBothWays: true };
+    const reset = apply(progress, { id: 'r1', action: 'reset', word_id: 1, at: 1 }, rules, world);
+    changes.set('r1', reset as Change);
+    words.pop();
+
+    // act
+    const undone = apply(progress, { id: 'u1', action: 'undo', ref_id: 'r1', at: 2 }, rules, world);
+
+    // assert
+    expect(undone).toBeNull();
+    expect([...progress.cards.values()]).toEqual([]);
   });
 });
