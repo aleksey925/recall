@@ -58,6 +58,10 @@ the link names.
   truth. [ADR 3](docs/adr/0003-offline-first-client.md)
 - The built frontend is committed: a change in `web/` - then `make ui` and a
   commit of the result. Nothing is loaded from a CDN.
+- Mantine is used only for the confirm dialog: `web/src/main.tsx` loads only
+  the CSS of the parts a modal needs, so a new Mantine component needs its CSS
+  imported there. An icon weight is a `weight="..."` literal in a `.tsx` file:
+  `web/vite.icons.ts` drops every other Phosphor weight from the build.
 - All docs and CLAUDE.md are written in English, plain and simple.
 
 ## Docs
