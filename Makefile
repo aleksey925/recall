@@ -41,7 +41,7 @@ run:
 	go run ./cmd/recall serve \
     --listen=:7373 \
     --data-dir=./var \
-    --auth.users=alice:alice,bob:bob \
+    --auth.users=admin:admin \
     --library.dir=./examples/library
 
 e2e: build

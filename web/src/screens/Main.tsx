@@ -31,10 +31,7 @@ export function Main() {
   const to = (mode: string) => (empty ? '/choose?hint' : `/study/${mode}`);
 
   return (
-    <div className={s.main}>
-      <div className={s.logo} data-testid="app-title">
-        <span className={s.accent}>Re</span>call
-      </div>
+    <div className={s.main} data-testid="main">
       {!sync.online && (
         <div className={s.banner} data-testid="offline-banner">
           <WifiSlash size={18} />

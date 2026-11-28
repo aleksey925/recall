@@ -32,7 +32,7 @@ test('a wrong password is refused', async ({page}) => {
 test('the app opens after signing in', async ({page}) => {
     await signIn(page);
 
-    await expect(page.getByTestId('app-title')).toHaveText('Recall');
+    await expect(page.getByTestId('main-learn')).toBeVisible();
 });
 
 test('me answers with the user and a csrf token', async ({page}) => {

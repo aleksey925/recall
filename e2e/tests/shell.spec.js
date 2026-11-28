@@ -5,13 +5,13 @@ const {waitForWorker} = require('../support/worker');
 
 test('the app opens from the copy on the device without network', async ({page, context}) => {
     await signIn(page);
-    await expect(page.getByTestId('app-title')).toBeVisible();
+    await expect(page.getByTestId('main-learn')).toBeVisible();
     await waitForWorker(page);
 
     await context.setOffline(true);
     await page.reload();
 
-    await expect(page.getByTestId('app-title')).toBeVisible();
+    await expect(page.getByTestId('main-learn')).toBeVisible();
     await page.getByTestId('tab-menu').click();
     await expect(page.getByText('Signed in as alice')).toBeVisible();
     await context.setOffline(false);
