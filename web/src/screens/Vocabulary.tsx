@@ -96,12 +96,13 @@ export function Vocabulary() {
         </Row>
         {shown.map((c) => {
           const words = (state.wordsByCategory.get(c.id) ?? []).map((id) => state.words.get(id)).filter((w) => w !== undefined);
+          const percent = categoryPercent(words, state.cards, state.settings);
           return (
             <Row
               key={c.id}
               icon={<LangChip lang={c.lang} neutral={c.lang !== shown[0]?.lang} />}
               hint={`${wordCount(words.length)} · ${sourceLabel(c, user)}`}
-              end={<span className={v.percent}>{categoryPercent(words, state.cards, state.settings) ?? '-'}</span>}
+              end={percent === null ? undefined : <span className={v.percent}>{percent}</span>}
               to={`/vocabulary/${c.id}`}
               testId="category-row"
             >

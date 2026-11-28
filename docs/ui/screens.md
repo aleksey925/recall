@@ -42,10 +42,42 @@ screens by these numbers.
   are sheets over the screen they were opened from, with their own address
   ([touch](touch.md#screens-that-are-sheets)).
 
-- The content of a screen starts at `safe-area-inset-top + 16px` (`.content` in
-  `web/src/shell/shell.module.css`), and a screen adds no top margin of its
-  own: the safe area already makes room for the status bar.
-- The three tabs share a large title at the same height, so it does not jump
-  when the tab changes: "recall" on Main, "Vocabulary" with the Import button
-  on the same row, "Menu".
+- The content of a screen starts at `safe-area-inset-top + 4px` (`.content` and
+  `.full` in `web/src/shell/shell.module.css`), and a screen adds no top margin
+  of its own. The back button bar of a pushed screen is 44px high from there,
+  as the navigation bar of iOS, with 22px under it; the large title of a tab
+  stands 12px lower.
+- A solid strip of the background color is fixed over the status bar and 4px
+  below it, over the sheets too: iOS paints the status bar in the color of what
+  stands at the top edge of the safe area, and the card of the word sheet
+  turned it gray. The content starts below the strip.
+- The tab bar is 49px high plus the bottom safe area, as in iOS.
+- Sizes follow the screenshots of the reference app, measured at 3 px per
+  point: a screen with tabs keeps 20px at the sides, a row is at least 47px
+  high with 17px text and its icon in the accent color, a value under a row
+  (Newest first, a setting) is 17px in the accent color, other text under a row
+  is 15px, a section label is 15px.
+- A list of words (a category, search) is one group: a row per word with a 4px
+  strip of the status color 8px from the left, the status in 15px, the word in
+  17px bold and the translation in 17px.
 - Icons are Phosphor, mostly the `light` weight.
+
+## Study (03-07, 25, 26)
+
+- Learn new and Review at the top are tabs of one screen: a tap replaces the
+  address, moves nothing, and back leaves the study screen. Each mode keeps its
+  session (the Show again queue, the Undo history) while the study screen is
+  open.
+- Daily goal reached, No new words left and Nothing to review (25, 26) stand in
+  place of the card, under the tabs, the counter and Undo, so the last answer
+  can still be undone.
+- No new words left looks again when the local data change, so the words of
+  categories chosen in Choose categories come at once.
+- The card actions (07) are an action sheet: Edit (own word), Copy to
+  category…, Show this word later (new word), Mark as already known, Reset word
+  progress (review card), Delete (own word), and Cancel apart.
+- Show this word later is the queue action `later`, so it works offline: the
+  forward card becomes `queued` with minus the time as its priority. Such words
+  come after all other new words, the earliest first, and only from categories
+  in study. The word also leaves the session's Show again queue; Undo brings it
+  back.

@@ -42,7 +42,7 @@ export function BackHeader({ title, end, fallback = '/' }: { title: ReactNode; e
   const back = useBack(fallback);
   useSwipeAction(back);
   return (
-    <div className={s.header}>
+    <div className={`${s.header} ${s.nav}`}>
       <button type="button" className={s.round} aria-label={t.back} onClick={back} data-testid="back">
         <ArrowLeft size={22} />
       </button>

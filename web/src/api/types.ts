@@ -90,7 +90,7 @@ export interface Me {
   settings: Settings;
 }
 
-export type ActionKind = 'got' | 'missed' | 'known' | 'reset' | 'start' | 'pause' | 'study_add' | 'study_remove' | 'undo';
+export type ActionKind = 'got' | 'missed' | 'known' | 'reset' | 'start' | 'pause' | 'later' | 'study_add' | 'study_remove' | 'undo';
 
 export interface Action {
   id: string;

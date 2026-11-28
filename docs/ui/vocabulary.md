@@ -48,12 +48,16 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
   network.
 - Start learning, Mark as already known and Reset word progress are queue
   actions and work without a network; Known and Reset show a toast with Undo.
+- The sheet covers the screen: the card fills it above the actions, and the
+  translation stands under a line, as large as the word. The category line
+  shows only away from the screen of that category.
 
 ## Import (20, 21, 23)
 
-- The source is a file or text, picked by File / Text at the top. Text is
-  pasted into a field and Preview sends it the same way as a file named "Pasted
-  text"; a new category for it gets no name from the file.
+- The source is a file or text, picked by File / Text at the top (tabs that
+  look like Learn new / Review on the study screen). Text is pasted into a
+  field and Preview sends it the same way as a file named "Pasted text"; a new
+  category for it gets no name from the file.
 - The file is a .csv, .tsv or .txt. Under the form a card "What can be
   imported" lists Recall CSV, Table, List and Anki, each with where such text
   comes from and an example, then a line that a file and pasted text are read

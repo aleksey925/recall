@@ -9,16 +9,26 @@
   overflow-x: clip;
 }
 
+.statusBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top) + 4px);
+  background: var(--recall-bg);
+  z-index: 50;
+}
+
 .content {
   flex: 1;
-  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px);
+  padding: calc(env(safe-area-inset-top) + 4px) 20px calc(env(safe-area-inset-bottom) + 72px);
 }
 
 .full {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  padding: calc(env(safe-area-inset-top) + 4px) 16px calc(env(safe-area-inset-bottom) + 12px);
 }
 
 .tabBar {
@@ -29,8 +39,8 @@
   width: 100%;
   max-width: 430px;
   box-sizing: border-box;
-  height: calc(84px + env(safe-area-inset-bottom) / 2);
-  padding-top: 8px;
+  height: calc(49px + env(safe-area-inset-bottom));
+  padding-top: 4px;
   background: var(--recall-tabBar);
   border-top: 1px solid var(--recall-separator);
   display: flex;
@@ -42,10 +52,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   width: 90px;
   min-height: 44px;
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 500;
   color: var(--recall-textSecondary);
   transition: var(--press-out);
 }
@@ -63,12 +74,12 @@
   font-size: 34px;
   font-weight: 700;
   letter-spacing: 0.3px;
-  margin: 0 0 24px;
+  margin: 12px 0 20px;
 }
 
 .group {
   background: var(--recall-card);
-  border-radius: 18px;
+  border-radius: 14px;
   padding: 0 16px;
   display: flex;
   flex-direction: column;
@@ -76,14 +87,15 @@
 }
 
 .group + .group {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .groupLabel {
   font-size: 13px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
-  margin: 18px 0 8px;
+  font-size: 15px;
+  margin: 20px 0 6px;
 }
 
 .row {
@@ -91,9 +103,9 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 52px;
+  min-height: 47px;
   margin: 0 -16px;
-  padding: 9px 16px;
+  padding: 13px 16px;
   box-sizing: border-box;
   border: 0;
   background: none;
@@ -130,19 +142,19 @@ button.row:not(:disabled):active {
 
 .rowIcon {
   display: flex;
-  color: var(--recall-textSecondary);
+  color: var(--recall-accent);
 }
 
 .rowBody {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
 }
 
 .rowHint {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--recall-textSecondary);
 }
 
@@ -266,6 +278,49 @@ button.row:not(:disabled):active {
   animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.actionSheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0 8px calc(env(safe-area-inset-bottom) + 8px);
+  z-index: 41;
+  overscroll-behavior: contain;
+  outline: none;
+  animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.actionSheet[data-closing] {
+  pointer-events: none;
+}
+
+.actionSheet .group {
+  background: var(--recall-actionSheet);
+}
+
+.actionSheet .group + .group {
+  margin-top: 8px;
+}
+
+.actionSheet .row {
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.actionSheet .row + .row::before {
+  right: 12px;
+  border-top-color: var(--recall-controlTrack);
+}
+
+.actionSheet .row:not(.danger) .rowIcon {
+  color: var(--recall-text);
+}
+
 .sheetFill {
   background: var(--recall-bg);
 }
@@ -304,7 +359,7 @@ button.row:not(:disabled):active {
 }
 
 body:has(.tabBar):not(:has(.page:not([data-closing]))) .toast {
-  bottom: calc(env(safe-area-inset-bottom) / 2 + 92px);
+  bottom: calc(env(safe-area-inset-bottom) + 57px);
 }
 
 .toast[data-leaving] {

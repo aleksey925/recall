@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { releaseMotion } from './gesture';
 import { iosHomeScreenApp, motionMs, screenEasing, touchScreen } from './motion';
@@ -12,6 +12,11 @@ const offsetPercent = 28;
 const hideHoldMs = 3000;
 
 let planned: Motion | undefined;
+let historyAction: () => string = () => 'POP';
+
+export function bindHistoryAction(read: () => string): void {
+  historyAction = read;
+}
 
 export function planMotion(motion: Motion): void {
   planned = motion;
@@ -149,9 +154,9 @@ let enteredFor: string | undefined;
 
 export function useScreenEnter(ref: RefObject<HTMLElement | null>): void {
   const location = useLocation();
-  const navigation = useNavigationType();
 
   useLayoutEffect(() => {
+    const navigation = historyAction();
     watchScroll();
     reveal();
     if (enteredFor === location.key) {

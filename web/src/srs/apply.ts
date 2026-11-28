@@ -169,17 +169,17 @@ class Applier {
     return done;
   }
 
-  queue(wordId: number, start: boolean): boolean {
+  queue(wordId: number, action: 'start' | 'pause' | 'later'): boolean {
     const existing = this.card(wordId, 'fwd');
     if (existing !== undefined && existing.state !== 'queued' && existing.state !== 'paused') {
       return false;
     }
     const c = { ...(existing ?? emptyCard(wordId, 'fwd', this.at)), updated_at: this.at };
-    if (start) {
-      c.state = 'queued';
-      c.priority = this.at;
-    } else {
+    if (action === 'pause') {
       c.state = 'paused';
+    } else {
+      c.state = 'queued';
+      c.priority = action === 'start' ? this.at : -this.at;
     }
     this.setCard(wordId, 'fwd', c);
     return true;
@@ -248,7 +248,8 @@ export function apply(progress: Progress, action: Action, rules: Rules, world: W
       break;
     case 'start':
     case 'pause':
-      ok = word !== undefined && world.wordExists(word) && ap.queue(word, action.action === 'start');
+    case 'later':
+      ok = word !== undefined && world.wordExists(word) && ap.queue(word, action.action);
       break;
     case 'study_add':
       ok = category !== undefined && world.categoryReadable(category) && ap.studyAdd(category);

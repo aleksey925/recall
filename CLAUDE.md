@@ -71,8 +71,8 @@ One kind of knowledge per place:
 
 Before changing a part, read its doc:
 
-- the list of screens and routes, the screen top, the tab titles, icons:
-  [screens](docs/ui/screens.md)
+- the list of screens and routes, the screen top, the tab titles, icons, the
+  study screen: [screens](docs/ui/screens.md)
 - the vocabulary, category, word form and word sheet screens:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and

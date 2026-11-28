@@ -634,6 +634,102 @@
     }
   },
   {
+    "name": "later queues a word after the others with minus the time as priority and leaves a learned word alone",
+    "rules": {
+      "mastered_days": 60,
+      "review_both_ways": true
+    },
+    "words": [
+      1,
+      2,
+      3
+    ],
+    "categories": null,
+    "cards": [],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "later",
+        "word_id": 1,
+        "at": 1767225600
+      },
+      {
+        "id": "a2",
+        "action": "start",
+        "word_id": 2,
+        "at": 1767225700
+      },
+      {
+        "id": "a3",
+        "action": "later",
+        "word_id": 2,
+        "at": 1767225800
+      },
+      {
+        "id": "a4",
+        "action": "got",
+        "word_id": 3,
+        "direction": "fwd",
+        "at": 1767225900
+      },
+      {
+        "id": "a5",
+        "action": "later",
+        "word_id": 3,
+        "at": 1767226000
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "skipped"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "queued",
+          "priority": -1767225600,
+          "due_at": null,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "last_review": null,
+          "learned_at": null
+        },
+        {
+          "word_id": 2,
+          "direction": "fwd",
+          "state": "queued",
+          "priority": -1767225800,
+          "due_at": null,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "last_review": null,
+          "learned_at": null
+        },
+        {
+          "word_id": 3,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767227700,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "last_review": 1767225900,
+          "learned_at": 1767225900
+        }
+      ],
+      "study": []
+    }
+  },
+  {
     "name": "actions on a missing word are skipped",
     "rules": {
       "mastered_days": 60,

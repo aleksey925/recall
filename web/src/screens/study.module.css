@@ -9,7 +9,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 20px;
 }
 
 .round {
@@ -35,12 +34,12 @@
 .segment {
   position: relative;
   flex: 1;
-  min-height: 42px;
-  border-radius: 21px;
+  min-height: 36px;
+  border-radius: 18px;
   border: 0;
   background: none;
   color: var(--recall-textSecondary);
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -68,12 +67,12 @@
   justify-content: space-between;
   color: var(--recall-textSecondary);
   font-size: 15px;
-  margin: 14px 6px 6px;
+  margin: 4px 4px 0;
 }
 
 .undo {
   width: 44px;
-  height: 44px;
+  height: 36px;
   border: 0;
   background: none;
   color: var(--recall-accent);
@@ -88,7 +87,7 @@
 .goalBar {
   display: flex;
   gap: 5px;
-  margin: 0 6px 14px;
+  margin: 0 4px 15px;
 }
 
 .goalStep {
@@ -106,7 +105,7 @@
   height: 4px;
   border-radius: 2px;
   background: var(--recall-controlTrack);
-  margin: 0 6px 14px;
+  margin: 0 4px 15px;
   overflow: hidden;
 }
 
@@ -131,7 +130,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 18px 0;
+  padding: 14px 24px 0;
 }
 
 .status {
@@ -142,14 +141,14 @@
 }
 
 .dot {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
 }
 
 .more {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 1.5px solid var(--recall-accent);
   background: none;
@@ -163,11 +162,11 @@
 .meta {
   color: var(--recall-textSecondary);
   font-size: 15px;
-  padding: 14px 18px 0;
+  padding: 12px 24px 0;
 }
 
 .front {
-  padding: 2px 18px 18px;
+  padding: 2px 24px 18px;
 }
 
 .termRow {
@@ -186,9 +185,9 @@
 
 .speak {
   flex: none;
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   border: 1.5px solid var(--recall-accent);
   background: none;
   color: var(--recall-accent);
@@ -206,7 +205,7 @@
 
 .translation {
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
 }
 
@@ -220,9 +219,9 @@
 }
 
 .tool {
-  width: 84px;
-  height: 84px;
-  border-radius: 20px;
+  width: 100px;
+  height: 100px;
+  border-radius: 22px;
   border: 0;
   background: var(--recall-fill);
   color: var(--recall-textTertiary);
@@ -235,7 +234,7 @@
 .back {
   flex: 1;
   border-top: 1px solid var(--recall-separator);
-  padding: 22px 18px;
+  padding: 20px 24px;
   overflow-y: auto;
 }
 
@@ -309,14 +308,13 @@
 .answers {
   display: flex;
   align-items: center;
-  border-top: 1px solid var(--recall-separator);
-  min-height: 84px;
+  min-height: 76px;
   margin-top: auto;
 }
 
 .answer {
   flex: 1;
-  min-height: 84px;
+  min-height: 76px;
   border: 0;
   background: none;
   color: var(--recall-text);
@@ -324,32 +322,31 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
 }
 
 .answerTitle {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .answerHint {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--recall-textSecondary);
 }
 
-.divider {
-  width: 1px;
-  height: 28px;
-  background: var(--recall-separator);
+.grip {
+  flex: none;
+  width: 9px;
+  height: 26px;
+  background: repeating-linear-gradient(90deg, var(--recall-control) 0 1px, transparent 1px 4px);
 }
 
 .finished {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-top: 20px;
-  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);
 }
 
 .finishedBody {

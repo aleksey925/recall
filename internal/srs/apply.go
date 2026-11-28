@@ -21,6 +21,7 @@ const (
 	ActReset       = "reset"
 	ActStart       = "start"
 	ActPause       = "pause"
+	ActLater       = "later"
 	ActStudyAdd    = "study_add"
 	ActStudyRemove = "study_remove"
 	ActUndo        = "undo"
@@ -165,8 +166,8 @@ func (ap *applier) runOnWord(a Action) bool {
 		return ap.known(*a.WordID)
 	case ActReset:
 		return ap.reset(*a.WordID)
-	case ActStart, ActPause:
-		return ap.queue(*a.WordID, a.Action == ActStart, a.At)
+	case ActStart, ActPause, ActLater:
+		return ap.queue(*a.WordID, a.Action, a.At)
 	}
 	return false
 }
@@ -231,7 +232,7 @@ func (ap *applier) reset(wordID int64) bool {
 	return done
 }
 
-func (ap *applier) queue(wordID int64, start bool, at int64) bool {
+func (ap *applier) queue(wordID int64, action string, at int64) bool {
 	c, exists := ap.card(wordID, Forward)
 	if exists && c.State != StateQueued && c.State != StatePaused {
 		return false
@@ -239,9 +240,12 @@ func (ap *applier) queue(wordID int64, start bool, at int64) bool {
 	if !exists {
 		c = Card{WordID: wordID, Direction: Forward, Ease: easeStart}
 	}
-	if start {
+	switch action {
+	case ActStart:
 		c.State, c.Priority = StateQueued, at
-	} else {
+	case ActLater:
+		c.State, c.Priority = StateQueued, -at
+	default:
 		c.State = StatePaused
 	}
 	ap.setCard(wordID, Forward, &c)

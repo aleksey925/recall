@@ -168,3 +168,42 @@ test.describe('in the app from the home screen', () => {
         await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
     });
 });
+
+async function recordScreenMoves(page) {
+    await page.evaluate(() => {
+        window.screenMoves = [];
+        const look = () => {
+            for (const animation of document.getAnimations()) {
+                if (animation.effect.target.matches('[data-screen]')) {
+                    window.screenMoves.push(animation.effect.getKeyframes()[0].transform);
+                }
+            }
+            requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+    });
+}
+
+async function screenMoves(page) {
+    await page.waitForTimeout(400);
+    const moves = await page.evaluate(() => [...new Set(window.screenMoves)]);
+    await page.evaluate(() => (window.screenMoves = []));
+    return moves;
+}
+
+test('in an app from the home screen a pushed screen comes from the right, and the study tabs move nothing', async ({page}, info) => {
+    phoneOnly(info);
+    await asHomeScreenApp(page);
+    await signIn(page, 'bob');
+    await seedCategory(page, `Moves ${info.project.name}`, [['δέντρο', 'дерево']]);
+    await page.reload();
+    await recordScreenMoves(page);
+
+    await page.getByTestId('main-learn').click();
+    await expect(page.getByTestId('segment-review')).toBeVisible();
+    expect(await screenMoves(page)).toEqual(['translateX(28%)']);
+
+    await page.getByTestId('segment-review').click();
+    await expect(page.getByTestId('segment-review')).toHaveClass(/segmentOn/);
+    expect(await screenMoves(page)).toEqual([]);
+});

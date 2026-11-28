@@ -106,3 +106,81 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     await page.getByTestId('review-more').click();
     await expect(page.getByTestId('card')).toContainText(term);
 });
+
+async function startWords(page, terms) {
+    await page.evaluate(async (terms) => {
+        const me = await (await fetch('/api/me')).json();
+        const snap = await (await fetch('/api/offline/snapshot')).json();
+        const at = Math.floor(Date.now() / 1000);
+        const actions = terms.map((term, i) => ({
+            id: crypto.randomUUID(), action: 'start', word_id: snap.words.find((w) => w.term === term).id, at: at - i,
+        }));
+        await fetch('/api/actions', {
+            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions}),
+        });
+    }, terms);
+}
+
+async function openLearn(page) {
+    await page.getByTestId('main-learn').click();
+    await expect(page.getByTestId('card').or(page.getByTestId('keep-going'))).toBeVisible();
+    if (await page.getByTestId('keep-going').isVisible()) {
+        await page.getByTestId('keep-going').click();
+    }
+}
+
+test('an empty review keeps the tabs, Learn new keeps its session, back goes to the main screen', async ({page}, info) => {
+    await signIn(page);
+    const term = `δρόμος ${info.project.name}`;
+    await seedCategory(page, `Tabs ${info.project.name}`, [[term, 'дорога']]);
+    await startWords(page, [term]);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(term);
+    await page.getByTestId('answer-again').click();
+
+    await page.getByTestId('segment-review').click();
+    await expect(page.getByTestId('done-no-review')).toBeVisible();
+    await expect(page.getByTestId('segment-learn')).toBeVisible();
+    await expect(page.getByTestId('study-undo')).toBeVisible();
+    await page.getByTestId('segment-learn').click();
+    await expect(page.getByTestId('study-undo')).toBeEnabled();
+    await page.getByTestId('study-undo').click();
+    await expect(page.getByTestId('card')).toContainText(term);
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-known').click();
+    await expect.poll(() => pendingCount(page, 'alice')).toBe(0);
+
+    await page.getByTestId('study-back').click();
+    await expect(page.getByTestId('main-learn')).toBeVisible();
+});
+
+test('a word shown later goes after the other new words, and undo brings it back', async ({page}, info) => {
+    await signIn(page);
+    const first = `πρώτο ${info.project.name}`;
+    const second = `δεύτερο ${info.project.name}`;
+    await seedCategory(page, `Later ${info.project.name}`, [[first, 'первое'], [second, 'второе']]);
+    await startWords(page, [first, second]);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(first);
+
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-later').click();
+    await expect(page.getByTestId('card')).toContainText(second);
+    await expect.poll(async () => {
+        const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
+        const id = snap.words.find((w) => w.term === first).id;
+        const card = snap.cards.find((c) => c.word_id === id && c.direction === 'fwd');
+        return card === undefined ? null : {state: card.state, later: card.priority < 0};
+    }).toEqual({state: 'queued', later: true});
+
+    await page.getByTestId('study-undo').click();
+    await expect(page.getByTestId('card')).toContainText(first);
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-known').click();
+    await expect(page.getByTestId('card')).toContainText(second);
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-known').click();
+    await expect.poll(() => pendingCount(page, 'alice')).toBe(0);
+});

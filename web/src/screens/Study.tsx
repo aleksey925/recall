@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowUUpLeft,
   ClipboardText,
+  ClockCountdown,
   Coffee,
   Confetti,
   Copy,
@@ -32,7 +33,7 @@ import { norm } from '../search/norm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
-import { Sheet } from '../shell/Sheet';
+import { ActionSheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
@@ -76,7 +77,13 @@ function ordinal(n: number): string {
 
 export function Study() {
   const mode = (useParams().mode ?? 'learn') as Mode;
-  return <Session key={mode} mode={mode} />;
+  const decks = useRef(new Map<Mode, Deck>());
+  let deck = decks.current.get(mode);
+  if (deck === undefined) {
+    deck = new Deck();
+    decks.current.set(mode, deck);
+  }
+  return <Session key={mode} mode={mode} deck={deck} />;
 }
 
 export class Deck {
@@ -132,7 +139,7 @@ export class Deck {
   }
 }
 
-function Session({ mode }: { mode: Mode }) {
+function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const session = useSession();
   const state = useLocal();
   const online = useOnline();
@@ -140,7 +147,6 @@ function Session({ mode }: { mode: Mode }) {
   const back = useBack('/');
   useSwipeAction(back);
   const toast = useToast();
-  const deck = useRef(new Deck());
   const [current, setCurrent] = useState<Item | Done | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -151,7 +157,7 @@ function Session({ mode }: { mode: Mode }) {
   const advance = () => {
     setRevealed(false);
     setSerial((n) => n + 1);
-    setCurrent(deck.current.next(mode, session.copy.state));
+    setCurrent(deck.next(mode, session.copy.state));
   };
 
   useEffect(() => {
@@ -170,11 +176,21 @@ function Session({ mode }: { mode: Mode }) {
     }
   }, [item, word, category]);
 
+  useEffect(() => {
+    if (typeof current !== 'string') {
+      return;
+    }
+    const next = deck.next(mode, state);
+    if (typeof next !== 'string' && next.kind === 'new') {
+      advance();
+    }
+  }, [state]);
+
   const answer = async (good: boolean) => {
     if (item === null) {
       return;
     }
-    const d = deck.current;
+    const d = deck;
     d.shown++;
     d.again = d.again.filter((a) => itemKey(a.item) !== itemKey(item));
     if (item.retrain === true) {
@@ -205,7 +221,7 @@ function Session({ mode }: { mode: Mode }) {
   };
 
   const undo = async () => {
-    const d = deck.current;
+    const d = deck;
     const entry = d.history.pop();
     if (entry === undefined) {
       return;
@@ -232,14 +248,17 @@ function Session({ mode }: { mode: Mode }) {
     setCurrent(entry.item);
   };
 
-  const skipWith = async (kind: 'known' | 'reset') => {
+  const skipWith = async (kind: 'known' | 'reset' | 'later') => {
     if (item === null) {
       return;
     }
     setMenu(false);
+    deck.again = deck.again.filter((a) => itemKey(a.item) !== itemKey(item));
     const action = await act(session, kind, { word_id: item.wordId });
-    deck.current.answered.add(itemKey(item));
-    deck.current.history.push({ item, action, outcome: 'answered' });
+    if (kind !== 'later') {
+      deck.answered.add(itemKey(item));
+    }
+    deck.history.push({ item, action, outcome: 'answered' });
     advance();
   };
 
@@ -250,7 +269,7 @@ function Session({ mode }: { mode: Mode }) {
     setMenu(false);
     try {
       const res = await vocab.deleteWord(session, item.wordId);
-      deck.current.answered.add(itemKey(item));
+      deck.answered.add(itemKey(item));
       advance();
       const undoId = res.undo_id;
       toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
@@ -261,14 +280,7 @@ function Session({ mode }: { mode: Mode }) {
 
   const reviewTotal = useMemo(() => dueCards(state).length, [state]);
   const learned = learnedToday(state);
-  const activeKind = item?.kind ?? (mode === 'review' ? 'review' : 'new');
-
-  if (typeof current === 'string') {
-    return <Finished done={current} learned={learned} onKeepGoing={() => {
-      deck.current.keepGoing = true;
-      advance();
-    }} onReview={advance} />;
-  }
+  const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
     <div className={st.screen} onPointerDown={() => (touched.current = true)}>
@@ -300,13 +312,13 @@ function Session({ mode }: { mode: Mode }) {
         <span data-testid="study-count">
           {activeKind === 'new'
             ? `${learned} new ${learned === 1 ? 'word' : 'words'} learned`
-            : `${deck.current.reviewed} ${deck.current.reviewed === 1 ? 'word' : 'words'} reviewed`}
+            : `${deck.reviewed} ${deck.reviewed === 1 ? 'word' : 'words'} reviewed`}
         </span>
         <button
           type="button"
           className={st.undo}
           aria-label="Undo"
-          disabled={deck.current.history.length === 0}
+          disabled={deck.history.length === 0}
           onClick={() => void undo()}
           data-testid="study-undo"
         >
@@ -321,8 +333,20 @@ function Session({ mode }: { mode: Mode }) {
         </div>
       ) : (
         <div className={st.reviewBar}>
-          <span style={{ width: `${(100 * deck.current.reviewed) / Math.max(1, deck.current.reviewed + reviewTotal)}%` }} />
+          <span style={{ width: `${(100 * deck.reviewed) / Math.max(1, deck.reviewed + reviewTotal)}%` }} />
         </div>
+      )}
+      {typeof current === 'string' && (
+        <Finished
+          done={current}
+          learned={learned}
+          onKeepGoing={() => {
+            deck.keepGoing = true;
+            advance();
+          }}
+          onReview={advance}
+          onDone={back}
+        />
       )}
       {item !== null && word !== undefined && category !== undefined && (
         <CardView
@@ -338,7 +362,7 @@ function Session({ mode }: { mode: Mode }) {
           step={serial}
         />
       )}
-      <Sheet open={menu} onClose={() => setMenu(false)} plain testId="card-menu">
+      <ActionSheet open={menu} onClose={() => setMenu(false)} testId="card-menu">
         <Group>
           {category?.owner === session.user && (
             <Row icon={<PencilSimple size={24} />} disabled={!online} onClick={() => {
@@ -356,6 +380,11 @@ function Session({ mode }: { mode: Mode }) {
           }}>
             Copy to category…
           </Row>
+          {item?.kind === 'new' && (
+            <Row icon={<ClockCountdown size={24} />} onClick={() => void skipWith('later')} testId="card-later">
+              Show this word later
+            </Row>
+          )}
           <Row icon={<ClipboardText size={24} />} onClick={() => void skipWith('known')} testId="card-known">
             Mark as already known
           </Row>
@@ -375,7 +404,7 @@ function Session({ mode }: { mode: Mode }) {
             Cancel
           </Row>
         </Group>
-      </Sheet>
+      </ActionSheet>
       <CopySheet wordId={copyOf} lang={category?.lang ?? ''} onClose={() => setCopyOf(null)} />
     </div>
   );
@@ -450,7 +479,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
           {word.term}
         </div>
         <button type="button" className={st.speak} aria-label="Listen" disabled={!canSpeak} onClick={() => say(word.term)}>
-          <Play size={24} />
+          <Play size={22} />
         </button>
       </div>
       {settings.show_transcription && word.transcription !== '' && <div className={st.transcription}>{word.transcription}</div>}
@@ -478,7 +507,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
           <span data-testid="card-status">{status.label}</span>
         </span>
         <button type="button" className={st.more} aria-label="Card actions" onClick={onMenu} data-testid="card-more">
-          <DotsThree size={24} weight="bold" />
+          <DotsThree size={20} weight="bold" />
         </button>
       </div>
       <div className={st.meta}>
@@ -489,15 +518,15 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
         <div className={st.tools}>
           {reverse && (
             <button type="button" className={st.tool} aria-label="Type the answer" onClick={() => setExercise('type')} data-testid="card-type">
-              <Keyboard size={30} />
+              <Keyboard size={28} weight="fill" />
             </button>
           )}
           <button type="button" className={st.tool} aria-label="Show the answer" onClick={onReveal} data-testid="card-reveal">
-            <Eye size={30} />
+            <Eye size={28} weight="fill" />
           </button>
           {reverse && (
             <button type="button" className={st.tool} aria-label="Choose the answer" onClick={() => setExercise('choose')} data-testid="card-choose">
-              <SquaresFour size={30} />
+              <SquaresFour size={28} weight="fill" />
             </button>
           )}
         </div>
@@ -537,7 +566,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
           <span className={st.answerTitle}>Got it</span>
           {item.kind === 'new' && <span className={st.answerHint}>moves to review</span>}
         </button>
-        <span className={st.divider} />
+        <span className={st.grip} />
         <button type="button" className={st.answer} onClick={() => onAnswer(false)} data-testid="answer-again">
           <span className={st.answerTitle}>{item.kind === 'new' ? 'Show again' : 'Missed it'}</span>
           {item.kind === 'new' && <span className={st.answerHint}>keep learning</span>}
@@ -547,20 +576,23 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
   );
 }
 
-function Finished({ done, learned, onKeepGoing, onReview }: { done: Done; learned: number; onKeepGoing: () => void; onReview: () => void }) {
+interface FinishedProps {
+  done: Done;
+  learned: number;
+  onKeepGoing: () => void;
+  onReview: () => void;
+  onDone: () => void;
+}
+
+function Finished({ done, learned, onKeepGoing, onReview, onDone }: FinishedProps) {
   const state = useLocal();
   const navigate = useNavigate();
-  const back = useBack('/');
-  useSwipeAction(back);
   useDueTick(state);
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
   const later = upcoming !== null && daysUntil(upcoming.at) > 0;
   return (
     <div className={st.finished} data-testid={`done-${done}`}>
-      <button type="button" className={st.round} aria-label="Back" onClick={back}>
-        <ArrowLeft size={22} />
-      </button>
       <div className={st.finishedBody}>
         <div className={st.finishedIcon}>{done === 'no-review' ? <Coffee size={36} /> : <Confetti size={36} />}</div>
         {done === 'goal' && (
@@ -611,7 +643,7 @@ function Finished({ done, learned, onKeepGoing, onReview }: { done: Done; learne
             Learn new words
           </button>
         )}
-        <button type="button" className={st.secondary} onClick={back} data-testid="done">
+        <button type="button" className={st.secondary} onClick={onDone} data-testid="done">
           Done
         </button>
       </div>

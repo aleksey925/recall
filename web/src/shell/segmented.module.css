@@ -63,3 +63,26 @@
   opacity: 0.45;
   cursor: default;
 }
+
+.pills {
+  gap: 4px;
+  padding: 0;
+  background: none;
+}
+
+.pills .option {
+  min-height: 36px;
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--recall-textSecondary);
+}
+
+.pills .option::before {
+  display: none;
+}
+
+.pills .active {
+  background: var(--recall-segmentActive);
+  color: var(--recall-text);
+}

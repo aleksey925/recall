@@ -108,7 +108,7 @@ export function Search() {
   };
 
   return (
-    <div className={s.page}>
+    <div>
       <div className={s.top}>
         <label className={s.field}>
           <MagnifyingGlass size={22} />

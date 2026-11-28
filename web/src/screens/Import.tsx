@@ -461,6 +461,7 @@ export function Import() {
             setFile(null);
           }}
           testId="import-source"
+          pills
         />
       </div>
       {source === 'text' && (

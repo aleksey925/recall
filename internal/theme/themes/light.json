@@ -4,6 +4,7 @@
   "palette": {
     "bg": "#F2F2F7",
     "card": "#FFFFFF",
+    "actionSheet": "#FFFFFF",
     "fill": "#F2F2F7",
     "separator": "#E5E5EA",
     "segmentActive": "#FFFFFF",

@@ -2,6 +2,7 @@
 :root[data-recall-theme="light"] {
   --recall-bg: #F2F2F7;
   --recall-card: #FFFFFF;
+  --recall-actionSheet: #FFFFFF;
   --recall-fill: #F2F2F7;
   --recall-separator: #E5E5EA;
   --recall-segmentActive: #FFFFFF;
@@ -38,6 +39,7 @@
 :root[data-recall-theme="dark"] {
   --recall-bg: #0E0E0F;
   --recall-card: #1C1C1E;
+  --recall-actionSheet: #272729;
   --recall-fill: #2A2A2D;
   --recall-separator: #2C2C2E;
   --recall-segmentActive: #232326;
@@ -45,15 +47,15 @@
   --recall-segmentThumb: #636366;
   --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
   --recall-tabBar: #161618;
-  --recall-text: #F5F5F7;
+  --recall-text: #DDDEE1;
   --recall-textSecondary: #9A9AA0;
   --recall-textTertiary: #C7C7CC;
   --recall-textFaint: #8E8E93;
   --recall-control: #48484A;
   --recall-controlTrack: #3A3A3C;
   --recall-toggleOff: #39393D;
-  --recall-accent: #7C8CFF;
-  --recall-accentButton: #6F7FF7;
+  --recall-accent: #6B87D6;
+  --recall-accentButton: #5F7BD0;
   --recall-onAccent: #FFFFFF;
   --recall-langChip: #26304F;
   --recall-langChipText: #A9B4FF;
@@ -62,7 +64,7 @@
   --recall-learning: #E5539A;
   --recall-review: #F5C84C;
   --recall-mastered: #3CCF6E;
-  --recall-danger: #FF5A5F;
+  --recall-danger: #E5534F;
   --recall-overlay: #00000073;
   --recall-sheetBackdrop: #000000;
   --recall-pressed: #FFFFFF1F;
@@ -75,6 +77,7 @@
   :root:not([data-recall-theme]) {
   --recall-bg: #0E0E0F;
     --recall-card: #1C1C1E;
+    --recall-actionSheet: #272729;
     --recall-fill: #2A2A2D;
     --recall-separator: #2C2C2E;
     --recall-segmentActive: #232326;
@@ -82,15 +85,15 @@
     --recall-segmentThumb: #636366;
     --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
     --recall-tabBar: #161618;
-    --recall-text: #F5F5F7;
+    --recall-text: #DDDEE1;
     --recall-textSecondary: #9A9AA0;
     --recall-textTertiary: #C7C7CC;
     --recall-textFaint: #8E8E93;
     --recall-control: #48484A;
     --recall-controlTrack: #3A3A3C;
     --recall-toggleOff: #39393D;
-    --recall-accent: #7C8CFF;
-    --recall-accentButton: #6F7FF7;
+    --recall-accent: #6B87D6;
+    --recall-accentButton: #5F7BD0;
     --recall-onAccent: #FFFFFF;
     --recall-langChip: #26304F;
     --recall-langChipText: #A9B4FF;
@@ -99,7 +102,7 @@
     --recall-learning: #E5539A;
     --recall-review: #F5C84C;
     --recall-mastered: #3CCF6E;
-    --recall-danger: #FF5A5F;
+    --recall-danger: #E5534F;
     --recall-overlay: #00000073;
     --recall-sheetBackdrop: #000000;
     --recall-pressed: #FFFFFF1F;

@@ -63,6 +63,7 @@ export function Column({ children, full = false }: { children: ReactNode; full?:
   useSwipeBack(screen);
   return (
     <div className={s.column}>
+      <div className={s.statusBar} aria-hidden="true" />
       <main ref={screen} className={full ? s.full : s.content} data-screen>
         {children}
       </main>

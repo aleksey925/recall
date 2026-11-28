@@ -136,13 +136,15 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
               {status.label}
             </span>
             <button type="button" className={w.close} aria-label="Close" onClick={onClose}>
-              <X size={22} />
+              <X size={20} />
             </button>
           </div>
-          <div className={w.meta}>
-            <LangChip lang={category.lang} />
-            {category.name}
-          </div>
+          {pathname !== `/vocabulary/${category.id}` && (
+            <div className={w.meta}>
+              <LangChip lang={category.lang} />
+              {category.name}
+            </div>
+          )}
           <div className={w.termRow}>
             <div className={w.term} data-testid="word-term">
               {word.term}

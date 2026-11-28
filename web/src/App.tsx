@@ -18,7 +18,7 @@ import { WordFormScreen } from './screens/WordForm';
 import { FullLayout, TabsLayout } from './shell/Layout';
 import { PageSheet } from './shell/PageSheet';
 import { bindRouter } from './shell/nav';
-import { forgetMotion } from './shell/screenMotion';
+import { bindHistoryAction, forgetMotion } from './shell/screenMotion';
 import s from './shell/shell.module.css';
 import { ToastProvider } from './shell/Toast';
 import { t } from './strings';
@@ -100,6 +100,7 @@ function Screens() {
 
 const router = createBrowserRouter([{ path: '*', element: <Screens /> }]);
 bindRouter((to, options) => (typeof to === 'number' ? router.navigate(to) : router.navigate(to, options)));
+bindHistoryAction(() => router.state.historyAction);
 
 function useScheme() {
   return useSyncExternalStore(subscribeTheme, () => resolvedScheme());

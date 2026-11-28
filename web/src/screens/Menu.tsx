@@ -88,15 +88,13 @@ export function Menu() {
         <Row icon={<Gear size={24} weight="light" />} to="/settings" chevron testId="menu-settings">
           {t.menu.settings}
         </Row>
+        <Row icon={<Info size={24} />} onClick={() => setAbout(true)} chevron>
+          {t.menu.about}
+        </Row>
       </Group>
       <Group>
         <Row icon={<ClockCounterClockwise size={24} />} onClick={() => void resetAll()} danger disabled={!online} testId="menu-reset">
           {t.menu.resetAll}
-        </Row>
-      </Group>
-      <Group>
-        <Row icon={<Info size={24} />} onClick={() => setAbout(true)} chevron>
-          {t.menu.about}
         </Row>
       </Group>
       <Group>

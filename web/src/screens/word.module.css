@@ -1,8 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: var(--recall-sheetBackdrop);
-  opacity: 0.92;
+  background: var(--recall-bg);
   z-index: 40;
   touch-action: none;
   animation: fade 0.3s ease-out;
@@ -22,7 +21,7 @@
   width: 100%;
   max-width: 430px;
   box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top) + 40px) 10px calc(env(safe-area-inset-bottom) + 20px);
+  padding: calc(env(safe-area-inset-top) + 4px) 12px calc(env(safe-area-inset-bottom) + 4px);
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
@@ -30,13 +29,14 @@
   animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 12px;
 }
 
 .card {
-  background: var(--recall-card);
+  flex: 1 0 auto;
+  background: var(--recall-actionSheet);
   border-radius: 24px;
-  padding: 22px 18px 28px;
+  padding: 2px 16px 24px;
   min-height: 300px;
 }
 
@@ -50,18 +50,19 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .dot {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
 }
 
 .close {
   width: 44px;
   height: 44px;
+  margin-right: -14px;
   border: 0;
   background: none;
   color: var(--recall-accent);
@@ -77,7 +78,7 @@
   gap: 8px;
   color: var(--recall-textSecondary);
   font-size: 15px;
-  margin: 8px 0 12px;
+  margin: 4px 0 0;
 }
 
 .termRow {
@@ -85,20 +86,21 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  margin-top: 18px;
 }
 
 .term {
-  font-size: 34px;
-  font-weight: 600;
+  font-size: 36px;
+  font-weight: 500;
   line-height: 1.15;
   word-break: break-word;
 }
 
 .speak {
   flex: none;
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   border: 1.5px solid var(--recall-accent);
   background: none;
   color: var(--recall-accent);
@@ -109,15 +111,16 @@
 }
 
 .transcription {
-  color: var(--recall-textTertiary);
-  font-size: 16px;
-  margin-top: 6px;
+  font-size: 18px;
 }
 
 .translation {
-  font-size: 26px;
-  font-weight: 600;
-  margin-top: 26px;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 16px -16px 0;
+  padding: 16px 16px 0;
+  border-top: 1px solid var(--recall-controlTrack);
 }
 
 .image {
@@ -167,7 +170,8 @@
 }
 
 .actions {
-  background: var(--recall-fill);
+  flex: none;
+  background: var(--recall-card);
   border-radius: 18px;
   overflow: hidden;
   display: flex;
@@ -175,20 +179,26 @@
 }
 
 .action {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 18px;
-  min-height: 56px;
+  min-height: 47px;
   padding: 0 20px;
   border: 0;
   background: none;
-  font-size: 17px;
+  font-size: 16px;
   text-align: left;
   cursor: pointer;
   color: var(--recall-text);
 }
 
-.action + .action {
+.action + .action::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 8px;
   border-top: 1px solid var(--recall-separator);
 }
 

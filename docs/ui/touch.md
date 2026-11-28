@@ -18,6 +18,9 @@ state. The code is in `web/src/shell/`.
   open. The focus goes into the sheet and back to what opened it.
 - Each sheet is a layer of its own in `body`, so the one opened last is on top,
   whatever it is.
+- An action sheet (`ActionSheet`: the card actions 07, the duplicate
+  actions 15) floats 8px from the sides and the bottom with no handle, as iOS
+  draws one: a group of actions, and Cancel apart.
 
 ## Screens that are sheets
 
@@ -39,6 +42,10 @@ state. The code is in `web/src/shell/`.
   nothing outside an app from the home screen: Safari draws its own swipe.
 - A pushed screen starts at the top; a screen gone back to gets its scroll
   back.
+- The kind of a move comes from the router (`router.state.historyAction`), not
+  from `useNavigationType`: inside a `<Routes>` given a location, as the
+  screens are, it always says POP, and every move in an app from the home
+  screen went back.
 
 ## Swipe back
 

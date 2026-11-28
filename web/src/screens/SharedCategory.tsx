@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, Check, Copy, DownloadSimple, Lock } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Check, Copy, DownloadSimple } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -84,13 +84,6 @@ export function SharedCategory({ category }: { category: Category }) {
         }
       />
       <Group>
-        <Row icon={<Lock size={24} />}>
-          <span className={v.readOnly} data-testid="shared-note">
-            {category.owner === null ? 'Built-in category' : `Shared by ${category.owner}`} · read-only. Your progress is your own.
-          </span>
-        </Row>
-      </Group>
-      <Group>
         <Row
           icon={<Check size={24} />}
           end={
@@ -105,6 +98,9 @@ export function SharedCategory({ category }: { category: Category }) {
           Learn this category
         </Row>
       </Group>
+      <p className={v.footnote} data-testid="shared-note">
+        {category.owner === null ? 'Built-in category' : `Shared by ${category.owner}`} · read-only. Your progress is your own.
+      </p>
       <Group>
         <Row
           icon={<Copy size={24} />}

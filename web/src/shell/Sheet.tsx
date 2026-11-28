@@ -124,6 +124,14 @@ export function SheetFrame({ open, onClose, panelClass, overlayClass, children, 
   );
 }
 
+export function ActionSheet({ open, onClose, children, testId }: { open: boolean; onClose: () => void; children: ReactNode; testId?: string }) {
+  return (
+    <SheetFrame open={open} onClose={onClose} panelClass={s.actionSheet} overlayClass={s.overlay} testId={testId}>
+      {children}
+    </SheetFrame>
+  );
+}
+
 interface SheetProps {
   open: boolean;
   onClose: () => void;

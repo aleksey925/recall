@@ -17,7 +17,7 @@ export function newWords(state: LocalState): number[] {
   const queued = [...state.cards.values()]
     .filter((c) => c.direction === 'fwd' && c.state === 'queued' && wordInCopy(state, c.word_id) !== undefined)
     .sort((a, b) => b.priority - a.priority || a.word_id - b.word_id);
-  for (const card of queued) {
+  for (const card of queued.filter((c) => c.priority >= 0)) {
     res.push(card.word_id);
     seen.add(card.word_id);
   }
@@ -35,6 +35,12 @@ export function newWords(state: LocalState): number[] {
       }
       res.push(word.id);
       seen.add(word.id);
+    }
+  }
+  for (const card of queued.filter((c) => c.priority < 0)) {
+    const word = wordInCopy(state, card.word_id);
+    if (word !== undefined && state.study.has(word.category_id)) {
+      res.push(card.word_id);
     }
   }
   return res;

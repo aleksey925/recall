@@ -16,7 +16,7 @@ import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { confirm } from '../shell/confirm';
 import { useBack, useSheetClose } from '../shell/nav';
-import { Sheet } from '../shell/Sheet';
+import { ActionSheet, Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 
@@ -386,7 +386,7 @@ function WordForm({ word }: { word?: Word }) {
           ))}
         </Group>
       </Sheet>
-      <Sheet open={duplicate !== null} onClose={() => setDuplicate(null)} plain testId="duplicate-actions">
+      <ActionSheet open={duplicate !== null} onClose={() => setDuplicate(null)} testId="duplicate-actions">
         <Group>
           <Row
             icon={<PencilSimple size={24} />}
@@ -410,7 +410,7 @@ function WordForm({ word }: { word?: Word }) {
             Cancel
           </Row>
         </Group>
-      </Sheet>
+      </ActionSheet>
       <CategorySheet open={newCategory} onClose={() => setNewCategory(false)} onSaved={(id) => setCategoryId(id)} />
     </div>
   );
