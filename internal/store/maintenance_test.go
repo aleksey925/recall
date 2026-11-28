@@ -148,13 +148,31 @@ func TestForceFullSnapshotsAfterARestoreSendsFullSnapshotsToCopiesOfTheLostChang
 
 	// act
 	require.NoError(t, restored.ForceFullSnapshots(ctx))
+	want := map[int64]bool{kept.ID: false}
 	for _, name := range []string{"New 1", "New 2", "New 3", "New 4"} {
-		mkCategory(t, restored, alice, name, "el")
+		want[mkCategory(t, restored, alice, name, "el").ID] = false
 	}
 
 	// assert
 	snap := snapshot(t, restored, alice, seen)
 	assert.True(t, snap.Full)
-	assert.Contains(t, categoryIDs(snap.Categories), kept.ID)
-	assert.Len(t, snap.Categories, 5)
+	assert.Equal(t, want, categoryIDs(snap.Categories))
+}
+
+func TestForceFullSnapshotsWithTheClockBehindKeepsRevGoingUp(t *testing.T) {
+	// arrange
+	ctx := context.Background()
+	s, clock := newStore(t)
+	require.NoError(t, s.ForceFullSnapshots(ctx))
+	mkCategory(t, s, alice, "Verbs", "el")
+	seen := snapshot(t, s, alice, -1).Rev
+	clock.now = clock.now.Add(-time.Hour)
+
+	// act
+	require.NoError(t, s.ForceFullSnapshots(ctx))
+
+	// assert
+	snap := snapshot(t, s, alice, seen)
+	assert.True(t, snap.Full)
+	assert.Greater(t, snap.Rev, seen)
 }

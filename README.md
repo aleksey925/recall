@@ -246,7 +246,10 @@ docker exec recall /opt/app/recall backup --to=/data/now.db
 
 To restore, stop Recall, put the copy in place of `recall.db` in the data
 folder and delete `recall.db-wal` and `recall.db-shm` next to it if they are
-there.
+there. After the start every device loads its words and progress from the
+server again by itself. An answer a device kept offline for a word added after
+the backup can still land on another word. If a device shows something wrong,
+sign out and sign in on it.
 
 ## Command line
 
