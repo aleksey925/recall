@@ -33,6 +33,10 @@ func Sync(ctx context.Context, st *store.Store, extraDir string, users []string)
 	if extraDir != "" {
 		sources = append(sources, os.DirFS(extraDir))
 	}
+	return syncSources(ctx, st, sources, users)
+}
+
+func syncSources(ctx context.Context, st *store.Store, sources []fs.FS, users []string) error {
 	var files []file
 	for _, src := range sources {
 		found, findErr := collect(src)

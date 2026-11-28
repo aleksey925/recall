@@ -25,8 +25,9 @@ data.
 - **Works without a network**: learning, search and the vocabulary open with no
   connection; answers are sent when it is back
 - **Fuzzy search** over all words, which ignores accents, case and small typos
-- **Categories** of your own, and ready ones from CSV files on the server that
-  everyone gets as their own
+- **Categories** of your own, and ready ones that everyone gets as their own:
+  32 Greek topics with Russian translations come with Recall, and you can add
+  more as CSV files on the server
 - **Import and export** of CSV files in the ReWord format, with a preview and
   rules for words you already have
 - **Pictures and examples** for words, with `#highlighted#` parts
@@ -120,8 +121,7 @@ make build
 ./dist/recall serve --data-dir=./var --auth.users=alice:alice
 ```
 
-`make run` does the same with two users, `alice` and `bob` (the password is the
-name), and the built-in categories from `examples/library`.
+`make run` does the same with one user, `admin` with the password `admin`.
 
 ## Offline
 
@@ -175,7 +175,7 @@ Every setting is a command line flag and an environment variable.
 | `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                           |
 | `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never |
 | `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                        |
-| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of built-in categories, see [Built-in categories](#built-in-categories)                                       |
+| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of more built-in categories, see [Built-in categories](#built-in-categories)                                  |
 | `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                             |
 | `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                             |
 
@@ -209,11 +209,16 @@ pause of 15 minutes.
 
 ### Built-in categories
 
-A built-in category is a CSV file in `LIBRARY_DIR`, at
+Recall comes with 32 built-in categories of Greek words with Russian
+translations and the pronunciation in Russian letters, 1062 words in all:
+Animals, Food & Drinks, Travel & Transport and others. At start every user from
+the configuration gets an own copy of each built-in category and can change it
+as any other own category: add, edit and delete words, rename or delete the
+category.
+
+To add your own built-in categories, put CSV files in `LIBRARY_DIR`, at
 `<language>/<category name>.csv`, such as `el/Greetings.csv`. The folder name
-is the language code (`el`, `en`, `pt-BR`). At start every user from the
-configuration gets an own copy of each such category and can change it as any
-other own category: add, edit and delete words, rename or delete the category.
+is the language code (`el`, `en`, `pt-BR`).
 
 The files are read again at every start. A new word in a file goes to everyone
 who still has that category; a changed transcription, translation or example

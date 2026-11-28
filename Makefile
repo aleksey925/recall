@@ -41,8 +41,7 @@ run:
 	go run ./cmd/recall serve \
     --listen=:7575 \
     --data-dir=./var \
-    --auth.users=alice:alice,bob:bob \
-    --library.dir=./examples/library
+    --auth.users=admin:admin
 
 e2e: build
 	@cd e2e && npx playwright test

@@ -99,6 +99,6 @@ make test           Go tests and vitest
 make test-gzassets  Go tests of the build with compressed assets
 make race           Go tests with the race detector
 make lint           all pre-commit hooks through prek
-make run            server on :7575 with users alice:alice and bob:bob
+make run            server on :7575 with the user admin:admin
 make e2e            Playwright against dist/recall
 ```

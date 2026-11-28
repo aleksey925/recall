@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,6 +46,10 @@ func byTerm(snap store.Snapshot) map[string]store.Word {
 	return res
 }
 
+func syncDir(st *store.Store, dir string, names []string) error {
+	return syncSources(context.Background(), st, []fs.FS{os.DirFS(dir)}, names)
+}
+
 func inTx(t *testing.T, st *store.Store, fn func(tx *store.Tx) error) {
 	t.Helper()
 	require.NoError(t, st.Tx(context.Background(), fn))
@@ -59,7 +64,7 @@ func TestSyncGivesEveryUserOwnCopies(t *testing.T) {
 	writeFile(t, dir, "notes.txt", "ignored")
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, users))
+	require.NoError(t, syncDir(st, dir, users))
 
 	// assert
 	for _, name := range users {
@@ -80,7 +85,7 @@ func TestSyncAgainUpdatesUntouchedWordsAndKeepsProgress(t *testing.T) {
 	st := newStore(t)
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, users))
+	require.NoError(t, syncDir(st, dir, users))
 	first := snapshotOf(t, st, "alice")
 	morning := byTerm(first)["καλημέρα"]
 	inTx(t, st, func(tx *store.Tx) error {
@@ -89,7 +94,7 @@ func TestSyncAgainUpdatesUntouchedWordsAndKeepsProgress(t *testing.T) {
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"другое\"\n\"νερό\";\"\";\"вода\"\n")
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, users))
+	require.NoError(t, syncDir(st, dir, users))
 
 	// assert
 	snap := snapshotOf(t, st, "alice")
@@ -109,7 +114,7 @@ func TestSyncLeavesWhatTheUserChanged(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
 	writeFile(t, dir, "el/Food.csv", "\"νερό\";\"\";\"вода\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, users))
+	require.NoError(t, syncDir(st, dir, users))
 	snap := snapshotOf(t, st, "alice")
 	words := byTerm(snap)
 	morning, thanks := words["καλημέρα"], words["ευχαριστώ"]
@@ -134,7 +139,7 @@ func TestSyncLeavesWhatTheUserChanged(t *testing.T) {
 	writeFile(t, dir, "el/Food.csv", "\"νερό\";\"\";\"вода\"\n\"ψωμί\";\"\";\"хлеб\"\n")
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, users))
+	require.NoError(t, syncDir(st, dir, users))
 
 	// assert
 	after := snapshotOf(t, st, "alice")
@@ -163,7 +168,7 @@ func TestSyncNamesACopyBesideAnOwnCategory(t *testing.T) {
 	})
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// assert
 	names := []string{}
@@ -182,7 +187,7 @@ func TestSyncSkipsABrokenFile(t *testing.T) {
 	writeFile(t, dir, "nope!/Odd.csv", "\"a\";\"\";\"b\"\n")
 
 	// act
-	err := Sync(context.Background(), st, dir, users)
+	err := syncDir(st, dir, users)
 
 	// assert
 	require.NoError(t, err)
@@ -191,17 +196,12 @@ func TestSyncSkipsABrokenFile(t *testing.T) {
 	assert.Equal(t, "Good", snap.Categories[0].Name)
 }
 
-func TestSyncWithoutExtraDirectory(t *testing.T) {
-	// act & assert
-	require.NoError(t, Sync(context.Background(), newStore(t), "", users))
-}
-
 func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	snap := snapshotOf(t, st, "alice")
 	words := byTerm(snap)
 	morning, thanks := words["καλημέρα"], words["ευχαριστώ"]
@@ -218,7 +218,7 @@ func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"благодарю\"\n")
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// assert
 	assert.Equal(t, map[string]string{"καλημέρα": "утро доброе", "ευχαριστώ": "благодарю"}, translations(snapshotOf(t, st, "alice")))
@@ -229,10 +229,10 @@ func TestSyncGivesTheLibraryToANewUserOnly(t *testing.T) {
 	st := newStore(t)
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice", "carol"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice", "carol"}))
 
 	// assert
 	for _, name := range []string{"alice", "carol"} {
@@ -247,11 +247,11 @@ func TestSyncGivesTheLibraryAgainAfterAPurge(t *testing.T) {
 	st := newStore(t)
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	require.NoError(t, st.PurgeUser(context.Background(), "alice"))
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// assert
 	snap := snapshotOf(t, st, "alice")
@@ -264,7 +264,7 @@ func TestSyncPutsNoWordIntoACopyOfAnotherLanguage(t *testing.T) {
 	st := newStore(t)
 	dir := t.TempDir()
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	c := snapshotOf(t, st, "alice").Categories[0]
 	english := "en"
 	inTx(t, st, func(tx *store.Tx) error {
@@ -277,7 +277,7 @@ func TestSyncPutsNoWordIntoACopyOfAnotherLanguage(t *testing.T) {
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"νερό\";\"\";\"вода\"\n")
 
 	// act
-	require.NoError(t, Sync(context.Background(), st, dir, []string{"alice"}))
+	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// assert
 	assert.Empty(t, snapshotOf(t, st, "alice").Words)
