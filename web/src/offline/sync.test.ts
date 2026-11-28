@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Action } from '../api/types';
+import type { Action, Snapshot } from '../api/types';
 
 import { LocalCopy } from './copy';
 import { type CopyDB, openCopy, readAll, removeCopy } from './db';
@@ -35,6 +35,19 @@ async function queued(): Promise<string[]> {
   return (await readAll(db)).queue.map((a) => a.id);
 }
 
+function serverAnswers(actionsStatus: number, pulled: Snapshot): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string) =>
+      Promise.resolve(
+        path === '/api/actions'
+          ? new Response(JSON.stringify({ error: { code: 'failed', message: 'failed' } }), { status: actionsStatus })
+          : new Response(JSON.stringify(pulled)),
+      ),
+    ),
+  );
+}
+
 describe('Sync', () => {
   test('an action that was not sent is dropped on cancel', async () => {
     // arrange
@@ -64,20 +77,11 @@ describe('Sync', () => {
     expect(copy.state.queue).toEqual([answer]);
   });
 
-  test('a batch the server rejects leaves the queue and the pull still runs', async () => {
+  test.each([400, 413])('a batch the server rejects with %i leaves the queue and the pull still runs', async (status) => {
     // arrange
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const pulled = snapshot({ rev: 7 });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((path: string) =>
-        Promise.resolve(
-          path === '/api/actions'
-            ? new Response(JSON.stringify({ error: { code: 'validation', message: 'bad' } }), { status: 400 })
-            : new Response(JSON.stringify(pulled)),
-        ),
-      ),
-    );
+    serverAnswers(status, pulled);
     await sync.enqueue(answer);
 
     // act
@@ -87,5 +91,18 @@ describe('Sync', () => {
     expect(await queued()).toEqual([]);
     expect(copy.state.queue).toEqual([]);
     expect(copy.state.rev).toBe(pulled.rev);
+  });
+
+  test.each([500, 503])('a batch that fails with %i stays in the queue', async (status) => {
+    // arrange
+    serverAnswers(status, snapshot({ rev: 7 }));
+    await sync.enqueue(answer);
+
+    // act
+    await sync.run();
+
+    // assert
+    expect(await queued()).toEqual([answer.id]);
+    expect(copy.state.queue).toEqual([answer]);
   });
 });

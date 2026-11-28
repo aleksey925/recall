@@ -76,10 +76,11 @@ test('a swipe up on a short sheet does not scroll the page under it', async ({pa
     const from = await centerOf(hint);
 
     // act
-    const prevented = await drag(page, from, [from[0], from[1] - 200]);
+    const steps = 8;
+    const prevented = await drag(page, from, [from[0], from[1] - 200], {steps});
 
     // assert
-    expect(prevented).toEqual(Array(8).fill(true));
+    expect(prevented).toEqual(Array(steps).fill(true));
     await expect(hint).toBeVisible();
 });
 
@@ -116,6 +117,11 @@ test('a word form with changes asks before it closes, an untouched one closes at
     await page.goto('/vocabulary');
     await page.getByTestId('add-word').click();
     await page.getByTestId('word-term-input').fill('νερό');
+    for (let ask = 0; ask < 2; ask++) {
+        await page.keyboard.press('Escape');
+        await page.getByTestId('confirm-cancel').click();
+        await expect(page.getByTestId('confirm-ok')).toHaveCount(0);
+    }
 
     await page.getByTestId('sheet-close').click();
     await page.getByTestId('confirm-cancel').click();
