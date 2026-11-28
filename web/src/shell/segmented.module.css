@@ -28,7 +28,6 @@
   border-radius: 7px;
   background: none;
   font-size: 13px;
-  font-weight: 500;
   color: var(--recall-text);
   cursor: pointer;
   transition: var(--press-out);

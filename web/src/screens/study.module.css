@@ -178,7 +178,6 @@
 
 .term {
   font-size: 34px;
-  font-weight: 500;
   line-height: 1.2;
   word-break: break-word;
 }
@@ -205,7 +204,6 @@
 
 .translation {
   font-size: 26px;
-  font-weight: 500;
   line-height: 1.25;
 }
 
@@ -328,7 +326,6 @@
 
 .answerTitle {
   font-size: 16px;
-  font-weight: 500;
 }
 
 .answerHint {

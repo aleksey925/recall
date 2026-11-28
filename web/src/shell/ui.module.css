@@ -124,7 +124,7 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 71px);
+  bottom: calc(var(--tab-bar) + 16px);
   min-height: 46px;
   padding: 0 26px;
   border-radius: 23px;

@@ -1,6 +1,7 @@
 :root {
   --press-in: background-color 0s 60ms, opacity 0s 60ms;
   --press-out: background-color 150ms ease-out, opacity 150ms ease-out;
+  --tab-bar: calc(55px + max(env(safe-area-inset-bottom), 6px));
 }
 
 html,

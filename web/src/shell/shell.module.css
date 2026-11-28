@@ -25,7 +25,7 @@
 
 .content {
   flex: 1;
-  padding: calc(env(safe-area-inset-top) + 4px) 20px calc(env(safe-area-inset-bottom) + 78px);
+  padding: calc(env(safe-area-inset-top) + 4px) 20px calc(var(--tab-bar) + 23px);
 }
 
 .full {
@@ -43,7 +43,7 @@
   width: 100%;
   max-width: 430px;
   box-sizing: border-box;
-  height: calc(55px + env(safe-area-inset-bottom));
+  height: var(--tab-bar);
   background: var(--recall-tabBar);
   border-top: 1px solid var(--recall-separator);
   display: flex;
@@ -370,7 +370,7 @@ button.row:not(:disabled):active {
 }
 
 body:has(.tabBar):not(:has(.page:not([data-closing]))) .toast {
-  bottom: calc(env(safe-area-inset-bottom) + 63px);
+  bottom: calc(var(--tab-bar) + 8px);
 }
 
 .toast[data-leaving] {

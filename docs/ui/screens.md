@@ -55,10 +55,13 @@ screens by these numbers.
   less when it picks that color, so the strip box is 8px taller with that part
   unpainted (`background-clip: content-box`) and lets taps through. Checked on
   an iPhone.
-- The tab bar is as in the reference app: 55px high plus the bottom safe area,
-  the background `tabBar`, the tabs 90px wide spread evenly, Phosphor `fill`
-  icons with the drawing 22px high 14px from the top (Cards 31, Book 27, Gear
-  27), the label 14px 5px under the icon box, `tabIdle` for a tab not chosen.
+- The tab bar is as in the reference app: 55px high plus the bottom safe area
+  (at least 6px, so the labels are not cut where there is no safe area;
+  `--tab-bar` in `web/src/global.css`, also used by the toast, the floating
+  button and the bottom padding of a screen), the background `tabBar`, the tabs
+  90px wide spread evenly, Phosphor `fill` icons with the drawing 22px high
+  14px from the top (Cards 31, Book 27, Gear 27), the label 14px 5px under the
+  icon box, `tabIdle` for a tab not chosen.
 - Sizes follow the screenshots of the reference app, measured at 3 px per point
   by the height of capital letters: a screen with tabs keeps 20px at the sides,
   a row is at least 47px high with 16px text and its icon in the accent color,
@@ -79,7 +82,8 @@ screens by these numbers.
   taller and looser.
 - A list of words (a category, search) is one group: a row per word with a 4px
   strip of the status color 8px from the left, the status in 14px, the word in
-  16px bold and the translation in 16px, with 3px between the lines, 81px high.
+  16px bold and the translation in 16px, with 3px between the lines, 81px high
+  in a category; in search the first line holds the language chip, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.
