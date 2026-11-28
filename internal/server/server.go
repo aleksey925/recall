@@ -164,7 +164,7 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("POST /api/categories/{id}/copy", wb.withID(wb.apiCopyCategory))
 	mutating.HandleFunc("POST /api/words", wb.apiCreateWord)
 	mutating.HandleFunc("PATCH /api/words/{id}", wb.withID(wb.apiUpdateWord))
-	mutating.HandleFunc("DELETE /api/words/{id}", wb.withID(wb.undoable(store.UndoDeleteWord, deleteWord)))
+	mutating.HandleFunc("DELETE /api/words/{id}", wb.withID(wb.apiDeleteWord))
 	mutating.HandleFunc("POST /api/words/{id}/copy", wb.withID(wb.apiCopyWord))
 	mutating.HandleFunc("POST /api/images", wb.apiUploadImage)
 	mutating.HandleFunc("POST /api/undo/{id}", wb.apiUndo)

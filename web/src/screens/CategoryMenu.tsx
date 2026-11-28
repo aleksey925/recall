@@ -7,7 +7,7 @@ import { vocab, type WriteResult } from '../api/vocab';
 import type { Category, Word } from '../api/types';
 import { IconMark } from '../icons/IconTile';
 import { langName } from '../langs';
-import { sourceOf, wordCount } from '../learn/categories';
+import { categoriesOf, sourceOf, wordCount } from '../learn/categories';
 import { wordCards } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { Switch } from '../shell/Bits';
@@ -62,6 +62,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
   const onScreen = pathname === `/vocabulary/${id}`;
   const learners = category.learners ?? 0;
   const started = words.some((w) => wordCards(state.cards, w.id).length > 0);
+  const elsewhere = words.filter((w) => categoriesOf(w, state.categories).length > 1).length;
 
   const run = async (fn: () => Promise<void>) => {
     try {
@@ -95,7 +96,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     run(async () => {
       const ok = await confirm({
         title: own ? 'Reset progress?' : 'Reset your progress?',
-        text: `Your progress on ${wordCount(words.length)} starts over.`,
+        text: `Your progress on ${wordCount(words.length)} starts over${elsewhere > 0 ? ', also in their other categories' : ''}.`,
         action: 'Reset',
         danger: true,
       });
@@ -108,7 +109,10 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     run(async () => {
       const ok = await confirm({
         title: 'Clear category?',
-        text: `${wordCount(words.length)} will be deleted.`,
+        text:
+          elsewhere === 0
+            ? `${wordCount(words.length)} will be deleted.`
+            : `${wordCount(words.length - elsewhere)} will be deleted. ${elsewhere === 1 ? '1 word stays' : `${elsewhere} words stay`} in other categories.`,
         action: 'Clear',
         danger: true,
       });

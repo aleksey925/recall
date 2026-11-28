@@ -20,9 +20,9 @@ CREATE TABLE categories (
   name        TEXT NOT NULL,
   name_norm   TEXT NOT NULL,
   lang        TEXT NOT NULL,
+  icon        TEXT,
   shared      INTEGER NOT NULL DEFAULT 0,
   library_key TEXT UNIQUE,
-  copied_from INTEGER,
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL,
   deleted_at  INTEGER,
@@ -42,7 +42,8 @@ CREATE TABLE images (
 
 CREATE TABLE words (
   id            INTEGER PRIMARY KEY,
-  category_id   INTEGER NOT NULL REFERENCES categories(id),
+  owner         TEXT,
+  lang          TEXT NOT NULL,
   term          TEXT NOT NULL,
   term_norm     TEXT NOT NULL,
   transcription TEXT NOT NULL DEFAULT '',
@@ -55,10 +56,20 @@ CREATE TABLE words (
   deleted_at    INTEGER,
   rev           INTEGER NOT NULL
 );
-CREATE INDEX words_category ON words(category_id);
-CREATE INDEX words_term_norm ON words(term_norm);
+CREATE INDEX words_owner_term ON words(owner, lang, term_norm);
 CREATE INDEX words_rev ON words(rev);
 CREATE INDEX words_image ON words(image_id);
+
+CREATE TABLE word_categories (
+  word_id     INTEGER NOT NULL REFERENCES words(id),
+  category_id INTEGER NOT NULL REFERENCES categories(id),
+  added_at    INTEGER NOT NULL,
+  deleted_at  INTEGER,
+  rev         INTEGER NOT NULL,
+  PRIMARY KEY (word_id, category_id)
+);
+CREATE INDEX word_categories_category ON word_categories(category_id);
+CREATE INDEX word_categories_rev ON word_categories(rev);
 
 CREATE TABLE study_set (
   user_name   TEXT NOT NULL,
@@ -77,11 +88,11 @@ CREATE TABLE cards (
   state       TEXT NOT NULL,
   priority    INTEGER NOT NULL DEFAULT 0,
   due_at      INTEGER,
-  stability   REAL,
-  difficulty  REAL,
+  ease        REAL NOT NULL DEFAULT 2.5,
   reps        INTEGER NOT NULL DEFAULT 0,
   lapses      INTEGER NOT NULL DEFAULT 0,
   last_review INTEGER,
+  learned_at  INTEGER,
   updated_at  INTEGER NOT NULL,
   deleted_at  INTEGER,
   rev         INTEGER NOT NULL,

@@ -14,10 +14,11 @@ const (
 	RuleUpdate = "update"
 	RuleMerge  = "merge"
 	RuleAdd    = "add"
+	RuleUse    = "use"
 )
 
 func ValidRule(rule string) bool {
-	return slices.Contains([]string{RuleSkip, RuleUpdate, RuleMerge, RuleAdd}, rule)
+	return slices.Contains([]string{RuleSkip, RuleUse, RuleUpdate, RuleMerge, RuleAdd}, rule)
 }
 
 type ImportRow struct {
@@ -36,6 +37,7 @@ type ImportTarget struct {
 type ImportSummary struct {
 	CategoryID int64 `json:"category_id"`
 	Added      int   `json:"added"`
+	Used       int   `json:"used"`
 	Updated    int   `json:"updated"`
 	Skipped    int   `json:"skipped"`
 }
@@ -45,6 +47,7 @@ type importUndo struct {
 	NewCategory bool           `json:"new_category,omitempty"`
 	StudyAdded  bool           `json:"study_added,omitempty"`
 	Created     []int64        `json:"created,omitempty"`
+	Linked      []int64        `json:"linked,omitempty"`
 	Previous    []previousWord `json:"previous,omitempty"`
 }
 
@@ -56,20 +59,13 @@ type previousWord struct {
 }
 
 func (s *Store) OwnWordsInLang(ctx context.Context, user, lang string) ([]Word, error) {
-	rows, err := s.db.R.QueryContext(ctx, ownWordsQuery, user, lang)
-	if err != nil {
-		return nil, fmt.Errorf("read own words: %w", err)
-	}
-	var res []Word
-	for rows.Next() {
-		w, scanErr := scanWord(rows)
-		if scanErr != nil {
-			_ = rows.Close()
-			return nil, fmt.Errorf("scan word: %w", scanErr)
-		}
-		res = append(res, w)
-	}
-	return res, closeRows(rows)
+	var words []Word
+	err := s.Tx(ctx, func(tx *Tx) error {
+		var err error
+		words, err = tx.words("owner = ? AND lang = ? AND deleted_at IS NULL ORDER BY id", user, lang)
+		return err
+	})
+	return words, err
 }
 
 func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64) (Category, []Word, error) {
@@ -80,13 +76,27 @@ func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64
 		if c, err = tx.ReadableCategory(user, categoryID); err != nil {
 			return err
 		}
-		words, err = tx.words("category_id = ? AND deleted_at IS NULL ORDER BY created_at, id", categoryID)
+		words, err = tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
+			AND deleted_at IS NULL ORDER BY created_at, id`, categoryID)
 		return err
 	})
 	return c, words, err
 }
 
 func (tx *Tx) words(where string, args ...any) ([]Word, error) {
+	res, err := tx.scanWords(where, args...)
+	if err != nil {
+		return nil, err
+	}
+	for i := range res {
+		if res[i].Categories, err = tx.linkedCategories(res[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (tx *Tx) scanWords(where string, args ...any) ([]Word, error) {
 	rows, err := tx.query("SELECT "+wordColumns+" FROM words WHERE "+where, args...)
 	if err != nil {
 		return nil, err
@@ -104,8 +114,16 @@ func (tx *Tx) words(where string, args ...any) ([]Word, error) {
 }
 
 func (tx *Tx) ownDuplicates(user, lang, term string) ([]Word, error) {
-	return tx.words(`term_norm = ? AND deleted_at IS NULL AND category_id IN
-		(SELECT id FROM categories WHERE owner = ? AND lang = ? AND deleted_at IS NULL) ORDER BY id`, search.Norm(term), user, lang)
+	return tx.words("owner = ? AND lang = ? AND term_norm = ? AND deleted_at IS NULL ORDER BY id", user, lang, search.Norm(term))
+}
+
+func closestDuplicate(dups []Word, fields WordFields) Word {
+	for _, w := range dups {
+		if search.Norm(w.Translation) == search.Norm(fields.Translation) {
+			return w
+		}
+	}
+	return dups[0]
 }
 
 func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLearning bool) (ImportSummary, string, error) {
@@ -151,10 +169,13 @@ func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *imp
 		return err
 	}
 	if len(dups) > 0 && row.Rule != RuleAdd {
-		return tx.importDuplicate(dups[0], fields, row.Rule, undo, sum)
+		return tx.importDuplicate(closestDuplicate(dups, fields), category, fields, row.Rule, undo, sum)
 	}
-	id, err := tx.insertWord(category.ID, fields)
+	id, err := tx.insertWord(&user, category.Lang, fields)
 	if err != nil {
+		return err
+	}
+	if _, err = tx.link(id, category.ID); err != nil {
 		return err
 	}
 	undo.Created = append(undo.Created, id)
@@ -162,29 +183,41 @@ func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *imp
 	return nil
 }
 
-func (tx *Tx) importDuplicate(existing Word, fields WordFields, rule string, undo *importUndo, sum *ImportSummary) error {
+func (tx *Tx) importDuplicate(existing Word, category Category, fields WordFields, rule string, undo *importUndo,
+	sum *ImportSummary) error {
 	next := WordFields{Term: existing.Term, Transcription: existing.Transcription, Translation: existing.Translation,
 		ImageID: existing.ImageID, Examples: existing.Examples}
 	switch rule {
+	case RuleUse:
+		sum.Used++
 	case RuleUpdate:
 		next.Transcription, next.Translation, next.Examples = fields.Transcription, fields.Translation, fields.Examples
+		sum.Updated++
 	case RuleMerge:
 		next = mergeFields(existing, fields)
 		next.ImageID = existing.ImageID
+		sum.Updated++
 	default:
 		sum.Skipped++
+		return nil
+	}
+	linked, err := tx.link(existing.ID, category.ID)
+	if err != nil {
+		return err
+	}
+	if linked {
+		undo.Linked = append(undo.Linked, existing.ID)
+	}
+	if rule == RuleUse {
 		return nil
 	}
 	undo.Previous = append(undo.Previous, previousWord{
 		ID: existing.ID, Transcription: existing.Transcription, Translation: existing.Translation, Examples: existing.Examples,
 	})
-	if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, updated_at = ?, rev = ?
+	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, updated_at = ?, rev = ?
 		WHERE id = ?`, next.Transcription, next.Translation, search.Norm(next.Translation), examplesJSON(next.Examples),
-		tx.now, tx.rev, existing.ID); err != nil {
-		return err
-	}
-	sum.Updated++
-	return nil
+		tx.now, tx.rev, existing.ID)
+	return err
 }
 
 func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
@@ -192,8 +225,8 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 	if err := json.Unmarshal(payload, &undo); err != nil {
 		return fmt.Errorf("decode import undo: %w", err)
 	}
-	for _, id := range undo.Created {
-		if _, err := tx.removeWords("id = ?", id); err != nil {
+	for _, id := range slices.Concat(undo.Created, undo.Linked) {
+		if _, err := tx.removeLinks("word_id = ? AND category_id = ?", id, undo.CategoryID); err != nil {
 			return err
 		}
 	}
@@ -236,8 +269,3 @@ func (s *Store) Category(ctx context.Context, user string, id int64) (Category, 
 	})
 	return c, err
 }
-
-const ownWordsQuery = `SELECT w.id, w.category_id, w.term, w.transcription, w.translation, w.image_id, w.examples,
-	w.created_at, w.updated_at, w.deleted_at, w.rev FROM words w
-	JOIN categories c ON c.id = w.category_id
-	WHERE c.owner = ? AND c.lang = ? AND c.deleted_at IS NULL AND w.deleted_at IS NULL ORDER BY w.id`

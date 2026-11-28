@@ -100,7 +100,8 @@ screens by these numbers.
   row per word with a 4px strip of the status color 8px from the left, the
   status in 14px, the word in 16px bold and the translation in 16px, with 3px
   between the lines, 81px high in a category; in search the first line holds
-  the category icon and name instead of the status, 84px.
+  the icon of the word's first category and the names of all its categories
+  instead of the status, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
 - A confirm dialog (`confirm` and `confirmTyping` in
@@ -138,9 +139,9 @@ screens by these numbers.
   inside the tab: a badge over the top edge of the tab went under the strip
   over the status bar.
 - The card actions (07) are a menu sheet with the word and "translation · in
-  Animals" on top, in groups: Edit (own word), Copy to category…; Show this
-  word later (new word), Mark as already known, Reset word progress (review
-  card); Delete word (own word).
+  Animals" (all its categories) on top, in groups: Edit (own word), Copy to
+  category…; Show this word later (new word), Mark as already known, Reset word
+  progress (review card); Delete word (own word in one category).
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
   come after all other new words, the earliest first. Words started by hand

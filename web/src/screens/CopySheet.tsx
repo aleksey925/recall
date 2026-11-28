@@ -11,17 +11,17 @@ import ui from '../shell/ui.module.css';
 
 interface Props {
   wordId: number | null;
-  lang: string;
   onClose: () => void;
 }
 
-export function CopySheet({ wordId, lang, onClose }: Props) {
+export function CopySheet({ wordId, onClose }: Props) {
   const session = useSession();
   const state = useLocal();
   const toast = useToast();
   const [error, setError] = useState('');
+  const word = wordId === null ? undefined : state.words.get(wordId);
   const own = [...state.categories.values()]
-    .filter((c) => c.owner === session.user && c.lang === lang)
+    .filter((c) => c.owner === session.user && c.lang === word?.lang && !word.categories.includes(c.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const copy = async (categoryId: number, name: string) => {
     if (wordId === null) {

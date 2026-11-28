@@ -30,7 +30,10 @@ func TestCreateWordValidates(t *testing.T) {
 			c := mkCategory(t, s, alice, "Verbs", "el")
 
 			// act
-			err := txErr(s, func(tx *Tx) error { _, createErr := tx.CreateWord(alice, c.ID, tt.fields, false); return createErr })
+			err := txErr(s, func(tx *Tx) error {
+				_, createErr := tx.CreateWord(alice, []int64{c.ID}, tt.fields, false)
+				return createErr
+			})
 
 			// assert
 			var verr *ValidationError
@@ -60,11 +63,11 @@ func TestCreateWordTrimsAndDropsEmptyExamples(t *testing.T) {
 	}
 
 	// act
-	w := inTx(t, s, func(tx *Tx) (Word, error) { return tx.CreateWord(alice, c.ID, fields, false) })
+	w := inTx(t, s, func(tx *Tx) (Word, error) { return tx.CreateWord(alice, []int64{c.ID}, fields, false) })
 
 	// assert
 	assert.Equal(t, Word{
-		ID: w.ID, CategoryID: c.ID, Term: "ο πατέρας", Transcription: "о патэрас", Translation: "отец",
+		ID: w.ID, Owner: new(alice), Lang: "el", Categories: []int64{c.ID}, Term: "ο πατέρας", Transcription: "о патэрас", Translation: "отец",
 		Examples:  []Example{{Text: "Ο #πατέρας# μου.", Translation: "Мой отец."}},
 		CreatedAt: testNow.Unix(), UpdatedAt: testNow.Unix(), Rev: w.Rev,
 	}, w)
@@ -83,7 +86,7 @@ func TestCreatePausedWordGetsAPausedCard(t *testing.T) {
 
 	// act
 	w := inTx(t, s, func(tx *Tx) (Word, error) {
-		return tx.CreateWord(alice, c.ID, WordFields{Term: "a", Translation: "b"}, true)
+		return tx.CreateWord(alice, []int64{c.ID}, WordFields{Term: "a", Translation: "b"}, true)
 	})
 
 	// assert
@@ -93,7 +96,7 @@ func TestCreatePausedWordGetsAPausedCard(t *testing.T) {
 	assert.Equal(t, Forward, cards[0].Direction)
 }
 
-func TestMoveWordKeepsProgressWithinOneLanguage(t *testing.T) {
+func TestWordCategoriesChangeWithinOneLanguage(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	from := mkCategory(t, s, alice, "Verbs", "el")
@@ -104,11 +107,14 @@ func TestMoveWordKeepsProgressWithinOneLanguage(t *testing.T) {
 	fields := WordFields{Term: w.Term, Translation: w.Translation}
 
 	// act
-	moved := inTx(t, s, func(tx *Tx) (Word, error) { return tx.UpdateWord(alice, w.ID, same.ID, fields) })
-	err := txErr(s, func(tx *Tx) error { _, updErr := tx.UpdateWord(alice, w.ID, english.ID, fields); return updErr })
+	moved := inTx(t, s, func(tx *Tx) (Word, error) { return tx.UpdateWord(alice, w.ID, []int64{same.ID}, fields) })
+	err := txErr(s, func(tx *Tx) error {
+		_, updErr := tx.UpdateWord(alice, w.ID, []int64{english.ID}, fields)
+		return updErr
+	})
 
 	// assert
-	assert.Equal(t, same.ID, moved.CategoryID)
+	assert.Equal(t, []int64{same.ID}, moved.Categories)
 	require.ErrorIs(t, err, ErrLangMismatch)
 	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
 	assert.Len(t, cards, 1)
@@ -123,10 +129,11 @@ func TestDeleteWordDropsEveryonesCards(t *testing.T) {
 	putCard(t, s, bob, w.ID, Reverse)
 
 	// act
-	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID) })
+	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, 0) })
 
 	// assert
 	assert.Equal(t, Removed{
+		Links: []Link{{WordID: w.ID, CategoryID: c.ID}},
 		Words: []int64{w.ID},
 		Cards: []CardKey{{User: bob, WordID: w.ID, Direction: Forward}, {User: bob, WordID: w.ID, Direction: Reverse}},
 	}, removed)
@@ -137,8 +144,11 @@ func TestCopyWordMovesProgress(t *testing.T) {
 	s, _ := newStore(t)
 	base := mkBase(t, s, "Basics", "el")
 	w := inTx(t, s, func(tx *Tx) (Word, error) {
-		id, err := tx.insertWord(base.ID, WordFields{Term: "νερό", Translation: "вода"})
+		id, err := tx.insertWord(nil, "el", WordFields{Term: "νερό", Translation: "вода"})
 		if err != nil {
+			return Word{}, err
+		}
+		if _, err = tx.link(id, base.ID); err != nil {
 			return Word{}, err
 		}
 		return tx.wordRow(id)
@@ -152,9 +162,132 @@ func TestCopyWordMovesProgress(t *testing.T) {
 	err := txErr(s, func(tx *Tx) error { _, copyErr := tx.CopyWord(bob, w.ID, english.ID); return copyErr })
 
 	// assert
-	assert.Equal(t, mine.ID, copied.CategoryID)
+	assert.Equal(t, []int64{mine.ID}, copied.Categories)
 	assert.Equal(t, w.Term, copied.Term)
 	require.ErrorIs(t, err, ErrLangMismatch)
 	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, copied.ID) })
 	assert.Len(t, cards, 1)
+}
+
+func TestCopyOwnWordPutsTheSameWordIntoTheCategory(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+	w := mkWord(t, s, alice, animals.ID, "γάτα")
+	putCard(t, s, alice, w.ID, Forward)
+	before := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+
+	// act
+	copied := inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
+
+	// assert
+	assert.Equal(t, w.ID, copied.ID)
+	assert.Equal(t, []int64{animals.ID, pets.ID}, copied.Categories)
+	assert.Equal(t, []int64{w.ID}, wordsIn(t, s, pets.ID))
+	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+	assert.Equal(t, before, cards)
+}
+
+func TestDeleteWordFromOneCategory(t *testing.T) {
+	tests := []struct {
+		name     string
+		linked   bool
+		removed  func(w Word, animals, pets Category) Removed
+		readable bool
+	}{
+		{name: "it stays in the other one", linked: true, readable: true,
+			removed: func(w Word, animals, _ Category) Removed {
+				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}}
+			}},
+		{name: "the last one deletes it", linked: false, readable: false,
+			removed: func(w Word, animals, _ Category) Removed {
+				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}, Words: []int64{w.ID},
+					Cards: []CardKey{{User: alice, WordID: w.ID, Direction: Forward}}}
+			}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			s, _ := newStore(t)
+			animals := mkCategory(t, s, alice, "Animals", "el")
+			pets := mkCategory(t, s, alice, "Pets", "el")
+			w := mkWord(t, s, alice, animals.ID, "γάτα")
+			putCard(t, s, alice, w.ID, Forward)
+			if tt.linked {
+				inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
+			}
+
+			// act
+			removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, animals.ID) })
+
+			// assert
+			assert.Equal(t, tt.removed(w, animals, pets), removed)
+			_, err := readWord(t, s, w.ID)
+			if tt.readable {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, ErrNotFound)
+		})
+	}
+}
+
+func TestDeleteWordFromACategoryItIsNotIn(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+	w := mkWord(t, s, alice, animals.ID, "γάτα")
+
+	// act
+	err := txErr(s, func(tx *Tx) error { _, delErr := tx.DeleteWord(alice, w.ID, pets.ID); return delErr })
+
+	// assert
+	require.ErrorIs(t, err, ErrNotFound)
+}
+
+func TestLeavingTheLastSharedCategoryDropsLearnersCards(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	shared := mkShared(t, s, alice, "Shared", "el")
+	private := mkCategory(t, s, alice, "Private", "el")
+	w := mkWord(t, s, alice, shared.ID, "γάτα")
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, private.ID) })
+	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, bob, w.ID, Forward)
+
+	// act
+	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, shared.ID) })
+
+	// assert
+	assert.Equal(t, Removed{
+		Links: []Link{{WordID: w.ID, CategoryID: shared.ID}},
+		Cards: []CardKey{{User: bob, WordID: w.ID, Direction: Forward}},
+	}, removed)
+	err := txErr(s, func(tx *Tx) error { _, readErr := tx.ReadableWord(bob, w.ID); return readErr })
+	require.ErrorIs(t, err, ErrNotFound)
+	kept := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+	assert.Len(t, kept, 1)
+}
+
+func TestUpdateWordCategories(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	animals := mkCategory(t, s, alice, "Animals", "el")
+	pets := mkCategory(t, s, alice, "Pets", "el")
+	home := mkCategory(t, s, alice, "Home", "el")
+	w := mkWord(t, s, alice, animals.ID, "γάτα")
+	fields := WordFields{Term: w.Term, Translation: w.Translation}
+
+	// act
+	both := inTx(t, s, func(tx *Tx) (Word, error) { return tx.UpdateWord(alice, w.ID, []int64{animals.ID, pets.ID}, fields) })
+	moved := inTx(t, s, func(tx *Tx) (Word, error) { return tx.UpdateWord(alice, w.ID, []int64{home.ID}, fields) })
+	err := txErr(s, func(tx *Tx) error { _, updErr := tx.UpdateWord(alice, w.ID, nil, fields); return updErr })
+
+	// assert
+	assert.Equal(t, []int64{animals.ID, pets.ID}, both.Categories)
+	assert.Equal(t, []int64{home.ID}, moved.Categories)
+	var invalidErr *ValidationError
+	require.ErrorAs(t, err, &invalidErr)
 }

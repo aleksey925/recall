@@ -287,12 +287,12 @@ func (wb *Web) apiImportApply(w http.ResponseWriter, r *http.Request) {
 		req.Rule = store.RuleSkip
 	}
 	if !store.ValidRule(req.Rule) {
-		fail(w, r, &store.ValidationError{Field: "rule", Message: "must be skip, update, merge or add"})
+		fail(w, r, &store.ValidationError{Field: "rule", Message: "must be skip, use, update, merge or add"})
 		return
 	}
 	for _, rule := range req.Overrides {
 		if !store.ValidRule(rule) {
-			fail(w, r, &store.ValidationError{Field: "overrides", Message: "must be skip, update, merge or add"})
+			fail(w, r, &store.ValidationError{Field: "overrides", Message: "must be skip, use, update, merge or add"})
 			return
 		}
 	}

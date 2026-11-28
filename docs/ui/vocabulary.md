@@ -90,25 +90,41 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   everyone" switch, Import words, Export to CSV; Reset progress, Clear
   category; Delete category.
 - A category that is not own: Make a copy, Export to CSV; Reset my progress.
-- Make a copy makes an own category with the same words, named "Animals (2)"
-  when the name is taken, and opens it. A copy of an own category starts with
-  no progress; a copy of a category that is not own takes the progress and the
-  place in Choose categories with it.
+- Make a copy makes an own category named "Animals (2)" when the name is taken,
+  and opens it. A copy of an own category holds the same words, not copies of
+  them: an edit and the progress show in both, and the copy is not chosen in
+  Choose categories. A copy of a category that is not own gets own copies of
+  its words and takes the progress and the place in Choose categories with it.
 - All of them need a network. A tap on an item closes the sheet first, except
   the switch.
 - Reset progress and Clear category ask for confirmation with the number of
-  words, then a toast with Undo. Delete of an own unshared category happens at
-  once, with a toast with Undo; of a shared one - with a dialog about the
-  number of learners.
+  words, then a toast with Undo. Reset also resets the words of the category
+  that are in other categories too; Clear takes the words out of this category,
+  and deletes only those that are in no other one. Delete of an own unshared
+  category happens at once, with a toast with Undo; of a shared one - with a
+  dialog about the number of learners.
 
 ## Word (10, 14, 15, 28)
 
-- Default category: from the address (`?category=`), otherwise the last used
-  one (`recall.lastCategory`), otherwise the first own one. If there are no own
-  ones, the line "Create a category first" opens sheet 11.
-- Duplicates are searched 300 ms after typing, by `Norm(term)` among own
-  categories of the same language; each one is a separate chip. A tap on a chip
-  opens sheet 15.
+- A word can be in several own categories of one language. It is one word in
+  all of them: an edit shows everywhere, and it has one progress.
+- The category row shows all categories of the word and opens a list of own
+  categories with a check mark on each chosen one; a tap adds or takes away a
+  category, the last one stays. On a new word a category of another language
+  takes the place of the chosen ones; on an existing word the list has only its
+  language.
+- Default category of a new word: from the address (`?category=`), otherwise
+  the last used one (`recall.lastCategory`), otherwise the first own one. If
+  there are no own ones, the line "Create a category first" opens sheet 11.
+- Duplicates are searched 300 ms after typing, by `Norm(term)` among own words
+  of the same language; each word is a separate chip with its categories. A tap
+  on a chip opens sheet 15: Edit existing word, and Add to "Animals" (the first
+  chosen category), which puts that word into the category instead of making a
+  new one. Add is not offered when the word is already there.
+- A word is taken out of a category, not deleted from all of them at once:
+  unchecking a category in the list takes the word out of it, and taking it out
+  of its last category deletes it. So Delete word is in the form only for a
+  word in one category.
 - An image is uploaded right after it is chosen, already compressed (WebP,
   otherwise JPEG; up to 1024 px and 512 KB).
 - On the edit screen the "Learning paused" switch puts a `pause` or `start`
@@ -125,11 +141,19 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 ## Word actions (32)
 
 - Opened by a long press on a word. On top: the word and "translation · in
-  Animals".
+  Animals, Pets" with all its categories.
 - Items, in groups: Edit (own word), Copy to category…, Show in category (away
   from the screen of that category); Start learning (New or Paused word), Mark
   as already known (word without progress), Reset word progress (word with
-  cards); Delete word (own word). Edit, Copy and Delete need a network.
+  cards); Remove from Animals or Delete word (own word). Edit, Copy, Remove and
+  Delete need a network.
+- Copy to category… lists own categories of the word's language that do not
+  hold it yet. An own word goes there as the same word; a word of someone
+  else's category becomes an own copy and takes the progress with it.
+- For a word in several categories the last item is Remove from that category,
+  and only on the screen of a category: the word stays in its other categories.
+  From Search such a word has neither item. A word in one category has Delete
+  word. Both show a toast with Undo.
 - Start learning, Mark as already known and Reset word progress are queue
   actions and work without a network; Known and Reset show a toast with Undo,
   Start learning only changes the status to Learning.

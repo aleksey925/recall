@@ -1,10 +1,11 @@
-import { ArrowCounterClockwise, ClipboardText, Copy, type Icon, ListBullets, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ClipboardText, Copy, type Icon, ListBullets, MinusCircle, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { type ReactNode, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { vocab } from '../api/vocab';
 import type { Category, Word } from '../api/types';
 import { act, undoAction } from '../learn/act';
+import { categoriesOf, categoryNames } from '../learn/categories';
 import { wordCards, wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { errorText } from '../shell/errors';
@@ -24,7 +25,11 @@ interface WordAction {
   run: () => void;
 }
 
-function useWordActions(word: Word | undefined, category: Category | undefined): { actions: WordAction[]; copySheet: ReactNode } {
+function useWordActions(
+  word: Word | undefined,
+  category: Category | undefined,
+  inCategory: boolean,
+): { actions: WordAction[]; copySheet: ReactNode } {
   const session = useSession();
   const state = useLocal();
   const navigate = useNavigate();
@@ -34,7 +39,8 @@ function useWordActions(word: Word | undefined, category: Category | undefined):
   if (word === undefined || category === undefined) {
     return { actions: [], copySheet: null };
   }
-  const own = category.owner === session.user;
+  const own = word.owner === session.user;
+  const several = categoriesOf(word, state.categories).length > 1;
   const status = wordStatus(word, state.cards, state.settings);
   const hasCards = wordCards(state.cards, word.id).length > 0;
   const fresh = status.kind === 'new' || status.kind === 'paused';
@@ -90,7 +96,20 @@ function useWordActions(word: Word | undefined, category: Category | undefined):
       group: 0,
       run: () => navigate(home),
     },
-    own && {
+    own && inCategory && several && {
+      key: 'remove',
+      icon: MinusCircle,
+      label: `Remove from ${category.name}`,
+      online: true,
+      group: 3,
+      danger: true,
+      run: () => void run(async () => {
+        const res = await vocab.deleteWord(session, word.id, category.id);
+        const undoId = res.undo_id;
+        toast(`Removed from ${category.name}`, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+      }),
+    },
+    own && !several && {
       key: 'delete',
       icon: Trash,
       label: 'Delete word',
@@ -104,10 +123,10 @@ function useWordActions(word: Word | undefined, category: Category | undefined):
       }),
     },
   ].filter((a) => a !== false);
-  return { actions, copySheet: <CopySheet wordId={copyOf} lang={category.lang} onClose={() => setCopyOf(null)} /> };
+  return { actions, copySheet: <CopySheet wordId={copyOf} onClose={() => setCopyOf(null)} /> };
 }
 
-export function WordMenu({ wordId, onClose }: { wordId: number | null; onClose: () => void }) {
+export function WordMenu({ wordId, categoryId, onClose }: { wordId: number | null; categoryId?: number; onClose: () => void }) {
   const state = useLocal();
   const online = useOnline();
   const [kept, setKept] = useState(wordId);
@@ -115,15 +134,16 @@ export function WordMenu({ wordId, onClose }: { wordId: number | null; onClose: 
     setKept(wordId);
   }
   const word = kept === null ? undefined : state.words.get(kept);
-  const category = word === undefined ? undefined : state.categories.get(word.category_id);
-  const { actions, copySheet } = useWordActions(word, category);
+  const categories = word === undefined ? [] : categoriesOf(word, state.categories);
+  const category = categories.find((c) => c.id === categoryId) ?? categories[0];
+  const { actions, copySheet } = useWordActions(word, category, category !== undefined && category.id === categoryId);
   if (word === undefined || category === undefined) {
     return null;
   }
   const groups = [...new Set(actions.map((a) => a.group))];
   return (
     <>
-      <MenuSheet open={wordId !== null} onClose={onClose} title={word.term} subtitle={`${word.translation} · in ${category.name}`} testId="word-menu">
+      <MenuSheet open={wordId !== null} onClose={onClose} title={word.term} subtitle={`${word.translation} · in ${categoryNames(word, state.categories)}`} testId="word-menu">
         {groups.map((group) => (
           <Group key={group}>
             {actions

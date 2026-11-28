@@ -155,8 +155,9 @@ translation. A file can have up to 20,000 lines and 5 MB.
 
 - **Import** (Vocabulary -> `Import`) shows each line first: new, already in
   your categories, twice in the file, or with an error. For words you already
-  have you choose to skip, update, merge or add them as separate words, for all
-  of them or one by one. One Undo takes the whole import back.
+  have you choose to skip them, use the existing word in this category too,
+  update, merge or add them as separate words, for all of them or one by one.
+  One Undo takes the whole import back.
 - **Export** (a category -> `Export to CSV`) writes any category you can see,
   yours or shared; progress and pictures are not in the file.
 

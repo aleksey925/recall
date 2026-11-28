@@ -33,7 +33,7 @@ func TestSyncLibrarySetsTheIconOfAnOldCategory(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	key := "el/Animals.csv"
-	old := inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, "Animals", "el", nil, nil, &key) })
+	old := inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, "Animals", "el", nil, &key) })
 
 	// act
 	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })

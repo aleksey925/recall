@@ -109,7 +109,7 @@ func (wb *Web) apiCopyCategory(w http.ResponseWriter, r *http.Request, id int64)
 }
 
 type wordRequest struct {
-	CategoryID    int64           `json:"category_id"`
+	CategoryIDs   []int64         `json:"category_ids"`
 	Term          string          `json:"term"`
 	Transcription string          `json:"transcription"`
 	Translation   string          `json:"translation"`
@@ -132,7 +132,7 @@ func (wb *Web) apiCreateWord(w http.ResponseWriter, r *http.Request) {
 	}
 	paused := req.StartLearning != nil && !*req.StartLearning
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		word, err := tx.CreateWord(user, req.CategoryID, req.fields(), paused)
+		word, err := tx.CreateWord(user, req.CategoryIDs, req.fields(), paused)
 		return result{"id": word.ID}, err
 	})
 }
@@ -144,7 +144,7 @@ func (wb *Web) apiUpdateWord(w http.ResponseWriter, r *http.Request, id int64) {
 		return
 	}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		_, err := tx.UpdateWord(user, id, req.CategoryID, req.fields())
+		_, err := tx.UpdateWord(user, id, req.CategoryIDs, req.fields())
 		return nil, err
 	})
 }
@@ -180,10 +180,6 @@ func resetCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
 	return tx.ResetCategoryProgress(user, id)
 }
 
-func deleteWord(tx *store.Tx, user string, id int64) (store.Removed, error) {
-	return tx.DeleteWord(user, id)
-}
-
 func (wb *Web) apiDeleteCategory(w http.ResponseWriter, r *http.Request, id int64) {
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
 		c, err := tx.OwnCategory(user, id)
@@ -204,4 +200,19 @@ func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {
 		n, err := tx.ResetAllProgress(user)
 		return result{"cards": n}, err
 	})
+}
+
+func (wb *Web) apiDeleteWord(w http.ResponseWriter, r *http.Request, id int64) {
+	var categoryID int64
+	if raw := r.URL.Query().Get("category"); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || parsed <= 0 {
+			fail(w, r, store.ErrNotFound)
+			return
+		}
+		categoryID = parsed
+	}
+	wb.undoable(store.UndoDeleteWord, func(tx *store.Tx, user string, id int64) (store.Removed, error) {
+		return tx.DeleteWord(user, id, categoryID)
+	})(w, r, id)
 }

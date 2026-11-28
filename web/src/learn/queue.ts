@@ -8,7 +8,7 @@ export const mixedReviewsPerNew = 3;
 
 function wordInStudy(state: LocalState, wordId: number): boolean {
   const word = state.words.get(wordId);
-  return word !== undefined && state.categories.has(word.category_id) && state.study.has(word.category_id);
+  return word !== undefined && word.categories.some((id) => state.categories.has(id) && state.study.has(id));
 }
 
 export function newWords(state: LocalState): number[] {

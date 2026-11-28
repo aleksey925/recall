@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { IconMark } from '../icons/IconTile';
 import type { LocalCopy } from '../offline/copy';
+import { categoriesOf, categoryNames } from '../learn/categories';
 import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
@@ -29,8 +30,8 @@ function useIndex(): SearchIndex {
       indexes.set(session.copy, idx);
     }
     idx.update(
-      [...state.words.values()].filter((w) => state.categories.has(w.category_id)),
-      (w) => state.categories.get(w.category_id)?.owner === session.user,
+      [...state.words.values()].filter((w) => w.categories.some((id) => state.categories.has(id))),
+      (w) => w.owner === session.user,
     );
     return idx;
   }, [state.version, session]);
@@ -63,7 +64,7 @@ export function Search() {
   const close = hits.filter((h) => h.rank > 2);
 
   const row = (hit: Hit) => {
-    const category = state.categories.get(hit.word.category_id);
+    const category = categoriesOf(hit.word, state.categories)[0];
     const status = wordStatus(hit.word, state.cards, state.settings);
     const label = chip(hit);
     return (
@@ -73,7 +74,7 @@ export function Search() {
         meta={
           <>
             {category !== undefined && <IconMark icon={category.icon} name={category.name} />}
-            {category?.name}
+            {categoryNames(hit.word, state.categories)}
           </>
         }
         term={hit.word.term}
@@ -85,14 +86,10 @@ export function Search() {
             </span>
           )
         }
-        canPlay={category !== undefined && voices.has(category.lang)}
+        canPlay={voices.has(hit.word.lang)}
         onOpen={() => navigate(`/words/${hit.word.id}/edit`)}
         onMenu={() => setMenu(hit.word.id)}
-        onPlay={() => {
-          if (category !== undefined) {
-            void speech.speak(hit.word.term, category.lang, state.settings.speech_rate);
-          }
-        }}
+        onPlay={() => void speech.speak(hit.word.term, hit.word.lang, state.settings.speech_rate)}
         testId="search-hit"
       />
     );

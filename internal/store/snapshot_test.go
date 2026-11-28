@@ -65,7 +65,7 @@ func TestDeltaSeesSoftDeletion(t *testing.T) {
 	since := snapshot(t, s, alice, -1).Rev
 
 	// act
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w1.ID); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w1.ID, 0); return err }))
 	delta := snapshot(t, s, alice, since)
 
 	// assert
@@ -167,7 +167,7 @@ func TestOldSinceGetsAFullSnapshotAfterCleanup(t *testing.T) {
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
 	since := snapshot(t, s, alice, -1).Rev
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, 0); return err }))
 	fresh := snapshot(t, s, alice, -1).Rev
 	clock.now = clock.now.Add(TombstoneAge + time.Hour)
 
@@ -191,7 +191,7 @@ func TestChangesHoldOnlyTheTransaction(t *testing.T) {
 
 	// act
 	changes := inTx(t, s, func(tx *Tx) (Snapshot, error) {
-		w, err := tx.CreateWord(alice, c.ID, WordFields{Term: "θέλω", Translation: "хотеть"}, false)
+		w, err := tx.CreateWord(alice, []int64{c.ID}, WordFields{Term: "θέλω", Translation: "хотеть"}, false)
 		if err != nil {
 			return Snapshot{}, err
 		}
@@ -224,4 +224,50 @@ func TestLearnersCountOtherPeople(t *testing.T) {
 	// assert
 	require.Len(t, snap.Categories, 1)
 	assert.Equal(t, new(2), snap.Categories[0].Learners)
+}
+
+func TestAWordShowsOnlyCategoriesTheUserCanRead(t *testing.T) {
+	// arrange
+	s, clock := newStore(t)
+	shared := mkShared(t, s, alice, "Shared", "el")
+	private := mkCategory(t, s, alice, "Private", "el")
+	w := mkWord(t, s, alice, private.ID, "γάτα")
+	clock.now = clock.now.Add(time.Minute)
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, shared.ID) })
+
+	// act
+	bobs := snapshot(t, s, bob, -1)
+	alices := snapshot(t, s, alice, -1)
+
+	// assert
+	require.Len(t, bobs.Words, 1)
+	assert.Equal(t, []int64{shared.ID}, bobs.Words[0].Categories)
+	require.Len(t, alices.Words, 1)
+	assert.Equal(t, []int64{private.ID, shared.ID}, alices.Words[0].Categories)
+}
+
+func TestDeltaFollowsAWordInAndOutOfASharedCategory(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	shared := mkShared(t, s, alice, "Shared", "el")
+	private := mkCategory(t, s, alice, "Private", "el")
+	w := mkWord(t, s, alice, private.ID, "γάτα")
+	start := snapshot(t, s, bob, -1).Rev
+
+	// act
+	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, shared.ID) })
+	added := snapshot(t, s, bob, start)
+	afterAdd := added.Rev
+	inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, shared.ID) })
+	removed := snapshot(t, s, bob, afterAdd)
+	afterRemove := removed.Rev
+	inTx(t, s, func(tx *Tx) (Word, error) {
+		return tx.UpdateWord(alice, w.ID, []int64{private.ID}, WordFields{Term: "γατούλα", Translation: "кошечка"})
+	})
+	edited := snapshot(t, s, bob, afterRemove)
+
+	// assert
+	assert.Equal(t, map[int64]bool{w.ID: false}, wordIDs(added.Words))
+	assert.Equal(t, map[int64]bool{w.ID: true}, wordIDs(removed.Words))
+	assert.Empty(t, edited.Words)
 }

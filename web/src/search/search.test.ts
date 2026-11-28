@@ -21,7 +21,7 @@ const words = [
 
 function index(): SearchIndex {
   const idx = new SearchIndex();
-  idx.update(words, (w) => w.category_id !== 2);
+  idx.update(words, (w) => !w.categories.includes(2));
   return idx;
 }
 

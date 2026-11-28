@@ -1,11 +1,11 @@
-import { Check, Copy, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
+import { Check, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { imageURL, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
 import { act } from '../learn/act';
-import { recall, remember } from '../learn/categories';
+import { categoriesOf, categoryNames, recall, remember } from '../learn/categories';
 import { wordCards } from '../learn/status';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
@@ -34,11 +34,10 @@ export function WordFormScreen() {
     return <WordForm />;
   }
   const word = state.words.get(Number(params.id));
-  const category = word === undefined ? undefined : state.categories.get(word.category_id);
-  if (word === undefined || category === undefined) {
+  if (word === undefined || categoriesOf(word, state.categories).length === 0) {
     return <Navigate to="/vocabulary" replace />;
   }
-  return <WordForm key={word.id} word={word} readOnly={category.owner !== user} />;
+  return <WordForm key={word.id} word={word} readOnly={word.owner !== user} />;
 }
 
 function useDuplicates(term: string, lang: string | undefined, except: number | undefined): Word[] {
@@ -55,8 +54,7 @@ function useDuplicates(term: string, lang: string | undefined, except: number | 
     }
     const res: Word[] = [];
     for (const w of state.words.values()) {
-      const c = state.categories.get(w.category_id);
-      if (w.id !== except && c?.owner === user && c.lang === lang && norm(w.term) === key) {
+      if (w.id !== except && w.owner === user && w.lang === lang && norm(w.term) === key) {
         res.push(w);
       }
     }
@@ -75,14 +73,15 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
     () => [...state.categories.values()].filter((c) => c.owner === session.user).sort((a, b) => a.name.localeCompare(b.name)),
     [state.categories, session.user],
   );
-  const initialCategory = (): number | undefined => {
+  const initialCategories = (): number[] => {
     if (word !== undefined) {
-      return word.category_id;
+      return word.categories.filter((id) => own.some((c) => c.id === id));
     }
     const wanted = [Number(query.get('category')), Number(recall(lastCategoryKey, ''))];
-    return wanted.find((id) => own.some((c) => c.id === id)) ?? own[0]?.id;
+    const first = wanted.find((id) => own.some((c) => c.id === id)) ?? own[0]?.id;
+    return first === undefined ? [] : [first];
   };
-  const [categoryId, setCategoryId] = useState<number | undefined>(initialCategory);
+  const [categoryIds, setCategoryIds] = useState<number[]>(initialCategories);
   const [term, setTerm] = useState(word?.term ?? query.get('term') ?? '');
   const [transcription, setTranscription] = useState(word?.transcription ?? '');
   const [translation, setTranslation] = useState(word?.translation ?? '');
@@ -98,14 +97,26 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
   const [help, setHelp] = useState(false);
   const [duplicate, setDuplicate] = useState<Word | null>(null);
 
-  const category: Category | undefined = categoryId === undefined ? undefined : state.categories.get(categoryId);
-  const duplicates = useDuplicates(term, category?.lang, word?.id);
-  const choices = word === undefined ? own : own.filter((c) => c.lang === category?.lang);
-  const targetLang = category === undefined ? 'Word' : langName(category.lang);
+  const chosen = categoryIds.map((id) => state.categories.get(id)).filter((c): c is Category => c !== undefined);
+  const category: Category | undefined = chosen[0];
+  const shown = word === undefined || !readOnly ? chosen : categoriesOf(word, state.categories);
+  const duplicates = useDuplicates(term, word?.lang ?? category?.lang, word?.id);
+  const choices = word === undefined ? own : own.filter((c) => c.lang === word.lang);
+  const toggle = (c: Category) => {
+    if (category !== undefined && c.lang !== category.lang) {
+      setCategoryIds([c.id]);
+    } else if (!categoryIds.includes(c.id)) {
+      setCategoryIds([...categoryIds, c.id]);
+    } else if (categoryIds.length > 1) {
+      setCategoryIds(categoryIds.filter((id) => id !== c.id));
+    }
+  };
+  const lang = word?.lang ?? category?.lang;
+  const targetLang = lang === undefined ? 'Word' : langName(lang);
   const native = langName(state.settings.native_lang);
 
   const close = useBack('/vocabulary');
-  const snapshot = JSON.stringify([categoryId, term, transcription, translation, examples, imageId, learning]);
+  const snapshot = JSON.stringify([categoryIds, term, transcription, translation, examples, imageId, learning]);
   const [initial] = useState(snapshot);
   const leave = async () => {
     if (
@@ -130,7 +141,7 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
     setBusy(true);
     setError('');
     const input = {
-      category_id: category.id,
+      category_ids: categoryIds,
       term,
       transcription,
       translation,
@@ -179,14 +190,14 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
       setError(errorText(err));
     }
   };
-  const copyDuplicate = async () => {
+  const addDuplicate = async () => {
     if (duplicate === null || category === undefined) {
       return;
     }
     try {
       await vocab.copyWord(session, duplicate.id, category.id);
       setDuplicate(null);
-      toast(`Copied to “${category.name}”`);
+      toast(`Added to “${category.name}”`);
       close();
     } catch (err) {
       setError(errorText(err));
@@ -206,13 +217,13 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
       {!online && !readOnly && <OfflineNote text="Adding and editing words works online." />}
       {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
-        {category === undefined ? (
+        {shown[0] === undefined ? (
           <Row icon={<Plus size={24} className={ui.check} />} onClick={() => setNewCategory(true)} disabled={!online}>
             Create a category first
           </Row>
         ) : (
-          <Row icon={<LangChip lang={category.lang} />} onClick={readOnly ? undefined : () => setPicker(true)} chevron={!readOnly} testId="word-category">
-            {category.name}
+          <Row icon={<LangChip lang={shown[0].lang} />} onClick={readOnly ? undefined : () => setPicker(true)} chevron={!readOnly} testId="word-category">
+            {shown.map((c) => c.name).join(', ')}
           </Row>
         )}
       </Group>
@@ -225,7 +236,7 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
             maxLength={200}
             placeholder={`Word (${targetLang})`}
             aria-label="Word"
-            lang={category?.lang}
+            lang={lang}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -268,16 +279,13 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
       {!readOnly && duplicates.length > 0 && (
         <div className={f.duplicates} data-testid="duplicates">
           <div className={f.duplicatesTitle}>This word already exists</div>
-          {duplicates.map((d) => {
-            const c = state.categories.get(d.category_id);
-            return (
-              <button key={d.id} type="button" className={f.duplicate} onClick={() => setDuplicate(d)} data-testid="duplicate-chip">
-                {c !== undefined && <LangChip lang={c.lang} />}
-                <span>{d.translation}</span>
-                <span className={f.duplicateWhere}>· {c?.name}</span>
-              </button>
-            );
-          })}
+          {duplicates.map((d) => (
+            <button key={d.id} type="button" className={f.duplicate} onClick={() => setDuplicate(d)} data-testid="duplicate-chip">
+              <LangChip lang={d.lang} />
+              <span>{d.translation}</span>
+              <span className={f.duplicateWhere}>· {categoryNames(d, state.categories)}</span>
+            </button>
+          ))}
         </div>
       )}
       {!(readOnly && imageId === null) && (
@@ -307,7 +315,7 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
               maxLength={500}
               placeholder={`Example (${targetLang})`}
               aria-label="Example"
-              lang={category?.lang}
+              lang={lang}
               autoCorrect="off"
               spellCheck={false}
               readOnly={readOnly}
@@ -382,7 +390,7 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
             ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
             : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
       </HelpSheet>
-      {word !== undefined && !readOnly && (
+      {word !== undefined && !readOnly && word.categories.length === 1 && (
         <>
           <div className={f.gap} />
           <Group>
@@ -398,11 +406,9 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
             <Row
               key={c.id}
               icon={<LangChip lang={c.lang} />}
-              end={c.id === categoryId ? <Check size={18} className={ui.check} /> : undefined}
-              onClick={() => {
-                setCategoryId(c.id);
-                setPicker(false);
-              }}
+              end={categoryIds.includes(c.id) ? <Check size={18} className={ui.check} /> : undefined}
+              onClick={() => toggle(c)}
+              testId="category-choice"
             >
               {c.name}
             </Row>
@@ -413,7 +419,7 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
         open={duplicate !== null}
         onClose={() => setDuplicate(null)}
         title={duplicate?.term ?? ''}
-        subtitle={`${duplicate?.translation ?? ''} · in ${duplicate === null ? '' : (state.categories.get(duplicate.category_id)?.name ?? '')}`}
+        subtitle={`${duplicate?.translation ?? ''} · in ${duplicate === null ? '' : categoryNames(duplicate, state.categories)}`}
         testId="duplicate-actions"
       >
         <Group>
@@ -430,17 +436,14 @@ function WordForm({ word, readOnly = false }: { word?: Word; readOnly?: boolean 
           >
             Edit existing word
           </Row>
-          <Row
-            icon={<Copy size={22} weight="light" />}
-            onClick={() => void copyDuplicate()}
-            disabled={!online || category === undefined}
-            testId="duplicate-copy"
-          >
-            Copy to “{category?.name}”
-          </Row>
+          {category !== undefined && duplicate !== null && !duplicate.categories.includes(category.id) && (
+            <Row icon={<Plus size={22} weight="light" />} onClick={() => void addDuplicate()} disabled={!online} testId="duplicate-add">
+              Add to “{category.name}”
+            </Row>
+          )}
         </Group>
       </MenuSheet>
-      <CategorySheet open={newCategory} onClose={() => setNewCategory(false)} onSaved={(id) => setCategoryId(id)} />
+      <CategorySheet open={newCategory} onClose={() => setNewCategory(false)} onSaved={(id) => setCategoryIds([id])} />
     </div>
   );
 }

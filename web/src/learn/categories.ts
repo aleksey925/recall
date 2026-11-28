@@ -1,4 +1,4 @@
-import type { Category } from '../api/types';
+import type { Category, Word } from '../api/types';
 
 export type Source = 'mine' | 'sharedByYou' | 'builtin' | 'others';
 
@@ -63,4 +63,14 @@ export function recall(key: string, fallback: string): string {
   } catch {
     return fallback;
   }
+}
+
+export function categoriesOf(word: Word, categories: ReadonlyMap<number, Category>): Category[] {
+  return word.categories.map((id) => categories.get(id)).filter((c): c is Category => c !== undefined);
+}
+
+export function categoryNames(word: Word, categories: ReadonlyMap<number, Category>): string {
+  return categoriesOf(word, categories)
+    .map((c) => c.name)
+    .join(', ');
 }

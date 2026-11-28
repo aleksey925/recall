@@ -53,19 +53,19 @@ func TestBobCannotReachAlicesData(t *testing.T) {
 		{name: "study add", call: func(tx *Tx, f fixtureIDs) error { return tx.StudyAdd(bob, f.private.ID, 1) },
 			privateErr: ErrNotFound, sharedAllowed: true},
 		{name: "create word", call: func(tx *Tx, f fixtureIDs) error {
-			_, err := tx.CreateWord(bob, f.private.ID, fields, false)
+			_, err := tx.CreateWord(bob, []int64{f.private.ID}, fields, false)
 			return err
 		},
 			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
 		{name: "update word", call: func(tx *Tx, f fixtureIDs) error {
-			_, err := tx.UpdateWord(bob, f.privateWord.ID, f.private.ID, fields)
+			_, err := tx.UpdateWord(bob, f.privateWord.ID, []int64{f.private.ID}, fields)
 			return err
 		}, privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "delete word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.DeleteWord(bob, f.privateWord.ID); return err },
+		{name: "delete word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.DeleteWord(bob, f.privateWord.ID, 0); return err },
 			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
 		{name: "copy word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyWord(bob, f.privateWord.ID, f.bobs.ID); return err },
 			privateErr: ErrNotFound, sharedAllowed: true},
-		{name: "read word", call: func(tx *Tx, f fixtureIDs) error { _, _, err := tx.ReadableWord(bob, f.privateWord.ID); return err },
+		{name: "read word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ReadableWord(bob, f.privateWord.ID); return err },
 			privateErr: ErrNotFound, sharedAllowed: true},
 	}
 	for _, tt := range tests {
@@ -99,7 +99,7 @@ func TestBobCannotMoveOrCopyIntoAlicesCategory(t *testing.T) {
 
 	// act
 	moveErr := txErr(s, func(tx *Tx) error {
-		_, err := tx.UpdateWord(bob, bobsWord.ID, f.shared.ID, WordFields{Term: "a", Translation: "b"})
+		_, err := tx.UpdateWord(bob, bobsWord.ID, []int64{f.shared.ID}, WordFields{Term: "a", Translation: "b"})
 		return err
 	})
 	copyErr := txErr(s, func(tx *Tx) error { _, err := tx.CopyWord(bob, bobsWord.ID, f.shared.ID); return err })
@@ -122,7 +122,7 @@ func TestImageAccess(t *testing.T) {
 		image int64
 	}{{f.privateWord, private}, {f.sharedWd, shared}} {
 		require.NoError(t, txErr(s, func(tx *Tx) error {
-			_, err := tx.UpdateWord(alice, link.word.ID, link.word.CategoryID,
+			_, err := tx.UpdateWord(alice, link.word.ID, link.word.Categories,
 				WordFields{Term: link.word.Term, Translation: link.word.Translation, ImageID: &link.image})
 			return err
 		}))

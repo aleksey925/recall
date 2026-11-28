@@ -56,7 +56,9 @@ test('words and categories are edited, undone and seen in a second tab', async (
     await page.goto(glagolyURL);
     await page.getByTestId('word-row').filter({hasText: 'ξέρω'}).click();
     await page.getByTestId('word-category').click();
-    await page.getByRole('dialog').getByText(`Target ${suffix}`).click();
+    await page.getByTestId('category-choice').filter({hasText: `Target ${suffix}`}).click();
+    await page.getByTestId('category-choice').filter({hasText: `Glagoly ${suffix}`}).click();
+    await page.keyboard.press('Escape');
     await page.getByTestId('word-save').click();
     await expect(page.getByTestId('word-row')).toHaveCount(2);
     await page.goto(targetURL);
@@ -87,6 +89,30 @@ test('a duplicate word shows a chip and can be edited instead', async ({page}, i
     await page.getByTestId('duplicate-edit').click();
     await expect(page).toHaveURL(/\/words\/\d+\/edit$/);
     await expect(page.getByTestId('word-term-input')).toHaveValue('μένω');
+});
+
+test('an existing word goes into another category as the same word', async ({page}, info) => {
+    const suffix = info.project.name;
+    await signIn(page, 'bob');
+    await createCategory(page, `Home ${suffix}`);
+    await addWord(page, 'σπίτι', 'дом');
+    const homeURL = page.url();
+    await createCategory(page, `Places ${suffix}`);
+    const placesURL = page.url();
+
+    await page.getByTestId('category-add-word').click();
+    await page.getByTestId('word-term-input').fill('σπίτι');
+    await page.getByTestId('duplicate-chip').filter({hasText: `Home ${suffix}`}).click();
+    await page.getByTestId('duplicate-add').click();
+    await expect(page).toHaveURL(placesURL);
+    await expect(page.getByTestId('word-row').filter({hasText: 'σπίτι'})).toBeVisible();
+
+    await page.getByTestId('word-row').filter({hasText: 'σπίτι'}).click({button: 'right'});
+    await expect(page.getByTestId('word-menu')).toContainText(`Home ${suffix}, Places ${suffix}`);
+    await page.getByTestId('word-remove').click();
+    await expect(page.getByTestId('word-row')).toHaveCount(0);
+    await page.goto(homeURL);
+    await expect(page.getByTestId('word-row').filter({hasText: 'σπίτι'})).toBeVisible();
 });
 
 test('without network the forms are not available', async ({page, context}) => {

@@ -4,9 +4,12 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
 import { applyPlan, formatNote, makePlan, maxImportBytes, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
+import type { Word } from '../api/types';
 import { vocab } from '../api/vocab';
+import { categoryNames } from '../learn/categories';
 import { langName } from '../langs';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
+import { norm } from '../search/norm';
 import { LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
@@ -34,6 +37,7 @@ const stepDepth: Record<Step, number> = { pick: 0, preview: 1, rules: 2 };
 
 const rules: readonly { value: Rule; label: string; text: string }[] = [
   { value: 'skip', label: 'Skip', text: 'Keep the existing word as is. The file row is ignored.' },
+  { value: 'use', label: 'Use existing', text: 'Put the existing word into this category too, as it is. Its progress is kept.' },
   { value: 'update', label: 'Update', text: 'Replace translation, transcription and examples with the file. Learning progress is kept.' },
   { value: 'merge', label: 'Merge', text: 'Keep existing fields, fill in empty ones and add new examples from the file.' },
   { value: 'add', label: 'Add as a separate word', text: 'Import a second copy with its own progress.' },
@@ -62,7 +66,11 @@ const formats: readonly { title: string; text: string; example: string }[] = [
   },
 ];
 
-const shortRules = rules.map((r) => ({ value: r.value, label: r.value === 'add' ? 'Add' : r.label }));
+const shortRules = rules.map((r) => ({ value: r.value, label: r.value === 'add' ? 'Add' : r.value === 'use' ? 'Use' : r.label }));
+
+function closest(row: PlanRow): Word | undefined {
+  return row.existing?.find((w) => norm(w.translation) === norm(row.translation)) ?? row.existing?.[0];
+}
 
 function baseName(file: string): string {
   return file.replace(/\.[^.]+$/u, '');
@@ -241,10 +249,10 @@ export function Import() {
         overrides,
         start_learning: startLearning,
       });
-      const { added, updated } = res.summary;
+      const { added, used, updated } = res.summary;
       const undoId = res.undo_id;
       await leave(res.summary.category_id);
-      toast(`Imported ${added} new${updated > 0 ? `, updated ${updated}` : ''}`, {
+      toast(`Imported ${added} new${used > 0 ? `, ${used} existing` : ''}${updated > 0 ? `, updated ${updated}` : ''}`, {
         undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId),
       });
     } catch (err) {
@@ -303,13 +311,12 @@ export function Import() {
         <p className={ui.hint}>Applies to all duplicates. Words match ignoring accents and case. You can override a single word below.</p>
         <div className={s.label}>Duplicates in this file · {duplicates.length}</div>
         {duplicates.map((row) => {
-          const existing = row.existing?.[0];
-          const where = existing === undefined ? undefined : state.categories.get(existing.category_id);
+          const existing = closest(row);
           return (
             <div key={row.line} className={s.dup}>
               <div className={s.compare}>
                 <div className={s.side}>
-                  <span className={s.sideLabel}>In {where?.name}</span>
+                  <span className={s.sideLabel}>In {existing === undefined ? '' : categoryNames(existing, state.categories)}</span>
                   <span className={s.sideTerm}>{existing?.term}</span>
                   <span>{existing?.translation}</span>
                 </div>
@@ -397,7 +404,7 @@ export function Import() {
           {shown.map((row) => {
             const on = selected.has(row.line);
             const disabled = row.status === 'error';
-            const existing = row.existing?.[0];
+            const existing = closest(row);
             return (
               <button
                 key={row.line}

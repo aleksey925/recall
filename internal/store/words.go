@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -26,7 +27,9 @@ type Example struct {
 
 type Word struct {
 	ID            int64     `json:"id"`
-	CategoryID    int64     `json:"category_id"`
+	Owner         *string   `json:"owner"`
+	Lang          string    `json:"lang"`
+	Categories    []int64   `json:"categories"`
 	Term          string    `json:"term"`
 	Transcription string    `json:"transcription"`
 	Translation   string    `json:"translation"`
@@ -38,6 +41,8 @@ type Word struct {
 	DeletedAt     *int64    `json:"-"`
 }
 
+func (w Word) OwnedBy(user string) bool { return w.Owner != nil && *w.Owner == user }
+
 type WordFields struct {
 	Term          string
 	Transcription string
@@ -46,18 +51,21 @@ type WordFields struct {
 	Examples      []Example
 }
 
-const wordColumns = "id, category_id, term, transcription, translation, image_id, examples, created_at, updated_at, deleted_at, rev"
+const wordColumns = "id, owner, lang, term, transcription, translation, image_id, examples, created_at, updated_at, deleted_at, rev"
 
 func scanWord(row scanner) (Word, error) {
 	var w Word
+	var owner sql.NullString
 	var imageID, deletedAt sql.NullInt64
 	var examples string
-	if err := row.Scan(&w.ID, &w.CategoryID, &w.Term, &w.Transcription, &w.Translation, &imageID, &examples,
+	if err := row.Scan(&w.ID, &owner, &w.Lang, &w.Term, &w.Transcription, &w.Translation, &imageID, &examples,
 		&w.CreatedAt, &w.UpdatedAt, &deletedAt, &w.Rev); err != nil {
 		return Word{}, err
 	}
+	w.Owner = nullString(owner)
 	w.ImageID = nullInt(imageID)
 	w.DeletedAt = nullInt(deletedAt)
+	w.Categories = []int64{}
 	if err := json.Unmarshal([]byte(examples), &w.Examples); err != nil {
 		return Word{}, fmt.Errorf("examples of word %d: %w", w.ID, err)
 	}
@@ -75,33 +83,32 @@ func (tx *Tx) wordRow(id int64) (Word, error) {
 	if err != nil {
 		return Word{}, fmt.Errorf("read word %d: %w", id, err)
 	}
+	if w.Categories, err = tx.linkedCategories(id); err != nil {
+		return Word{}, err
+	}
 	return w, nil
 }
 
-func (tx *Tx) ReadableWord(user string, id int64) (Word, Category, error) {
-	w, err := tx.wordRow(id)
+func (tx *Tx) ReadableWord(user string, id int64) (Word, error) {
+	readable, err := tx.wordReadable(user, id)
 	if err != nil {
-		return Word{}, Category{}, err
+		return Word{}, err
 	}
-	if w.DeletedAt != nil {
-		return Word{}, Category{}, ErrNotFound
+	if !readable {
+		return Word{}, ErrNotFound
 	}
-	c, err := tx.ReadableCategory(user, w.CategoryID)
-	if err != nil {
-		return Word{}, Category{}, err
-	}
-	return w, c, nil
+	return tx.wordRow(id)
 }
 
-func (tx *Tx) OwnWord(user string, id int64) (Word, Category, error) {
-	w, c, err := tx.ReadableWord(user, id)
+func (tx *Tx) OwnWord(user string, id int64) (Word, error) {
+	w, err := tx.ReadableWord(user, id)
 	if err != nil {
-		return Word{}, Category{}, err
+		return Word{}, err
 	}
-	if !c.OwnedBy(user) {
-		return Word{}, Category{}, ErrNotOwner
+	if !w.OwnedBy(user) {
+		return Word{}, ErrNotOwner
 	}
-	return w, c, nil
+	return w, nil
 }
 
 func CleanWord(f WordFields) (WordFields, error) {
@@ -155,9 +162,8 @@ func (tx *Tx) checkImage(user string, imageID *int64) error {
 		return nil
 	}
 	var n int
-	if err = tx.queryRow(`SELECT COUNT(*) FROM words w JOIN categories c ON c.id = w.category_id
-		WHERE w.image_id = ? AND w.deleted_at IS NULL AND c.deleted_at IS NULL
-		AND (c.owner IS NULL OR c.shared = 1 OR c.owner = ?)`, *imageID, user).Scan(&n); err != nil {
+	if err = tx.queryRow("SELECT COUNT(*) FROM words w WHERE w.image_id = :image AND "+readableWord(),
+		sql.Named("image", *imageID), sql.Named("user", user)).Scan(&n); err != nil {
 		return fmt.Errorf("check image: %w", err)
 	}
 	if n == 0 {
@@ -174,11 +180,11 @@ func examplesJSON(examples []Example) string {
 	return string(data)
 }
 
-func (tx *Tx) insertWord(categoryID int64, f WordFields) (int64, error) {
+func (tx *Tx) insertWord(owner *string, lang string, f WordFields) (int64, error) {
 	var id int64
-	err := tx.queryRow(`INSERT INTO words (category_id, term, term_norm, transcription, translation, trans_norm,
-		image_id, examples, created_at, updated_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-		categoryID, f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
+	err := tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation, trans_norm,
+		image_id, examples, created_at, updated_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		owner, lang, f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
 		f.ImageID, examplesJSON(f.Examples), tx.now, tx.now, tx.rev).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("insert word: %w", err)
@@ -186,20 +192,43 @@ func (tx *Tx) insertWord(categoryID int64, f WordFields) (int64, error) {
 	return id, nil
 }
 
-func (tx *Tx) CreateWord(user string, categoryID int64, f WordFields, paused bool) (Word, error) {
-	if _, err := tx.OwnCategory(user, categoryID); err != nil {
+func (tx *Tx) targetCategories(user string, ids []int64) (string, error) {
+	if len(ids) == 0 {
+		return "", invalid("category_ids", "is required")
+	}
+	var lang string
+	for _, id := range ids {
+		c, err := tx.OwnCategory(user, id)
+		if err != nil {
+			return "", err
+		}
+		if lang != "" && c.Lang != lang {
+			return "", ErrLangMismatch
+		}
+		lang = c.Lang
+	}
+	return lang, nil
+}
+
+func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, paused bool) (Word, error) {
+	lang, err := tx.targetCategories(user, categoryIDs)
+	if err != nil {
 		return Word{}, err
 	}
-	f, err := CleanWord(f)
-	if err != nil {
+	if f, err = CleanWord(f); err != nil {
 		return Word{}, err
 	}
 	if imgErr := tx.checkImage(user, f.ImageID); imgErr != nil {
 		return Word{}, imgErr
 	}
-	id, err := tx.insertWord(categoryID, f)
+	id, err := tx.insertWord(&user, lang, f)
 	if err != nil {
 		return Word{}, err
+	}
+	for _, categoryID := range categoryIDs {
+		if _, err = tx.link(id, categoryID); err != nil {
+			return Word{}, err
+		}
 	}
 	if paused {
 		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StatePaused}); err != nil {
@@ -209,22 +238,20 @@ func (tx *Tx) CreateWord(user string, categoryID int64, f WordFields, paused boo
 	return tx.wordRow(id)
 }
 
-func (tx *Tx) UpdateWord(user string, id, categoryID int64, f WordFields) (Word, error) {
-	_, from, err := tx.OwnWord(user, id)
+func (tx *Tx) UpdateWord(user string, id int64, categoryIDs []int64, f WordFields) (Word, error) {
+	w, err := tx.OwnWord(user, id)
 	if err != nil {
 		return Word{}, err
 	}
-	if categoryID != from.ID {
-		to, toErr := tx.OwnCategory(user, categoryID)
-		if errors.Is(toErr, ErrNotOwner) {
-			return Word{}, ErrNotFound
-		}
-		if toErr != nil {
-			return Word{}, toErr
-		}
-		if to.Lang != from.Lang {
-			return Word{}, ErrLangMismatch
-		}
+	lang, err := tx.targetCategories(user, categoryIDs)
+	if errors.Is(err, ErrNotOwner) {
+		return Word{}, ErrNotFound
+	}
+	if err != nil {
+		return Word{}, err
+	}
+	if lang != w.Lang {
+		return Word{}, ErrLangMismatch
 	}
 	if f, err = CleanWord(f); err != nil {
 		return Word{}, err
@@ -232,24 +259,44 @@ func (tx *Tx) UpdateWord(user string, id, categoryID int64, f WordFields) (Word,
 	if imgErr := tx.checkImage(user, f.ImageID); imgErr != nil {
 		return Word{}, imgErr
 	}
-	if _, err = tx.exec(`UPDATE words SET category_id = ?, term = ?, term_norm = ?, transcription = ?, translation = ?,
+	if _, err = tx.exec(`UPDATE words SET term = ?, term_norm = ?, transcription = ?, translation = ?,
 		trans_norm = ?, image_id = ?, examples = ?, updated_at = ?, rev = ? WHERE id = ?`,
-		categoryID, f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
+		f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
 		f.ImageID, examplesJSON(f.Examples), tx.now, tx.rev, id); err != nil {
 		return Word{}, err
+	}
+	for _, categoryID := range categoryIDs {
+		if _, err = tx.link(id, categoryID); err != nil {
+			return Word{}, err
+		}
+	}
+	for _, categoryID := range w.Categories {
+		if slices.Contains(categoryIDs, categoryID) {
+			continue
+		}
+		if _, err = tx.removeLinks("word_id = ? AND category_id = ?", id, categoryID); err != nil {
+			return Word{}, err
+		}
 	}
 	return tx.wordRow(id)
 }
 
-func (tx *Tx) DeleteWord(user string, id int64) (Removed, error) {
-	if _, _, err := tx.OwnWord(user, id); err != nil {
+func (tx *Tx) DeleteWord(user string, id, categoryID int64) (Removed, error) {
+	w, err := tx.OwnWord(user, id)
+	if err != nil {
 		return Removed{}, err
 	}
-	return tx.removeWords("id = ?", id)
+	if categoryID == 0 {
+		return tx.removeLinks("word_id = ?", id)
+	}
+	if !slices.Contains(w.Categories, categoryID) {
+		return Removed{}, ErrNotFound
+	}
+	return tx.removeLinks("word_id = ? AND category_id = ?", id, categoryID)
 }
 
 func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
-	_, from, err := tx.ReadableWord(user, id)
+	w, err := tx.ReadableWord(user, id)
 	if err != nil {
 		return Word{}, err
 	}
@@ -260,10 +307,16 @@ func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
 	if err != nil {
 		return Word{}, err
 	}
-	if to.Lang != from.Lang {
+	if to.Lang != w.Lang {
 		return Word{}, ErrLangMismatch
 	}
-	newID, err := tx.copyWordRow(id, categoryID)
+	if w.OwnedBy(user) {
+		if _, err = tx.link(id, categoryID); err != nil {
+			return Word{}, err
+		}
+		return tx.wordRow(id)
+	}
+	newID, err := tx.copyWordRow(user, w, categoryID)
 	if err != nil {
 		return Word{}, err
 	}
@@ -273,12 +326,13 @@ func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
 	return tx.wordRow(newID)
 }
 
-func (tx *Tx) copyWordRow(id, categoryID int64) (int64, error) {
-	w, err := tx.wordRow(id)
+func (tx *Tx) copyWordRow(user string, w Word, categoryID int64) (int64, error) {
+	id, err := tx.insertWord(&user, w.Lang, WordFields{
+		Term: w.Term, Transcription: w.Transcription, Translation: w.Translation, ImageID: w.ImageID, Examples: w.Examples,
+	})
 	if err != nil {
 		return 0, err
 	}
-	return tx.insertWord(categoryID, WordFields{
-		Term: w.Term, Transcription: w.Transcription, Translation: w.Translation, ImageID: w.ImageID, Examples: w.Examples,
-	})
+	_, err = tx.link(id, categoryID)
+	return id, err
 }

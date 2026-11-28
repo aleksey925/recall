@@ -5,13 +5,15 @@ import { defaultSettings } from './copy';
 export const settings: Settings = { ...defaultSettings, rev: 1 };
 
 export function category(id: number, patch: Partial<Category> = {}): Category {
-  return { id, owner: 'alice', name: `C${id}`, lang: 'el', icon: null, shared: false, copied_from: null, created_at: 1, updated_at: 1, rev: 1, ...patch };
+  return { id, owner: 'alice', name: `C${id}`, lang: 'el', icon: null, shared: false, created_at: 1, updated_at: 1, rev: 1, ...patch };
 }
 
 export function word(id: number, categoryId: number, patch: Partial<Word> = {}): Word {
   return {
     id,
-    category_id: categoryId,
+    owner: 'alice',
+    lang: 'el',
+    categories: [categoryId],
     term: `w${id}`,
     transcription: '',
     translation: `t${id}`,

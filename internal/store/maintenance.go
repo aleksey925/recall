@@ -14,6 +14,7 @@ const (
 
 type CleanupStats struct {
 	Categories int64
+	Links      int64
 	Words      int64
 	Cards      int64
 	Study      int64
@@ -22,6 +23,12 @@ type CleanupStats struct {
 	Actions    int64
 }
 
+const (
+	purgedLinks = `deleted_at < ?1 OR word_id IN (SELECT id FROM words WHERE deleted_at < ?1)
+		OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)`
+	purgedCards = "deleted_at < ?1 OR word_id IN (SELECT id FROM words WHERE deleted_at < ?1)"
+)
+
 func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 	var st CleanupStats
 	err := s.Tx(ctx, func(tx *Tx) error {
@@ -29,10 +36,9 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 		var maxRev int64
 		if err := tx.queryRow(`SELECT MAX(
 			COALESCE((SELECT MAX(rev) FROM categories WHERE deleted_at < ?1), 0),
-			COALESCE((SELECT MAX(rev) FROM words WHERE deleted_at < ?1 OR category_id IN
-				(SELECT id FROM categories WHERE deleted_at < ?1)), 0),
-			COALESCE((SELECT MAX(rev) FROM cards WHERE deleted_at < ?1 OR word_id IN
-				(SELECT id FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1))), 0),
+			COALESCE((SELECT MAX(rev) FROM word_categories WHERE `+purgedLinks+`), 0),
+			COALESCE((SELECT MAX(rev) FROM words WHERE deleted_at < ?1), 0),
+			COALESCE((SELECT MAX(rev) FROM cards WHERE `+purgedCards+`), 0),
 			COALESCE((SELECT MAX(rev) FROM study_set WHERE category_id IN
 				(SELECT id FROM categories WHERE deleted_at < ?1)), 0))`, before).Scan(&maxRev); err != nil {
 			return fmt.Errorf("find purged revs: %w", err)
@@ -43,13 +49,11 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 			query string
 			args  []any
 		}{
-			{&st.Cards, `DELETE FROM cards WHERE deleted_at < ?1 OR word_id IN
-				(SELECT id FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1))`,
-				[]any{before}},
+			{&st.Links, "DELETE FROM word_categories WHERE " + purgedLinks, []any{before}},
+			{&st.Cards, "DELETE FROM cards WHERE " + purgedCards, []any{before}},
 			{&st.Study, "DELETE FROM study_set WHERE category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
 				[]any{before}},
-			{&st.Words, "DELETE FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
-				[]any{before}},
+			{&st.Words, "DELETE FROM words WHERE deleted_at < ?1", []any{before}},
 			{&st.Categories, "DELETE FROM categories WHERE deleted_at < ?1", []any{before}},
 			{&st.Images, "DELETE FROM images WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
 				[]any{tx.now - int64(ImageAge/time.Second)}},
@@ -84,15 +88,16 @@ func (s *Store) PurgeUser(ctx context.Context, user string) error {
 			if readErr != nil {
 				return readErr
 			}
-			if copyErr := tx.giveCopies(user, c); copyErr != nil {
+			if copyErr := tx.giveCopies(user, c, broadLearners); copyErr != nil {
 				return copyErr
 			}
 		}
-		own := "SELECT id FROM categories WHERE owner = ?1"
+		own := "SELECT id FROM words WHERE owner = ?1"
 		for _, query := range []string{
-			"DELETE FROM cards WHERE user_name = ?1 OR word_id IN (SELECT id FROM words WHERE category_id IN (" + own + "))",
-			"DELETE FROM study_set WHERE user_name = ?1 OR category_id IN (" + own + ")",
-			"DELETE FROM words WHERE category_id IN (" + own + ")",
+			"DELETE FROM cards WHERE user_name = ?1 OR word_id IN (" + own + ")",
+			"DELETE FROM study_set WHERE user_name = ?1 OR category_id IN (SELECT id FROM categories WHERE owner = ?1)",
+			"DELETE FROM word_categories WHERE word_id IN (" + own + ") OR category_id IN (SELECT id FROM categories WHERE owner = ?1)",
+			"DELETE FROM words WHERE owner = ?1",
 			"DELETE FROM categories WHERE owner = ?1",
 			"DELETE FROM images WHERE owner = ?1 AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
 			"DELETE FROM actions WHERE user_name = ?1",

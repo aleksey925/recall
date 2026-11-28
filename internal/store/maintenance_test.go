@@ -14,7 +14,7 @@ func TestCleanupKeepsRecentTombstones(t *testing.T) {
 	s, clock := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID); return err }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteWord(alice, w.ID, 0); return err }))
 	clock.now = clock.now.Add(TombstoneAge - time.Hour)
 
 	// act
@@ -41,7 +41,7 @@ func TestCleanupPurgesOldRows(t *testing.T) {
 
 	// assert
 	require.NoError(t, err)
-	assert.Equal(t, CleanupStats{Categories: 1, Words: 1, Cards: 1, Study: 1, Images: 1, Undo: 1}, stats)
+	assert.Equal(t, CleanupStats{Categories: 1, Links: 1, Words: 1, Cards: 1, Study: 1, Images: 1, Undo: 1}, stats)
 }
 
 func TestCleanupKeepsStudyRemovals(t *testing.T) {

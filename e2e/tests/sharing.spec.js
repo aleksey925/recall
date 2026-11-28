@@ -28,7 +28,7 @@ test('a shared category is learned by bob and stays with him after alice deletes
     await expect(choice.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     const wordId = await bob.evaluate(async (categoryId) => {
         const snap = await (await fetch('/api/offline/snapshot')).json();
-        return snap.words.find((w) => w.category_id === categoryId).id;
+        return snap.words.find((w) => w.categories.includes(categoryId)).id;
     }, id);
     await bob.evaluate(async (wordId) => {
         const me = await (await fetch('/api/me')).json();

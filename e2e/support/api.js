@@ -10,7 +10,7 @@ async function seedCategory(page, name, words, lang = 'el') {
         };
         const category = await call('POST', '/api/categories', {name, lang});
         for (const [term, translation] of words) {
-            await call('POST', '/api/words', {category_id: category.id, term, translation, examples: []});
+            await call('POST', '/api/words', {category_ids: [category.id], term, translation, examples: []});
         }
         return category.id;
     }, {name, words, lang});

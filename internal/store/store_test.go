@@ -66,13 +66,13 @@ func mkShared(t *testing.T, s *Store, user, name, lang string) Category {
 func mkBase(t *testing.T, s *Store, name, lang string) Category {
 	t.Helper()
 	key := lang + "/" + name + ".csv"
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, nil, &key) })
+	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, &key) })
 }
 
 func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) Word {
 	t.Helper()
 	return inTx(t, s, func(tx *Tx) (Word, error) {
-		return tx.CreateWord(user, categoryID, WordFields{Term: term, Translation: term + "-tr"}, false)
+		return tx.CreateWord(user, []int64{categoryID}, WordFields{Term: term, Translation: term + "-tr"}, false)
 	})
 }
 
@@ -139,4 +139,11 @@ func TestRowsCarryTheRevOfTheirTransaction(t *testing.T) {
 
 	// assert
 	assert.Equal(t, rev, created.Rev)
+}
+
+func wordsIn(t *testing.T, s *Store, categoryID int64) []int64 {
+	t.Helper()
+	return inTx(t, s, func(tx *Tx) ([]int64, error) {
+		return tx.int64s("SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL ORDER BY word_id", categoryID)
+	})
 }

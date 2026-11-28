@@ -70,14 +70,8 @@ func (tx *Tx) Undo(user, id string) error {
 			return restoreErr
 		}
 	case UndoClearCategory:
-		if len(removed.Words) > 0 {
-			var categoryID int64
-			if err = tx.queryRow("SELECT category_id FROM words WHERE id = ?", removed.Words[0]).Scan(&categoryID); err != nil {
-				return fmt.Errorf("read the cleared category: %w", err)
-			}
-			if _, err = tx.OwnCategory(user, categoryID); err != nil {
-				return err
-			}
+		if _, err = tx.OwnCategory(user, removed.CategoryID); err != nil {
+			return err
 		}
 	case UndoDeleteWord, UndoResetCategory:
 	case UndoImport:
@@ -109,17 +103,31 @@ func (tx *Tx) restoreCategory(user string, id int64) error {
 }
 
 func (tx *Tx) restore(r Removed) error {
+	for _, l := range r.Links {
+		if _, err := tx.exec(`UPDATE word_categories SET deleted_at = NULL, rev = ?
+			WHERE word_id = ? AND category_id = ? AND deleted_at IS NOT NULL
+			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL AND lang = (SELECT lang FROM words WHERE id = ?))`,
+			tx.rev, l.WordID, l.CategoryID, l.WordID); err != nil {
+			return err
+		}
+	}
 	for _, wordID := range r.Words {
 		if _, err := tx.exec(`UPDATE words SET deleted_at = NULL, updated_at = ?, rev = ?
 			WHERE id = ? AND deleted_at IS NOT NULL
-			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL)`, tx.now, tx.rev, wordID); err != nil {
+			AND id IN (SELECT word_id FROM word_categories WHERE deleted_at IS NULL)`, tx.now, tx.rev, wordID); err != nil {
 			return err
 		}
 	}
 	for _, k := range r.Cards {
-		if _, err := tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
-			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL
-			AND word_id IN (SELECT id FROM words WHERE deleted_at IS NULL)`,
+		readable, err := tx.wordReadable(k.User, k.WordID)
+		if err != nil {
+			return err
+		}
+		if !readable {
+			continue
+		}
+		if _, err = tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
+			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL`,
 			tx.now, tx.rev, k.User, k.WordID, k.Direction); err != nil {
 			return err
 		}

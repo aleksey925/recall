@@ -103,7 +103,7 @@ func (tx *Tx) Cards(user string, wordID int64) ([]Card, error) {
 	return res, closeRows(rows)
 }
 
-func (tx *Tx) moveCards(user string, from, to int64) error {
+func (tx *Tx) copyCards(user string, from, to int64) error {
 	cards, err := tx.Cards(user, from)
 	if err != nil {
 		return err
@@ -113,11 +113,16 @@ func (tx *Tx) moveCards(user string, from, to int64) error {
 		if err := tx.PutCard(user, c); err != nil {
 			return err
 		}
-		if err := tx.DeleteCard(user, from, c.Direction); err != nil {
-			return err
-		}
 	}
 	return nil
+}
+
+func (tx *Tx) moveCards(user string, from, to int64) error {
+	if err := tx.copyCards(user, from, to); err != nil {
+		return err
+	}
+	_, err := tx.dropCards("user_name = ? AND word_id = ?", user, from)
+	return err
 }
 
 func (tx *Tx) ResetAllProgress(user string) (int, error) {

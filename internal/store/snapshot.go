@@ -78,7 +78,7 @@ func (r CardRow) MarshalJSON() ([]byte, error) {
 	return json.Marshal(r.Card)
 }
 
-const readableCategory = "(c.owner IS NULL OR c.shared = 1 OR c.owner = :user) AND c.deleted_at IS NULL"
+var readableCategory = readableBy("c")
 
 func (s *Store) Snapshot(ctx context.Context, user string, since int64) (Snapshot, error) {
 	var res Snapshot
@@ -173,29 +173,94 @@ func collectCategories(ctx context.Context, q rowsQuerier, user string, since in
 	return nil
 }
 
+const changedWords = "SELECT id FROM words WHERE rev > :since AND rev <= :until"
+
+var changedLinks = `SELECT l.word_id FROM word_categories l JOIN categories lc ON lc.id = l.category_id
+	WHERE ((l.rev > :since AND l.rev <= :until) OR (lc.rev > :since AND lc.rev <= :until AND l.deleted_at IS NULL)) AND ` +
+	readableBy("lc")
+
 func collectWords(ctx context.Context, q rowsQuerier, since int64, args []any, res *Snapshot) error {
-	query := "SELECT " + prefixed("w.", wordColumns) + " FROM words w JOIN categories c ON c.id = w.category_id WHERE " + readableCategory
+	where := readableWord()
+	if since >= 0 {
+		where += " AND w.id IN (" + changedWords + " UNION " + changedLinks + ")"
+	}
+	var err error
+	if res.Words, err = queryWords(ctx, q, where, args); err != nil {
+		return err
+	}
+	if linkErr := collectLinks(ctx, q, where, args, res.Words); linkErr != nil {
+		return linkErr
+	}
 	if since < 0 {
-		query += " AND w.deleted_at IS NULL"
-	} else {
-		query += " AND w.id IN (SELECT id FROM words WHERE rev > :since AND rev <= :until" +
-			" UNION ALL SELECT cw.id FROM categories cc JOIN words cw ON cw.category_id = cc.id" +
-			" WHERE cc.rev > :since AND cc.rev <= :until AND cw.deleted_at IS NULL)"
+		return nil
 	}
-	rows, err := q.QueryContext(ctx, query+" ORDER BY w.id", args...)
+	gone, err := queryInt64s(ctx, q, "SELECT w.id FROM words w WHERE w.id IN ("+changedLinks+") AND NOT ("+readableWord()+
+		") ORDER BY w.id", args...)
 	if err != nil {
-		return fmt.Errorf("read words: %w", err)
+		return err
 	}
-	res.Words = []WordRow{}
+	for _, id := range gone {
+		res.Words = append(res.Words, WordRow{ID: id, Deleted: true})
+	}
+	return nil
+}
+
+func queryWords(ctx context.Context, q rowsQuerier, where string, args []any) ([]WordRow, error) {
+	rows, err := q.QueryContext(ctx, "SELECT "+prefixed("w.", wordColumns)+" FROM words w WHERE "+where+" ORDER BY w.id", args...)
+	if err != nil {
+		return nil, fmt.Errorf("read words: %w", err)
+	}
+	res := []WordRow{}
 	for rows.Next() {
 		w, scanErr := scanWord(rows)
 		if scanErr != nil {
 			_ = rows.Close()
-			return fmt.Errorf("scan word: %w", scanErr)
+			return nil, fmt.Errorf("scan word: %w", scanErr)
 		}
-		res.Words = append(res.Words, WordRow{Word: w, Deleted: w.DeletedAt != nil})
+		res = append(res, WordRow{Word: w})
+	}
+	return res, closeRows(rows)
+}
+
+func collectLinks(ctx context.Context, q rowsQuerier, where string, args []any, words []WordRow) error {
+	byID := make(map[int64]int, len(words))
+	for i, row := range words {
+		byID[row.ID] = i
+	}
+	rows, err := q.QueryContext(ctx, `SELECT l.word_id, l.category_id FROM word_categories l JOIN categories c ON c.id = l.category_id
+		WHERE l.deleted_at IS NULL AND `+readableBy("c")+` AND l.word_id IN (SELECT w.id FROM words w WHERE `+where+`)
+		ORDER BY l.added_at, l.category_id`, args...)
+	if err != nil {
+		return fmt.Errorf("read word categories: %w", err)
+	}
+	for rows.Next() {
+		var l Link
+		if err = rows.Scan(&l.WordID, &l.CategoryID); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("scan word category: %w", err)
+		}
+		if i, found := byID[l.WordID]; found {
+			words[i].Categories = append(words[i].Categories, l.CategoryID)
+		}
 	}
 	return closeRows(rows)
+}
+
+func queryInt64s(ctx context.Context, q rowsQuerier, query string, args ...any) ([]int64, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query: %w", err)
+	}
+	var res []int64
+	for rows.Next() {
+		var v int64
+		if err = rows.Scan(&v); err != nil {
+			_ = rows.Close()
+			return nil, fmt.Errorf("scan: %w", err)
+		}
+		res = append(res, v)
+	}
+	return res, closeRows(rows)
 }
 
 func collectStudy(ctx context.Context, q rowsQuerier, since int64, args []any, res *Snapshot) error {
@@ -226,8 +291,7 @@ func collectStudy(ctx context.Context, q rowsQuerier, since int64, args []any, r
 func collectCards(ctx context.Context, q rowsQuerier, since int64, args []any, res *Snapshot) error {
 	query := "SELECT " + prefixed("k.", cardColumns) + " FROM cards k"
 	if since < 0 {
-		query += " JOIN words w ON w.id = k.word_id JOIN categories c ON c.id = w.category_id" +
-			" WHERE k.user_name = :user AND k.deleted_at IS NULL AND w.deleted_at IS NULL AND " + readableCategory
+		query += " JOIN words w ON w.id = k.word_id WHERE k.user_name = :user AND k.deleted_at IS NULL AND " + readableWord()
 	} else {
 		query += " WHERE k.user_name = :user AND k.rev > :since AND k.rev <= :until"
 	}

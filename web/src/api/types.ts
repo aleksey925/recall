@@ -22,7 +22,6 @@ export interface Category {
   icon: string | null;
   shared: boolean;
   library_key?: string;
-  copied_from: number | null;
   created_at: number;
   updated_at: number;
   learners?: number;
@@ -36,7 +35,9 @@ export interface Example {
 
 export interface Word {
   id: number;
-  category_id: number;
+  owner: string | null;
+  lang: string;
+  categories: number[];
   term: string;
   transcription: string;
   translation: string;

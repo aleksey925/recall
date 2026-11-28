@@ -11,7 +11,7 @@ export function applyAction(progress: Progress, action: Action, state: LocalStat
     {
       wordExists: (id) => {
         const word = state.words.get(id);
-        return word !== undefined && state.categories.has(word.category_id);
+        return word !== undefined && word.categories.some((c) => state.categories.has(c));
       },
       categoryReadable: (id) => state.categories.has(id),
       prev: (id) => history.get(id),

@@ -22,6 +22,7 @@ import { imageURL, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
+import { categoriesOf, categoryNames } from '../learn/categories';
 import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
 import { daysUntil } from '../learn/day';
@@ -275,7 +276,8 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
 
   const item = typeof current === 'object' ? current : null;
   const word = item === null ? undefined : state.words.get(item.wordId);
-  const category = word === undefined ? undefined : state.categories.get(word.category_id);
+  const categories = word === undefined ? [] : categoriesOf(word, state.categories);
+  const category = categories.find((c) => state.study.has(c.id)) ?? categories[0];
 
   useEffect(() => {
     if (item !== null && (word === undefined || category === undefined)) {
@@ -458,11 +460,11 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         open={menu}
         onClose={() => setMenu(false)}
         title={word?.term ?? ''}
-        subtitle={`${word?.translation ?? ''} · in ${category?.name ?? ''}`}
+        subtitle={`${word?.translation ?? ''} · in ${word === undefined ? '' : categoryNames(word, state.categories)}`}
         testId="card-menu"
       >
         <Group>
-          {category?.owner === session.user && (
+          {word?.owner === session.user && (
             <Row icon={<PencilSimple size={22} weight="light" />} disabled={!online} onClick={() => {
               setMenu(false);
               if (word !== undefined) {
@@ -494,7 +496,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             </Row>
           )}
         </Group>
-        {category?.owner === session.user && (
+        {word?.owner === session.user && word.categories.length === 1 && (
           <Group>
             <Row icon={<Trash size={22} weight="light" />} danger disabled={!online} onClick={() => void remove()}>
               Delete word
@@ -502,7 +504,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
           </Group>
         )}
       </MenuSheet>
-      <CopySheet wordId={copyOf} lang={category?.lang ?? ''} onClose={() => setCopyOf(null)} />
+      <CopySheet wordId={copyOf} onClose={() => setCopyOf(null)} />
     </div>
   );
 }
@@ -548,7 +550,7 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
     let pool = same;
     if (pool.length < 3) {
       pool = [...state.words.values()]
-        .filter((w) => w.id !== word.id && state.categories.get(w.category_id)?.lang === category.lang)
+        .filter((w) => w.id !== word.id && w.lang === word.lang)
         .map((w) => w.id);
     }
     const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);

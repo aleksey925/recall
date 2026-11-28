@@ -135,10 +135,16 @@ export class LocalCopy {
       }
       s.categories.delete(id);
       for (const [wordId, word] of s.words) {
-        if (word.category_id === id) {
-          s.words.delete(wordId);
-          this.dropCards(wordId);
+        if (!word.categories.includes(id)) {
+          continue;
         }
+        const left = word.categories.filter((c) => c !== id);
+        if (left.length > 0) {
+          s.words.set(wordId, { ...word, categories: left });
+          continue;
+        }
+        s.words.delete(wordId);
+        this.dropCards(wordId);
       }
       this.baseStudy.delete(id);
     }
@@ -188,11 +194,13 @@ export class LocalCopy {
     const s = this.current;
     const byCategory = new Map<number, number[]>();
     for (const word of s.words.values()) {
-      const list = byCategory.get(word.category_id);
-      if (list === undefined) {
-        byCategory.set(word.category_id, [word.id]);
-      } else {
-        list.push(word.id);
+      for (const categoryId of word.categories) {
+        const list = byCategory.get(categoryId);
+        if (list === undefined) {
+          byCategory.set(categoryId, [word.id]);
+        } else {
+          list.push(word.id);
+        }
       }
     }
     s.wordsByCategory = byCategory;

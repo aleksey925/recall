@@ -23,7 +23,7 @@ func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 	c, err := scanCategory(tx.queryRow("SELECT "+categoryColumns+" FROM categories WHERE library_key = ?", key))
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return tx.insertCategory(nil, name, lang, icon, nil, &key)
+		return tx.insertCategory(nil, name, lang, icon, &key)
 	case err != nil:
 		return Category{}, fmt.Errorf("read library category %s: %w", key, err)
 	case c.Name != name || c.Lang != lang || !equalPtr(c.Icon, icon) || c.DeletedAt != nil:
@@ -41,7 +41,8 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 	if err != nil {
 		return res, err
 	}
-	words, err := tx.words("category_id = ? AND deleted_at IS NULL ORDER BY id", c.ID)
+	words, err := tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
+		AND deleted_at IS NULL ORDER BY id`, c.ID)
 	if err != nil {
 		return res, err
 	}
@@ -55,8 +56,11 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 		key := search.Norm(row.Term)
 		existing, found := byNorm[key]
 		if !found {
-			id, insertErr := tx.insertWord(c.ID, row)
+			id, insertErr := tx.insertWord(nil, c.Lang, row)
 			if insertErr != nil {
+				return res, insertErr
+			}
+			if _, insertErr = tx.link(id, c.ID); insertErr != nil {
 				return res, insertErr
 			}
 			byNorm[key] = Word{ID: id, Term: row.Term, Transcription: row.Transcription, Translation: row.Translation,

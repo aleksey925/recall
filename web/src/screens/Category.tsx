@@ -66,7 +66,7 @@ export function CategoryScreen() {
           {category.owner === null ? 'Built-in category' : `Shared by ${category.owner}`} · read-only
         </p>
       )}
-      <WordList words={words} lang={category.lang} percent={percent} />
+      <WordList words={words} categoryId={category.id} lang={category.lang} percent={percent} />
       {own && words.length === 0 && <p className={ui.empty}>No words yet</p>}
       {own && (
         <>
@@ -88,7 +88,17 @@ export function CategoryScreen() {
   );
 }
 
-export function WordList({ words, lang, percent = null }: { words: Word[]; lang: string; percent?: number | null }) {
+export function WordList({
+  words,
+  categoryId,
+  lang,
+  percent = null,
+}: {
+  words: Word[];
+  categoryId: number;
+  lang: string;
+  percent?: number | null;
+}) {
   const state = useLocal();
   const navigate = useNavigate();
   const canSpeak = useCanSpeak(lang);
@@ -141,7 +151,7 @@ export function WordList({ words, lang, percent = null }: { words: Word[]; lang:
         </Row>
       </Group>
       {rows.length > 0 && <Group flush>{rows}</Group>}
-      <WordMenu wordId={menu} onClose={() => setMenu(null)} />
+      <WordMenu wordId={menu} categoryId={categoryId} onClose={() => setMenu(null)} />
     </>
   );
 }

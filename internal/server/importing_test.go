@@ -51,9 +51,8 @@ const importFile = `"μπορώ";"боро";"мочь"
 func seedVerbs(t *testing.T, ts *testServer, s session) int64 {
 	t.Helper()
 	c := ts.mkCategory(s, "Verbs")
-	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+`,"term":"ξέρω","translation":"знать","examples":[]}`)
-	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+
-		`,"term":"μένω","transcription":"мэно","translation":"жить, оставаться","examples":[]}`)
+	ts.call(s, http.MethodPost, "/api/words", `{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"ξέρω","translation":"знать","examples":[]}`)
+	ts.call(s, http.MethodPost, "/api/words", `{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"μένω","transcription":"мэно","translation":"жить, оставаться","examples":[]}`)
 	return c
 }
 
@@ -275,8 +274,7 @@ func TestExportThenImportGivesTheSameWords(t *testing.T) {
 	ts := newTestServer(t)
 	s := ts.login(alice)
 	c := seedVerbs(t, ts, s)
-	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+
-		`,"term":"πίνω","translation":"пить","examples":[{"text":"Πίνω #νερό#.","translation":"Я пью воду."}]}`)
+	ts.call(s, http.MethodPost, "/api/words", `{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"πίνω","translation":"пить","examples":[{"text":"Πίνω #νερό#.","translation":"Я пью воду."}]}`)
 
 	// act
 	export := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", c), nil, s.apply)
@@ -341,4 +339,33 @@ func TestBobAndAlicesImportAndExport(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, exportPrivate.Code)
 	assert.Equal(t, http.StatusOK, exportShared.Code)
 	assert.Equal(t, http.StatusGone, useAlicesPlan.Code)
+}
+
+func TestImportUseExistingPutsTheWordIntoTheTarget(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	verbs := seedVerbs(t, ts, s)
+	target := ts.mkCategory(s, "Fresh")
+	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"category_id": strconv.FormatInt(target, 10)}))
+	existing := wordsOf(t, ts, alice, verbs)["ξέρω"]
+
+	// act
+	applied := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[2],"rule":"use"}`)
+	undone := ts.call(s, http.MethodPost, "/api/undo/"+decode[writeResponse](t, applied).UndoID, "")
+
+	// assert
+	require.Equal(t, http.StatusOK, applied.Code, applied.Body.String())
+	sum := decode[struct {
+		Summary store.ImportSummary `json:"summary"`
+	}](t, applied).Summary
+	assert.Equal(t, store.ImportSummary{CategoryID: target, Used: 1}, sum)
+	linked := decode[writeResponse](t, applied).Changes["words"].([]any)
+	require.Len(t, linked, 1)
+	assert.Equal(t, []any{float64(verbs), float64(target)}, linked[0].(map[string]any)["categories"])
+	require.Equal(t, http.StatusOK, undone.Code, undone.Body.String())
+	assert.Empty(t, wordsOf(t, ts, alice, target))
+	kept := wordsOf(t, ts, alice, verbs)["ξέρω"]
+	assert.Equal(t, existing.ID, kept.ID)
+	assert.Equal(t, []int64{verbs}, kept.Categories)
 }

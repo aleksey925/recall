@@ -5,7 +5,7 @@ import type { Example, Word } from './types';
 import { mutate, type WriteResult } from './vocab';
 
 export type RowStatus = 'new' | 'duplicate' | 'same' | 'in_file_dup' | 'error';
-export type Rule = 'skip' | 'update' | 'merge' | 'add';
+export type Rule = 'skip' | 'use' | 'update' | 'merge' | 'add';
 
 export interface PlanRow {
   line: number;
@@ -85,7 +85,7 @@ export interface ApplyInput {
 }
 
 export interface ApplyResult extends WriteResult {
-  summary: { category_id: number; added: number; updated: number; skipped: number };
+  summary: { category_id: number; added: number; used: number; updated: number; skipped: number };
 }
 
 export function applyPlan(session: Session, input: ApplyInput): Promise<ApplyResult> {

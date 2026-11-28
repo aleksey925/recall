@@ -117,7 +117,7 @@ export class SearchIndex {
     for (const word of words) {
       seen.add(word.id);
       const own = isOwn(word);
-      const stamp = `${word.updated_at}:${word.rev}:${word.category_id}:${own}`;
+      const stamp = `${word.updated_at}:${word.rev}:${word.categories.join(",")}:${own}`;
       if (this.entries.get(word.id)?.stamp === stamp) {
         continue;
       }

@@ -43,7 +43,7 @@ func (ts *testServer) mkCategory(s session, name string) int64 {
 func (ts *testServer) mkWord(s session, categoryID int64, term string) int64 {
 	ts.t.Helper()
 	rec := ts.call(s, http.MethodPost, "/api/words",
-		`{"category_id":`+strconv.FormatInt(categoryID, 10)+`,"term":"`+term+`","translation":"x","examples":[]}`)
+		`{"category_ids":[`+strconv.FormatInt(categoryID, 10)+`],"term":"`+term+`","translation":"x","examples":[]}`)
 	require.Equal(ts.t, http.StatusOK, rec.Code, rec.Body.String())
 	return decode[writeResponse](ts.t, rec).ID
 }
@@ -109,10 +109,10 @@ func TestVocabularyErrors(t *testing.T) {
 		{name: "language of a full category", method: http.MethodPatch, target: idPath("/api/categories/{id}", full),
 			body: `{"lang":"en"}`, status: http.StatusConflict, code: "lang_locked"},
 		{name: "move to another language", method: http.MethodPatch, target: idPath("/api/words/{id}", word),
-			body:   `{"category_id":` + strconv.FormatInt(englishID, 10) + `,"term":"a","translation":"b"}`,
+			body:   `{"category_ids":[` + strconv.FormatInt(englishID, 10) + `],"term":"a","translation":"b"}`,
 			status: http.StatusUnprocessableEntity, code: "lang_mismatch"},
 		{name: "empty translation", method: http.MethodPost, target: "/api/words",
-			body:   `{"category_id":` + strconv.FormatInt(full, 10) + `,"term":"a","translation":""}`,
+			body:   `{"category_ids":[` + strconv.FormatInt(full, 10) + `],"term":"a","translation":""}`,
 			status: http.StatusBadRequest, code: "validation", field: "translation"},
 		{name: "bad id", method: http.MethodDelete, target: "/api/words/abc", status: http.StatusNotFound, code: "not_found"},
 		{name: "used undo", method: http.MethodPost, target: "/api/undo/nope", status: http.StatusNotFound, code: "not_found"},
@@ -163,14 +163,19 @@ func TestWordLifecycle(t *testing.T) {
 
 	// act
 	moved := ts.call(s, http.MethodPatch, idPath("/api/words/{id}", word),
-		`{"category_id":`+strconv.FormatInt(other, 10)+`,"term":"μπορώ","translation":"мочь","examples":[{"text":"a","translation":"b"}]}`)
+		`{"category_ids":[`+strconv.FormatInt(other, 10)+`],"term":"μπορώ","translation":"мочь","examples":[{"text":"a","translation":"b"}]}`)
 	copied := ts.call(s, http.MethodPost, idPath("/api/words/{id}/copy", word), `{"category_id":`+strconv.FormatInt(c, 10)+`}`)
+	removed := ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word)+"?category="+strconv.FormatInt(other, 10), "")
 	deleted := ts.call(s, http.MethodDelete, idPath("/api/words/{id}", word), "")
 
 	// assert
 	assert.Equal(t, http.StatusOK, moved.Code, moved.Body.String())
 	assert.Equal(t, http.StatusOK, copied.Code, copied.Body.String())
-	assert.NotEqual(t, word, decode[writeResponse](t, copied).ID)
+	assert.Equal(t, word, decode[writeResponse](t, copied).ID)
+	assert.Equal(t, http.StatusOK, removed.Code, removed.Body.String())
+	left := decode[writeResponse](t, removed).Changes["words"].([]any)
+	require.Len(t, left, 1)
+	assert.Equal(t, []any{float64(c)}, left[0].(map[string]any)["categories"])
 	assert.Equal(t, http.StatusOK, deleted.Code)
 	assert.NotEmpty(t, decode[writeResponse](t, deleted).UndoID)
 }
@@ -183,7 +188,7 @@ func TestPausedWord(t *testing.T) {
 
 	// act
 	rec := ts.call(s, http.MethodPost, "/api/words",
-		`{"category_id":`+strconv.FormatInt(c, 10)+`,"term":"a","translation":"b","start_learning":false}`)
+		`{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"a","translation":"b","start_learning":false}`)
 
 	// assert
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -301,7 +306,7 @@ func TestBobAndAlicesVocabulary(t *testing.T) {
 				}
 				body := tt.body
 				if tt.path == "/api/words" || (tt.word && tt.method == http.MethodPatch) {
-					body = `{"category_id":` + strconv.FormatInt(category, 10) + `,"term":"a","translation":"b"}`
+					body = `{"category_ids":[` + strconv.FormatInt(category, 10) + `],"term":"a","translation":"b"}`
 				}
 				return idPath(tt.path, id), body
 			}

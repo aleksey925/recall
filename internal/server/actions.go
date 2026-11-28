@@ -68,7 +68,7 @@ type txWorld struct {
 }
 
 func (w txWorld) WordExists(id int64) bool {
-	_, _, err := w.tx.ReadableWord(w.user, id)
+	_, err := w.tx.ReadableWord(w.user, id)
 	return err == nil
 }
 
