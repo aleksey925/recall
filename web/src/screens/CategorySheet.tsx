@@ -1,29 +1,23 @@
-import { Check, MagnifyingGlass, Plus } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { Check, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-import { vocab } from "../api/vocab";
-import type { Category } from "../api/types";
-import { IconTile } from "../icons/IconTile";
-import {
-  type CategoryIcon,
-  defaultIcon,
-  iconGroups,
-  searchIcons,
-  suggestIcons,
-} from "../icons/icons";
-import { recall, remember } from "../learn/categories";
-import { langName, languages } from "../langs";
-import { useOnline, useSession } from "../offline/hooks";
-import { LangChip, SheetHeader } from "../shell/Bits";
-import { errorText } from "../shell/errors";
-import { Group, Row } from "../shell/List";
-import { Sheet } from "../shell/Sheet";
-import ui from "../shell/ui.module.css";
+import { vocab } from '../api/vocab';
+import type { Category } from '../api/types';
+import { IconTile } from '../icons/IconTile';
+import { type CategoryIcon, defaultIcon, iconGroups, searchIcons, suggestIcons } from '../icons/icons';
+import { recall, remember } from '../learn/categories';
+import { langName, languages } from '../langs';
+import { useOnline, useSession } from '../offline/hooks';
+import { LangChip, SheetHeader } from '../shell/Bits';
+import { errorText } from '../shell/errors';
+import { Group, Row } from '../shell/List';
+import { Sheet } from '../shell/Sheet';
+import ui from '../shell/ui.module.css';
 
-import c from "./categorySheet.module.css";
+import c from './categorySheet.module.css';
 
-const lastLangKey = "recall.category.lang";
+const lastLangKey = 'recall.category.lang';
 
 interface Props {
   open: boolean;
@@ -36,24 +30,14 @@ interface Props {
   onPick?: (name: string, lang: string, icon: string) => void;
 }
 
-function IconGrid({
-  list,
-  selected,
-  onSelect,
-}: {
-  list: readonly CategoryIcon[];
-  selected: string;
-  onSelect: (id: string) => void;
-}) {
+function IconGrid({ list, selected, onSelect }: { list: readonly CategoryIcon[]; selected: string; onSelect: (id: string) => void }) {
   return (
     <div className={c.grid}>
       {list.map((icon) => (
         <button
           key={icon.id}
           type="button"
-          className={
-            icon.id === selected ? `${c.cell} ${c.cellSelected}` : c.cell
-          }
+          className={icon.id === selected ? `${c.cell} ${c.cellSelected}` : c.cell}
           aria-label={icon.id}
           aria-pressed={icon.id === selected}
           onClick={() => onSelect(icon.id)}
@@ -66,40 +50,29 @@ function IconGrid({
   );
 }
 
-export function CategorySheet({
-  open,
-  onClose,
-  onSaved,
-  category,
-  hasWords = false,
-  initialName = "",
-  defaultLang = "",
-  onPick,
-}: Props) {
+export function CategorySheet({ open, onClose, onSaved, category, hasWords = false, initialName = '', defaultLang = '', onPick }: Props) {
   const session = useSession();
   const online = useOnline();
-  const [name, setName] = useState("");
-  const [lang, setLang] = useState("el");
-  const [icon, setIcon] = useState("");
-  const [query, setQuery] = useState("");
+  const [name, setName] = useState('');
+  const [lang, setLang] = useState('el');
+  const [icon, setIcon] = useState('');
+  const [query, setQuery] = useState('');
   const [langSheet, setLangSheet] = useState(false);
   const [other, setOther] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const picker = useRef<HTMLDivElement>(null);
   const otherInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
-      const startLang =
-        category?.lang ??
-        (defaultLang !== "" ? defaultLang : recall(lastLangKey, "el"));
+      const startLang = category?.lang ?? (defaultLang !== '' ? defaultLang : recall(lastLangKey, 'el'));
       setName(category?.name ?? initialName);
       setLang(startLang);
-      setIcon(category === undefined ? defaultIcon : (category.icon ?? ""));
-      setQuery("");
+      setIcon(category === undefined ? defaultIcon : (category.icon ?? ''));
+      setQuery('');
       setOther(!languages.some((l) => l.code === startLang));
-      setError("");
+      setError('');
     }
   }, [open, category, initialName, defaultLang]);
 
@@ -111,7 +84,7 @@ export function CategorySheet({
       return;
     }
     setBusy(true);
-    setError("");
+    setError('');
     try {
       if (category === undefined) {
         const res = await vocab.createCategory(session, name, lang, icon);
@@ -120,11 +93,7 @@ export function CategorySheet({
           onSaved?.(res.id);
         }
       } else {
-        await vocab.updateCategory(session, category.id, {
-          name,
-          icon,
-          ...(lang === category.lang ? {} : { lang }),
-        });
+        await vocab.updateCategory(session, category.id, { name, icon, ...(lang === category.lang ? {} : { lang }) });
         onClose();
         onSaved?.(category.id);
       }
@@ -137,24 +106,19 @@ export function CategorySheet({
 
   const langLocked = category !== undefined && hasWords;
   const matching = searchIcons(query);
-  const suggested = query === "" ? suggestIcons(name) : [];
+  const suggested = query === '' ? suggestIcons(name) : [];
   const groups = iconGroups
-    .map((group) => ({
-      ...group,
-      list: matching.filter((entry) => entry.group === group.key),
-    }))
+    .map((group) => ({ ...group, list: matching.filter((entry) => entry.group === group.key) }))
     .filter((group) => group.list.length > 0);
 
   return (
     <Sheet open={open} onClose={onClose} plain testId="category-sheet">
       <SheetHeader
-        title={category === undefined ? "New category" : "Edit category"}
+        title={category === undefined ? 'New category' : 'Edit category'}
         onClose={onClose}
         action="Save"
         onAction={() => void save()}
-        actionDisabled={
-          busy || !online || name.trim() === "" || lang.trim() === ""
-        }
+        actionDisabled={busy || !online || name.trim() === '' || lang.trim() === ''}
         actionTestId="category-save"
       />
       <div className={c.top}>
@@ -162,12 +126,7 @@ export function CategorySheet({
           type="button"
           className={c.preview}
           aria-label="Choose an icon"
-          onClick={() =>
-            picker.current?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            })
-          }
+          onClick={() => picker.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           data-testid="category-icon"
         >
           <IconTile icon={icon} name={name} large />
@@ -184,20 +143,13 @@ export function CategorySheet({
           />
         </div>
       </div>
-      {error !== "" && <p className={ui.error}>{error}</p>}
+      {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
-        <Row
-          hint={<span className={ui.value}>{langName(lang)}</span>}
-          onClick={() => setLangSheet(true)}
-          disabled={langLocked}
-          testId="category-lang"
-        >
+        <Row hint={<span className={ui.value}>{langName(lang)}</span>} onClick={() => setLangSheet(true)} disabled={langLocked} testId="category-lang">
           Language
         </Row>
       </Group>
-      {langLocked && (
-        <p className={ui.hint}>A category with words keeps its language.</p>
-      )}
+      {langLocked && <p className={ui.hint}>A category with words keeps its language.</p>}
       <div ref={picker} className={c.pickerAnchor}>
         <Group label="Icon">
           <div className={c.picker}>
@@ -224,11 +176,7 @@ export function CategorySheet({
             {groups.map((group) => (
               <div key={group.key}>
                 <div className={c.groupLabel}>{group.label}</div>
-                <IconGrid
-                  list={group.list}
-                  selected={icon}
-                  onSelect={setIcon}
-                />
+                <IconGrid list={group.list} selected={icon} onSelect={setIcon} />
               </div>
             ))}
             {groups.length === 0 && <p className={c.none}>No icons found</p>}
@@ -246,11 +194,7 @@ export function CategorySheet({
                 setOther(false);
                 setLangSheet(false);
               }}
-              end={
-                !other && lang === l.code ? (
-                  <Check size={20} className={ui.check} />
-                ) : undefined
-              }
+              end={!other && lang === l.code ? <Check size={20} className={ui.check} /> : undefined}
               testId={`lang-${l.code}`}
             >
               {l.name}
@@ -284,10 +228,7 @@ export function CategorySheet({
             </Row>
           )}
         </Group>
-        <p className={ui.hint}>
-          The language sets pronunciation and field labels. Translations are
-          always in your native language.
-        </p>
+        <p className={ui.hint}>The language sets pronunciation and field labels. Translations are always in your native language.</p>
       </Sheet>
     </Sheet>
   );

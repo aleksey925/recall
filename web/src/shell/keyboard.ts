@@ -33,14 +33,13 @@ export function watchKeyboard(): void {
   viewport.addEventListener('scroll', update);
 }
 
-export function openKeyboard(): void {
+export function openKeyboard(label: string): void {
   const proxy = document.createElement('input');
-  proxy.setAttribute('aria-hidden', 'true');
+  proxy.setAttribute('aria-label', label);
   proxy.tabIndex = -1;
+  proxy.dataset.testid = 'keyboard-proxy';
   proxy.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px';
   document.body.append(proxy);
   proxy.focus({ preventScroll: true });
-  const drop = () => proxy.remove();
-  proxy.addEventListener('blur', drop, { once: true });
-  window.setTimeout(drop, 1000);
+  proxy.addEventListener('blur', () => proxy.remove(), { once: true });
 }
