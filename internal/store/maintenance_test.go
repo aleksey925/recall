@@ -60,6 +60,7 @@ func TestCleanupKeepsStudyRemovals(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, CleanupStats{}, stats)
 	got := snapshot(t, s, alice, since)
+	require.Len(t, want.StudySet, 1)
 	assert.Equal(t, want.StudySet, got.StudySet)
 	assert.False(t, got.Full)
 }
@@ -67,8 +68,10 @@ func TestCleanupKeepsStudyRemovals(t *testing.T) {
 func TestCleanupPurgesOldActions(t *testing.T) {
 	// arrange
 	s, clock := newStore(t)
-	saved := map[string]int64{"old": testNow.Unix(), "recent": testNow.Add(ActionAge).Unix()}
-	for id, at := range saved {
+	at := testNow.Add(-29 * 24 * time.Hour).Unix()
+	received := map[string]time.Time{"old": testNow, "recent": testNow.Add(ActionAge)}
+	for id, when := range received {
+		clock.now = when
 		require.NoError(t, txErr(s, func(tx *Tx) error {
 			return tx.SaveAction(alice, Action{ID: id, Action: "got", Result: ResultApplied, At: at})
 		}))
@@ -82,7 +85,7 @@ func TestCleanupPurgesOldActions(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), stats.Actions)
 	kept := map[string]bool{}
-	for id := range saved {
+	for id := range received {
 		_, kept[id] = inTx2(t, s, func(tx *Tx) (string, bool, error) { return tx.ActionResult(alice, id) })
 	}
 	assert.Equal(t, map[string]bool{"old": false, "recent": true}, kept)

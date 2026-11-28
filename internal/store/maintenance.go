@@ -54,7 +54,7 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 			{&st.Images, "DELETE FROM images WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
 				[]any{tx.now - int64(ImageAge/time.Second)}},
 			{&st.Undo, "DELETE FROM undo_log WHERE expires_at < ?", []any{tx.now}},
-			{&st.Actions, "DELETE FROM actions WHERE at < ?", []any{tx.now - int64(ActionAge/time.Second)}},
+			{&st.Actions, "DELETE FROM actions WHERE received_at < ?", []any{tx.now - int64(ActionAge/time.Second)}},
 		}
 		for _, step := range steps {
 			res, err := tx.exec(step.query, step.args...)
