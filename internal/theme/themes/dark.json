@@ -34,6 +34,16 @@
     "overlay": "#00000073",
     "sheetBackdrop": "#000000",
     "pressed": "#FFFFFF1F",
-    "shadow": "0 8px 24px #00000080"
+    "shadow": "0 8px 24px #00000080",
+    "loginBg": "#000000",
+    "loginText": "#FFFFFF",
+    "loginMark1": "#1F1F1F",
+    "loginMark2": "#4A4A4A",
+    "loginMark3": "#8F8F8F",
+    "loginSub": "#8A8A8A",
+    "loginField": "#141414",
+    "loginSeparator": "#262626",
+    "loginPlaceholder": "#5F5F5F",
+    "loginNote": "#777777"
   }
 }

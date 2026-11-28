@@ -22,8 +22,7 @@ const (
 
 type loginData struct {
 	Static   string
-	LightBar string
-	DarkBar  string
+	Bar      string
 	From     string
 	Username string
 	Error    string
@@ -31,8 +30,7 @@ type loginData struct {
 
 func (wb *Web) loginBytes(data loginData) ([]byte, error) {
 	data.Static = wb.staticBase()
-	data.LightBar = theme.Get(theme.Light).Color("bg")
-	data.DarkBar = theme.Get(theme.Dark).Color("bg")
+	data.Bar = theme.Get(theme.Dark).Color("loginBg")
 	var buf bytes.Buffer
 	if err := wb.templates.ExecuteTemplate(&buf, "login.html", data); err != nil {
 		return nil, fmt.Errorf("render the sign-in page: %w", err)

@@ -44,6 +44,7 @@ const shellTemplate = `<!doctype html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="recall">
 <title>recall</title>
+<link rel="icon" href="{{.Static}}/favicon.ico" sizes="48x48">
 <link rel="icon" href="{{.Static}}/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{.Static}}/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">

@@ -41,6 +41,10 @@ screens by these numbers.
 - Choose categories (02), the word form (10, 14, 28) and import (20, 21, 23)
   are sheets over the screen they were opened from, with their own address
   ([touch](touch.md#screens-that-are-sheets)).
+- The sign-in screen (24) is black in both themes, as the app icon. Its colors
+  are the `login*` tokens, the same in the light and the dark theme. The four
+  lines of "Recall" on top are text in Inter 800 from the app font files, not a
+  picture; only the last line is read by a screen reader.
 
 - The content of a screen starts at `safe-area-inset-top + 4px` (`.content` and
   `.full` in `web/src/shell/shell.module.css`), and a screen adds no top margin

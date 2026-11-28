@@ -554,5 +554,12 @@ func TestManifest(t *testing.T) {
 	assert.Equal(t, "recall", m.Name)
 	assert.Equal(t, "recall", m.ShortName)
 	assert.Equal(t, "standalone", m.Display)
-	assert.Len(t, m.Icons, 3)
+	base := ts.web.staticBase() + "/icons/"
+	assert.Equal(t, []manifestIcon{
+		{Src: base + "favicon-48.png", Sizes: "48x48", Type: "image/png", Purpose: "any"},
+		{Src: base + "icon-192.png", Sizes: "192x192", Type: "image/png", Purpose: "any"},
+		{Src: base + "icon-512.png", Sizes: "512x512", Type: "image/png", Purpose: "any"},
+		{Src: base + "icon-maskable-192.png", Sizes: "192x192", Type: "image/png", Purpose: "maskable"},
+		{Src: base + "icon-maskable-512.png", Sizes: "512x512", Type: "image/png", Purpose: "maskable"},
+	}, m.Icons)
 }

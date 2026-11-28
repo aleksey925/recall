@@ -33,6 +33,16 @@
   --recall-sheetBackdrop: #D1D1D6;
   --recall-pressed: #0000001A;
   --recall-shadow: 0 8px 24px #0000001F;
+  --recall-loginBg: #000000;
+  --recall-loginText: #FFFFFF;
+  --recall-loginMark1: #1F1F1F;
+  --recall-loginMark2: #4A4A4A;
+  --recall-loginMark3: #8F8F8F;
+  --recall-loginSub: #8A8A8A;
+  --recall-loginField: #141414;
+  --recall-loginSeparator: #262626;
+  --recall-loginPlaceholder: #5F5F5F;
+  --recall-loginNote: #777777;
   --recall-font-smoothing: auto;
   color-scheme: light;
 }
@@ -71,6 +81,16 @@
   --recall-sheetBackdrop: #000000;
   --recall-pressed: #FFFFFF1F;
   --recall-shadow: 0 8px 24px #00000080;
+  --recall-loginBg: #000000;
+  --recall-loginText: #FFFFFF;
+  --recall-loginMark1: #1F1F1F;
+  --recall-loginMark2: #4A4A4A;
+  --recall-loginMark3: #8F8F8F;
+  --recall-loginSub: #8A8A8A;
+  --recall-loginField: #141414;
+  --recall-loginSeparator: #262626;
+  --recall-loginPlaceholder: #5F5F5F;
+  --recall-loginNote: #777777;
   --recall-font-smoothing: antialiased;
   color-scheme: dark;
 }
@@ -110,6 +130,16 @@
     --recall-sheetBackdrop: #000000;
     --recall-pressed: #FFFFFF1F;
     --recall-shadow: 0 8px 24px #00000080;
+    --recall-loginBg: #000000;
+    --recall-loginText: #FFFFFF;
+    --recall-loginMark1: #1F1F1F;
+    --recall-loginMark2: #4A4A4A;
+    --recall-loginMark3: #8F8F8F;
+    --recall-loginSub: #8A8A8A;
+    --recall-loginField: #141414;
+    --recall-loginSeparator: #262626;
+    --recall-loginPlaceholder: #5F5F5F;
+    --recall-loginNote: #777777;
     --recall-font-smoothing: antialiased;
     color-scheme: dark;
   }

@@ -32,7 +32,7 @@ func (wb *Web) newWorker() ([]byte, error) {
 	}
 	list := make([]string, 0, len(names)+1)
 	for _, name := range names {
-		if name == appManifest || name == appDir+"/index.html" || strings.HasPrefix(name, "sw/") || name == "logo.svg" {
+		if name == appManifest || name == appDir+"/index.html" || strings.HasPrefix(name, "sw/") {
 			continue
 		}
 		list = append(list, wb.staticBase()+"/"+name)
@@ -84,8 +84,10 @@ func (wb *Web) manifestHandler(w http.ResponseWriter, _ *http.Request) {
 		Name: "recall", ShortName: "recall", StartURL: "/", Scope: "/", Display: "standalone",
 		ThemeColor: bar, BackgroundColor: bar,
 		Icons: []manifestIcon{
+			{Src: base + "favicon-48.png", Sizes: "48x48", Type: "image/png", Purpose: "any"},
 			{Src: base + "icon-192.png", Sizes: "192x192", Type: "image/png", Purpose: "any"},
 			{Src: base + "icon-512.png", Sizes: "512x512", Type: "image/png", Purpose: "any"},
+			{Src: base + "icon-maskable-192.png", Sizes: "192x192", Type: "image/png", Purpose: "maskable"},
 			{Src: base + "icon-maskable-512.png", Sizes: "512x512", Type: "image/png", Purpose: "maskable"},
 		},
 	})
