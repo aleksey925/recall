@@ -59,17 +59,34 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
   const [order, setOrder] = useState<Order>(() => recall(orderKey, 'newest') as Order);
   const [open, setOpen] = useState<number | null>(null);
   const sorted = useMemo(() => {
-    const list = [...words];
+    const list = words.map((word) => ({ word, status: wordStatus(word, state.cards, state.settings) }));
     if (order === 'newest') {
-      list.sort((a, b) => b.created_at - a.created_at || b.id - a.id);
+      list.sort((a, b) => b.word.created_at - a.word.created_at || b.word.id - a.word.id);
     } else if (order === 'alpha') {
-      list.sort((a, b) => a.term.localeCompare(b.term));
+      list.sort((a, b) => a.word.term.localeCompare(b.word.term));
     } else {
-      const rank = (w: Word) => statusRank[wordStatus(w, state.cards, state.settings).kind];
-      list.sort((a, b) => rank(a) - rank(b) || a.term.localeCompare(b.term));
+      list.sort((a, b) => statusRank[a.status.kind] - statusRank[b.status.kind] || a.word.term.localeCompare(b.word.term));
     }
     return list;
   }, [words, order, state.cards, state.settings]);
+  const speechRate = state.settings.speech_rate;
+  const rows = useMemo(
+    () =>
+      sorted.map(({ word, status }) => (
+        <WordRow
+          key={word.id}
+          color={status.color}
+          meta={status.label}
+          term={word.term}
+          translation={word.translation}
+          canPlay={canSpeak}
+          onOpen={() => setOpen(word.id)}
+          onPlay={() => void speech.speak(word.term, lang, speechRate)}
+          testId="word-row"
+        />
+      )),
+    [sorted, canSpeak, lang, speechRate],
+  );
   return (
     <>
       <Group label={label ?? `Words · ${words.length}`}>
@@ -86,26 +103,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
           Word order
         </Row>
       </Group>
-      {sorted.length > 0 && (
-        <Group flush>
-          {sorted.map((word) => {
-            const status = wordStatus(word, state.cards, state.settings);
-            return (
-              <WordRow
-                key={word.id}
-                color={status.color}
-                meta={status.label}
-                term={word.term}
-                translation={word.translation}
-                canPlay={canSpeak}
-                onOpen={() => setOpen(word.id)}
-                onPlay={() => void speech.speak(word.term, lang, state.settings.speech_rate)}
-                testId="word-row"
-              />
-            );
-          })}
-        </Group>
-      )}
+      {rows.length > 0 && <Group flush>{rows}</Group>}
       <WordSheet wordId={open} onClose={() => setOpen(null)} />
     </>
   );

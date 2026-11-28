@@ -26,7 +26,10 @@ interface Entry {
   word: Word;
   own: boolean;
   fields: Field[];
+  termLength: number;
 }
+
+const collator = new Intl.Collator();
 
 function field(text: string): Field {
   const raw = text.toLowerCase().trim();
@@ -123,6 +126,7 @@ export class SearchIndex {
         own,
         stamp,
         fields: [field(word.term), field(word.translation), field(word.transcription)],
+        termLength: [...word.term].length,
       });
     }
     for (const id of this.entries.keys()) {
@@ -145,7 +149,7 @@ export class SearchIndex {
       return [];
     }
     const whole = text.toLowerCase().trim();
-    const hits: Hit[] = [];
+    const hits: { hit: Hit; termLength: number }[] = [];
     for (const entry of this.entries.values()) {
       let best: Hit | null = null;
       entry.fields.forEach((f, index) => {
@@ -166,18 +170,18 @@ export class SearchIndex {
         }
       });
       if (best !== null) {
-        hits.push(best);
+        hits.push({ hit: best, termLength: entry.termLength });
       }
     }
     hits.sort(
       (a, b) =>
-        a.rank - b.rank ||
-        a.field - b.field ||
-        Number(b.own) - Number(a.own) ||
-        [...a.word.term].length - [...b.word.term].length ||
-        a.word.term.localeCompare(b.word.term),
+        a.hit.rank - b.hit.rank ||
+        a.hit.field - b.hit.field ||
+        Number(b.hit.own) - Number(a.hit.own) ||
+        a.termLength - b.termLength ||
+        collator.compare(a.hit.word.term, b.hit.word.term),
     );
-    return hits.slice(0, maxResults);
+    return hits.slice(0, maxResults).map((h) => h.hit);
   }
 }
 

@@ -84,13 +84,14 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
   const words = tx.objectStore('words');
   const study = tx.objectStore('study_set');
   const cards = tx.objectStore('cards');
+  const puts: Promise<unknown>[] = [];
   if (snap.full) {
     await Promise.all(dataStores.map((name) => tx.objectStore(name).clear()));
   }
   await tx.objectStore('settings').put(snap.settings, 'settings');
   for (const row of snap.categories) {
     if (!isDeleted(row)) {
-      await categories.put(row);
+      puts.push(categories.put(row));
       continue;
     }
     await categories.delete(row.id as number);
@@ -105,27 +106,27 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
       await words.delete(row.id as number);
       await deleteCards(cards, row.id as number);
     } else {
-      await words.put(row);
+      puts.push(words.put(row));
     }
   }
   for (const row of snap.study_set) {
     if (isDeleted(row)) {
       await study.delete(row.category_id as number);
     } else {
-      await study.put(row);
+      puts.push(study.put(row));
     }
   }
   for (const row of snap.cards) {
     if (isDeleted(row)) {
       await cards.delete([row.word_id as number, row.direction as string]);
     } else {
-      await cards.put(row);
+      puts.push(cards.put(row));
     }
   }
   if (!keepRev) {
-    await tx.objectStore('meta').put(snap.rev, 'rev');
+    puts.push(tx.objectStore('meta').put(snap.rev, 'rev'));
   }
-  await tx.done;
+  await Promise.all([...puts, tx.done]);
 }
 
 async function deleteCards(cards: CardStore, wordId: number): Promise<void> {

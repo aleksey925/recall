@@ -98,8 +98,9 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
 
   onLoading();
   let me;
+  let snap;
   try {
-    me = await getMe();
+    [me, snap] = await Promise.all([getMe(), getSnapshot(null)]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       goToLogin();
@@ -111,7 +112,6 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   setCsrf(me.csrf);
   const session = await open(me.user);
   await setMeta(session.db, 'csrf', me.csrf);
-  const snap = await getSnapshot(null);
   await applySnapshot(session.db, snap);
   session.copy.applySnapshot(snap);
   if (typeof navigator !== 'undefined' && navigator.storage?.persist !== undefined) {
