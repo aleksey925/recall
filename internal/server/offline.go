@@ -81,7 +81,7 @@ func (wb *Web) manifestHandler(w http.ResponseWriter, _ *http.Request) {
 	base := wb.staticBase() + "/icons/"
 	bar := theme.Get(theme.Light).Color("bg")
 	writeManifest(w, webManifest{
-		Name: "recall", ShortName: "recall", StartURL: "/", Scope: "/", Display: "standalone",
+		Name: "Recall", ShortName: "Recall", StartURL: "/", Scope: "/", Display: "standalone",
 		ThemeColor: bar, BackgroundColor: bar,
 		Icons: []manifestIcon{
 			{Src: base + "favicon-48.png", Sizes: "48x48", Type: "image/png", Purpose: "any"},

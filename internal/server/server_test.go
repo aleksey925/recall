@@ -551,8 +551,8 @@ func TestManifest(t *testing.T) {
 	// assert
 	require.Equal(t, http.StatusOK, rec.Code)
 	m := decode[webManifest](t, rec)
-	assert.Equal(t, "recall", m.Name)
-	assert.Equal(t, "recall", m.ShortName)
+	assert.Equal(t, "Recall", m.Name)
+	assert.Equal(t, "Recall", m.ShortName)
 	assert.Equal(t, "standalone", m.Display)
 	base := ts.web.staticBase() + "/icons/"
 	assert.Equal(t, []manifestIcon{
