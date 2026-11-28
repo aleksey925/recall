@@ -127,6 +127,9 @@ screens by these numbers.
   can still be undone.
 - No new words left looks again when the local data change, so the words of
   categories chosen in Choose categories come at once.
+- The Review tab shows the number of words due in a blue badge after its name,
+  inside the tab: a badge over the top edge of the tab went under the strip
+  over the status bar.
 - The card actions (07) are a menu sheet with the word and "translation · in
   Animals" on top, in groups: Edit (own word), Copy to category…; Show this
   word later (new word), Mark as already known, Reset word progress (review
