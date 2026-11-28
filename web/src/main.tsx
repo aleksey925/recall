@@ -14,9 +14,11 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './App.tsx';
 import { watchUpdates } from './offline/update';
+import { watchKeyboard } from './shell/keyboard';
 import { applyTheme, themeChoice } from './theme';
 
 applyTheme(themeChoice());
+watchKeyboard();
 document.addEventListener('touchstart', () => undefined, { passive: true });
 
 const root = document.getElementById('recall-root');

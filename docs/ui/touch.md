@@ -109,3 +109,7 @@ and the keyboard. The code is in `web/src/shell/`.
   translation no capital letter. A field in the language of the category
   carries it in `lang`; an example keeps the capital letter of a sentence.
   Search fields show a Search key, and a language code takes no capital letter.
+- A sheet stands on the on-screen keyboard instead of under it.
+  `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
+  height the keyboard covers, and `--keyboard-top`, how far the browser
+  scrolled to show the field; both are zero while the page is zoomed in.

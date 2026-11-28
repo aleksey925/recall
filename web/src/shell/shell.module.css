@@ -308,8 +308,8 @@ button.row:not(:disabled):active {
 .page {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 10px);
-  bottom: 0;
+  top: calc(env(safe-area-inset-top) + 10px + var(--keyboard-top, 0px));
+  bottom: var(--keyboard, 0px);
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
@@ -353,11 +353,11 @@ button.row:not(:disabled):active {
 .sheet {
   position: fixed;
   left: 50%;
-  bottom: 0;
+  bottom: var(--keyboard, 0px);
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
-  max-height: 92dvh;
+  max-height: calc(92dvh - var(--keyboard, 0px) - var(--keyboard-top, 0px));
   overflow-y: auto;
   box-sizing: border-box;
   background: var(--recall-card);
@@ -372,11 +372,11 @@ button.row:not(:disabled):active {
 .actionSheet {
   position: fixed;
   left: 50%;
-  bottom: 0;
+  bottom: var(--keyboard, 0px);
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
-  max-height: 92dvh;
+  max-height: calc(92dvh - var(--keyboard, 0px) - var(--keyboard-top, 0px));
   overflow-y: auto;
   box-sizing: border-box;
   padding: 0 8px calc(env(safe-area-inset-bottom) + 8px);
