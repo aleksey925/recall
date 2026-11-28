@@ -164,6 +164,7 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("POST /api/words/{id}/copy", wb.withID(wb.apiCopyWord))
 	mutating.HandleFunc("POST /api/images", wb.apiUploadImage)
 	mutating.HandleFunc("POST /api/undo/{id}", wb.apiUndo)
+	mutating.HandleFunc("POST /api/actions", wb.apiActions)
 
 	router.HandleFunc("GET /api/{path...}", func(w http.ResponseWriter, _ *http.Request) {
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")

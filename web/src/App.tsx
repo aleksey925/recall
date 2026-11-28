@@ -10,6 +10,7 @@ import { Choose } from './screens/Choose';
 import { Main } from './screens/Main';
 import { Menu } from './screens/Menu';
 import { Settings } from './screens/Settings';
+import { Study } from './screens/Study';
 import { Stub } from './screens/Stub';
 import { Vocabulary } from './screens/Vocabulary';
 import { WordFormScreen } from './screens/WordForm';
@@ -57,7 +58,7 @@ const router = createBrowserRouter([
     element: <FullLayout />,
     children: [
       { path: '/choose', element: <Choose /> },
-      { path: '/study/:mode', element: <Stub title={t.screens.study} /> },
+      { path: '/study/:mode', element: <Study /> },
       { path: '/words/new', element: <WordFormScreen /> },
       { path: '/words/:id/edit', element: <WordFormScreen /> },
       { path: '/import', element: <Stub title={t.screens.import} /> },

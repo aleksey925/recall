@@ -333,7 +333,7 @@ CREATE TABLE actions (                    -- журнал действий из 
   direction   TEXT,                       -- для got / missed
   category_id INTEGER,                    -- для study_add / study_remove
   ref_id      TEXT,                       -- для undo: id отменяемого действия
-  prev_json   TEXT,                       -- состояние ВСЕХ затронутых строк до действия; null-запись = строки не было
+  prev_json   TEXT,                       -- все затронутые строки до и после действия; null = строки не было
   result      TEXT NOT NULL,              -- applied | skipped | undone
   at          INTEGER NOT NULL,           -- время на устройстве (с поправкой, см. «Офлайн»)
   received_at INTEGER NOT NULL

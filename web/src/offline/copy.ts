@@ -1,6 +1,8 @@
 import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { cardKey, isDeleted } from '../api/types';
 
+import type { Change, Progress } from '../srs/apply';
+
 import type { StoredRows } from './db';
 
 export interface LocalState {
@@ -16,12 +18,9 @@ export interface LocalState {
   queue: readonly Action[];
 }
 
-export interface Progress {
-  cards: Map<string, Card>;
-  study: Map<number, StudyEntry>;
-}
+export type { Progress };
 
-export type Applier = (progress: Progress, action: Action, state: LocalState) => void;
+export type Applier = (progress: Progress, action: Action, state: LocalState, history: Map<string, Change>) => Change | null;
 
 export const defaultSettings: Settings = {
   native_lang: 'ru',
@@ -41,6 +40,7 @@ export class LocalCopy {
   private baseCards = new Map<string, Card>();
   private baseStudy = new Map<number, StudyEntry>();
   private listeners = new Set<Listener>();
+  private readonly history = new Map<string, Change>();
   private current: LocalState;
   private readonly applier: Applier;
 
@@ -113,7 +113,7 @@ export class LocalCopy {
     const s = this.current;
     s.queue = [...s.queue, action];
     const progress = { cards: new Map(s.cards), study: new Map(s.study) };
-    this.applier(progress, action, s);
+    this.record(action, this.applier(progress, action, s, this.history));
     s.cards = progress.cards;
     s.study = progress.study;
     this.changed();
@@ -167,6 +167,18 @@ export class LocalCopy {
     }
   }
 
+  changeOf(actionId: string): Change | undefined {
+    return this.history.get(actionId);
+  }
+
+  private record(action: Action, change: Change | null): void {
+    if (change === null) {
+      this.history.delete(action.id);
+    } else {
+      this.history.set(action.id, change);
+    }
+  }
+
   private dropCards(wordId: number): void {
     this.baseCards.delete(cardKey(wordId, 'fwd'));
     this.baseCards.delete(cardKey(wordId, 'rev'));
@@ -186,7 +198,7 @@ export class LocalCopy {
     s.wordsByCategory = byCategory;
     const progress = { cards: new Map(this.baseCards), study: new Map(this.baseStudy) };
     for (const action of s.queue) {
-      this.applier(progress, action, s);
+      this.record(action, this.applier(progress, action, s, this.history));
     }
     s.cards = progress.cards;
     s.study = progress.study;

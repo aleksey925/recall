@@ -319,6 +319,7 @@ function WordForm({ word }: { word?: Word }) {
             checked={word === undefined ? learning : !learning}
             onChange={(value) => setLearning(word === undefined ? value : !value)}
             label={word === undefined ? 'Start learning this word' : 'Learning paused'}
+            disabled={fwd !== undefined && fwd.state !== 'queued' && fwd.state !== 'paused'}
             testId="word-learning"
           />
         </div>

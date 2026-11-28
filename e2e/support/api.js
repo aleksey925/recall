@@ -1,0 +1,49 @@
+async function seedCategory(page, name, words) {
+    return page.evaluate(async ({name, words}) => {
+        const me = await (await fetch('/api/me')).json();
+        const call = async (method, path, body) => {
+            const res = await fetch(path, {
+                method, headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify(body),
+            });
+            if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
+            return res.json();
+        };
+        const category = await call('POST', '/api/categories', {name, lang: 'el'});
+        for (const [term, translation] of words) {
+            await call('POST', '/api/words', {category_id: category.id, term, translation, examples: []});
+        }
+        return category.id;
+    }, {name, words});
+}
+
+async function localCards(page, user) {
+    return page.evaluate((user) => new Promise((resolve, reject) => {
+        const open = indexedDB.open(`recall-${user}`);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+            const tx = open.result.transaction('cards', 'readonly');
+            const req = tx.objectStore('cards').getAll();
+            req.onsuccess = () => {
+                resolve(req.result);
+                open.result.close();
+            };
+            req.onerror = () => reject(req.error);
+        };
+    }), user);
+}
+
+async function pendingCount(page, user) {
+    return page.evaluate((user) => new Promise((resolve, reject) => {
+        const open = indexedDB.open(`recall-${user}`);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+            const req = open.result.transaction('queue', 'readonly').objectStore('queue').count();
+            req.onsuccess = () => {
+                resolve(req.result);
+                open.result.close();
+            };
+        };
+    }), user);
+}
+
+module.exports = {seedCategory, localCards, pendingCount};

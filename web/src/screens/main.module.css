@@ -16,3 +16,39 @@
 .accent {
   color: var(--recall-accent);
 }
+
+.label {
+  font-size: 13px;
+  color: var(--recall-textSecondary);
+  padding: 0 16px;
+}
+
+.chips {
+  display: flex;
+  gap: 4px;
+}
+
+.learn {
+  color: var(--recall-learning);
+}
+
+.review {
+  color: var(--recall-review);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--recall-card);
+  color: var(--recall-textSecondary);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.syncing {
+  text-align: center;
+  color: var(--recall-textFaint);
+  font-size: 13px;
+}

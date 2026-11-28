@@ -46,3 +46,12 @@ func (tx *Tx) StudyEntry(user string, categoryID int64) (StudyEntry, bool, error
 	}
 	return e, !removed, nil
 }
+
+func (tx *Tx) PutStudy(user string, categoryID, addedAt int64) error {
+	if _, err := tx.exec(`INSERT INTO study_set (user_name, category_id, added_at, removed, rev) VALUES (?, ?, ?, 0, ?)
+		ON CONFLICT (user_name, category_id) DO UPDATE SET added_at = excluded.added_at, removed = 0, rev = excluded.rev`,
+		user, categoryID, addedAt, tx.rev); err != nil {
+		return fmt.Errorf("put study row: %w", err)
+	}
+	return nil
+}

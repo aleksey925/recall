@@ -3,16 +3,19 @@ import { describe, expect, test } from 'vitest';
 import type { Action } from '../api/types';
 import { cardKey } from '../api/types';
 
+import type { Change } from '../srs/apply';
+
 import { LocalCopy, type Progress } from './copy';
 import { card, category, snapshot, word } from './testdata';
 
-function bumpReps(progress: Progress, action: Action): void {
+function bumpReps(progress: Progress, action: Action): Change | null {
   if (action.word_id === undefined) {
-    return;
+    return null;
   }
   const key = cardKey(action.word_id, 'fwd');
   const cur = progress.cards.get(key) ?? card(action.word_id, { reps: 0 });
   progress.cards.set(key, { ...cur, reps: cur.reps + 1 });
+  return { cards: [], study: [] };
 }
 
 describe('LocalCopy', () => {

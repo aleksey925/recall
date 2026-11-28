@@ -1,19 +1,20 @@
 import type { Action } from '../api/types';
-import type { LocalState, Progress } from '../offline/copy';
+import type { LocalState } from '../offline/copy';
 
-export function applyAction(progress: Progress, action: Action, _state: LocalState): void {
-  switch (action.action) {
-    case 'study_add':
-      if (action.category_id !== undefined && !progress.study.has(action.category_id)) {
-        progress.study.set(action.category_id, { category_id: action.category_id, added_at: action.at, rev: 0 });
-      }
-      break;
-    case 'study_remove':
-      if (action.category_id !== undefined) {
-        progress.study.delete(action.category_id);
-      }
-      break;
-    default:
-      break;
-  }
+import { apply, type Change, type Progress } from './apply';
+
+export function applyAction(progress: Progress, action: Action, state: LocalState, history: Map<string, Change>): Change | null {
+  return apply(
+    progress,
+    action,
+    { user: state.user, masteredDays: state.settings.mastered_days, reviewBothWays: state.settings.review_both_ways },
+    {
+      wordExists: (id) => {
+        const word = state.words.get(id);
+        return word !== undefined && state.categories.has(word.category_id);
+      },
+      categoryReadable: (id) => state.categories.has(id),
+      prev: (id) => history.get(id),
+    },
+  );
 }

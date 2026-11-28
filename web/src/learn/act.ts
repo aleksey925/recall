@@ -21,5 +21,7 @@ export async function act(session: Session, kind: ActionKind, target: ActionTarg
 }
 
 export async function undoAction(session: Session, action: Action): Promise<void> {
-  await act(session, 'undo', { ref_id: action.id });
+  if (!(await session.sync.cancel(action.id))) {
+    await act(session, 'undo', { ref_id: action.id });
+  }
 }

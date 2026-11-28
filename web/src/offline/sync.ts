@@ -44,6 +44,7 @@ export class Sync {
   private pullTimer: ReturnType<typeof setInterval> | undefined;
   private offlineTimer: ReturnType<typeof setInterval> | undefined;
   private failures = 0;
+  private inFlight = new Set<string>();
   private stopped = false;
 
   constructor(user: string, db: CopyDB, copy: LocalCopy) {
@@ -119,6 +120,7 @@ export class Sync {
   private async round(): Promise<void> {
     this.set({ status: 'syncing' });
     try {
+      this.inFlight.clear();
       await this.send();
       await this.pull();
       this.failures = 0;
@@ -127,6 +129,8 @@ export class Sync {
       this.offlineTimer = undefined;
     } catch (error) {
       this.failed(error);
+    } finally {
+      this.inFlight.clear();
     }
   }
 
@@ -134,6 +138,9 @@ export class Sync {
     const queue = this.copy.state.queue;
     for (let start = 0; start < queue.length; start += batchSize) {
       const batch = queue.slice(start, start + batchSize);
+      for (const a of batch) {
+        this.inFlight.add(a.id);
+      }
       const res = await withFreshCsrf(() => requestJSON<ActionsResponse>('POST', '/api/actions', { actions: batch }));
       const done = res.results.map((r) => r.id);
       await removeFromQueue(this.db, done);
@@ -141,6 +148,17 @@ export class Sync {
       this.copy.applyChanges(res.changes, done);
       this.set({ pending: this.copy.state.queue.length });
     }
+  }
+
+  async cancel(actionId: string): Promise<boolean> {
+    if (this.inFlight.has(actionId) || !this.copy.state.queue.some((a) => a.id === actionId)) {
+      return false;
+    }
+    await removeFromQueue(this.db, [actionId]);
+    this.copy.dropQueued([actionId]);
+    this.set({ pending: this.copy.state.queue.length });
+    this.announce();
+    return true;
   }
 
   private async pull(): Promise<void> {

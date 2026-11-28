@@ -80,7 +80,12 @@ func generateChains() []fixtureChain {
 
 func TestFixture(t *testing.T) {
 	if *update {
-		data, err := json.MarshalIndent(fixture{Chains: generateChains()}, "", "  ")
+		var current scheduleFixture
+		if old, readErr := os.ReadFile(fixturePath); readErr == nil {
+			_ = json.Unmarshal(old, &current)
+		}
+		current.Chains = generateChains()
+		data, err := json.MarshalIndent(current, "", "  ")
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(fixturePath, append(data, '\n'), 0o644))
 	}
