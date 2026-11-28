@@ -5,7 +5,7 @@ import type { LocalState } from '../offline/copy';
 import { dayStart, daysUntil } from './day';
 
 export const mixedReviewsPerNew = 3;
-export const extraNewWords = 5;
+const extraNewWords = 5;
 
 export function isLearning(card: Card | undefined): boolean {
   return card !== undefined && card.state === 'queued' && card.priority > 0;
@@ -51,8 +51,9 @@ export function newWords(state: LocalState): number[] {
 export function allowedNewWords(state: LocalState, target: number, now: Date = new Date()): number[] {
   const words = newWords(state);
   const learning = words.filter((id) => isLearning(state.cards.get(cardKey(id, 'fwd'))));
+  const started = new Set(learning);
   const room = Math.max(0, target + extraNewWords - learnedToday(state, now) - learning.length);
-  return [...learning, ...words.filter((id) => !learning.includes(id)).slice(0, room)];
+  return [...learning, ...words.filter((id) => !started.has(id)).slice(0, room)];
 }
 
 export function learnedToday(state: LocalState, now: Date = new Date()): number {

@@ -92,10 +92,11 @@ func TestCreateWordStartedByHandIsLearning(t *testing.T) {
 	// assert
 	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
 	require.Len(t, cards, 1)
-	assert.Equal(t, StateQueued, cards[0].State)
-	assert.Equal(t, clock.now.Unix(), cards[0].Priority)
-	assert.Equal(t, Forward, cards[0].Direction)
-	assert.InEpsilon(t, easeStart, cards[0].Ease, 0)
+	want := Card{
+		WordID: w.ID, Direction: Forward, State: StateQueued, Priority: clock.now.Unix(), Ease: easeStart,
+		UpdatedAt: clock.now.Unix(), Rev: cards[0].Rev,
+	}
+	assert.Equal(t, []Card{want}, cards)
 }
 
 func TestCreateWordNotStartedHasNoCards(t *testing.T) {

@@ -203,11 +203,17 @@ func TestWordStartedOnCreate(t *testing.T) {
 
 	// assert
 	require.Equal(t, http.StatusOK, rec.Code)
-	cards := decode[writeResponse](t, rec).Changes["cards"].([]any)
+	res := decode[writeResponse](t, rec)
+	cards := res.Changes["cards"].([]any)
 	require.Len(t, cards, 1)
-	card := cards[0].(map[string]any)
-	assert.Equal(t, "queued", card["state"])
-	assert.Positive(t, card["priority"])
+	got := cards[0].(map[string]any)
+	assert.Positive(t, got["priority"])
+	want := map[string]any{
+		"word_id": float64(res.ID), "direction": "fwd", "state": "queued", "priority": got["priority"], "due_at": nil,
+		"ease": 2.5, "reps": float64(0), "lapses": float64(0), "last_review": nil, "learned_at": nil,
+		"updated_at": got["priority"], "rev": got["rev"],
+	}
+	assert.Equal(t, []any{want}, cards)
 }
 
 func jpegBytes(t *testing.T, width, height int) []byte {
