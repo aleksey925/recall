@@ -5,10 +5,14 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 
 import { SessionContext } from './offline/hooks';
 import { type Session, startSession } from './offline/session';
+import { CategoryScreen } from './screens/Category';
+import { Choose } from './screens/Choose';
 import { Main } from './screens/Main';
 import { Menu } from './screens/Menu';
 import { Settings } from './screens/Settings';
 import { Stub } from './screens/Stub';
+import { Vocabulary } from './screens/Vocabulary';
+import { WordFormScreen } from './screens/WordForm';
 import { FullLayout, TabsLayout } from './shell/Layout';
 import s from './shell/shell.module.css';
 import { ToastProvider } from './shell/Toast';
@@ -42,8 +46,8 @@ const router = createBrowserRouter([
     element: <TabsLayout />,
     children: [
       { path: '/', element: <Main /> },
-      { path: '/vocabulary', element: <Stub title={t.screens.vocabulary} /> },
-      { path: '/vocabulary/:id', element: <Stub title={t.screens.category} /> },
+      { path: '/vocabulary', element: <Vocabulary /> },
+      { path: '/vocabulary/:id', element: <CategoryScreen /> },
       { path: '/search', element: <Stub title={t.screens.search} /> },
       { path: '/menu', element: <Menu /> },
       { path: '/settings', element: <Settings /> },
@@ -52,10 +56,10 @@ const router = createBrowserRouter([
   {
     element: <FullLayout />,
     children: [
-      { path: '/choose', element: <Stub title={t.screens.choose} /> },
+      { path: '/choose', element: <Choose /> },
       { path: '/study/:mode', element: <Stub title={t.screens.study} /> },
-      { path: '/words/new', element: <Stub title={t.screens.addWord} /> },
-      { path: '/words/:id/edit', element: <Stub title={t.screens.editWord} /> },
+      { path: '/words/new', element: <WordFormScreen /> },
+      { path: '/words/:id/edit', element: <WordFormScreen /> },
       { path: '/import', element: <Stub title={t.screens.import} /> },
     ],
   },

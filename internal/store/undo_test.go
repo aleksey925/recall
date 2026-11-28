@@ -56,3 +56,97 @@ func TestActionResultIsRemembered(t *testing.T) {
 	assert.Equal(t, ResultApplied, result)
 	assert.False(t, missing)
 }
+
+func undoOf(t *testing.T, s *Store, user, kind string, op func(tx *Tx) (Removed, error)) string {
+	t.Helper()
+	return inTx(t, s, func(tx *Tx) (string, error) {
+		removed, err := op(tx)
+		if err != nil {
+			return "", err
+		}
+		return tx.SaveUndo(user, kind, removed)
+	})
+}
+
+func TestUndoDeleteWordBringsBackItsCards(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	w := mkWord(t, s, alice, c.ID, "μπορώ")
+	putCard(t, s, alice, w.ID, Forward)
+	id := undoOf(t, s, alice, UndoDeleteWord, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID) })
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, id) }))
+
+	// assert
+	back := inTx(t, s, func(tx *Tx) (Word, error) { w2, _, err := tx.OwnWord(alice, w.ID); return w2, err })
+	assert.Equal(t, w.Term, back.Term)
+	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+	assert.Len(t, cards, 1)
+}
+
+func TestUndoDeleteCategory(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	w := mkWord(t, s, alice, c.ID, "μπορώ")
+	id := undoOf(t, s, alice, UndoDeleteCategory, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, c.ID) })
+	mkCategory(t, s, alice, "verbs", "el")
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, id) }))
+
+	// assert
+	back := inTx(t, s, func(tx *Tx) (Category, error) { return tx.OwnCategory(alice, c.ID) })
+	assert.Equal(t, "Verbs (2)", back.Name)
+	_, _, err := inTx3(t, s, w.ID)
+	require.NoError(t, err)
+	_, active := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(alice, c.ID) })
+	assert.True(t, active)
+}
+
+func inTx3(t *testing.T, s *Store, wordID int64) (Word, Category, error) {
+	t.Helper()
+	var w Word
+	var c Category
+	var res error
+	require.NoError(t, txErr(s, func(tx *Tx) error {
+		w, c, res = tx.ReadableWord(alice, wordID)
+		return nil
+	}))
+	return w, c, res
+}
+
+func TestUndoClearAndReset(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	w := mkWord(t, s, alice, c.ID, "μπορώ")
+	putCard(t, s, alice, w.ID, Forward)
+	reset := undoOf(t, s, alice, UndoResetCategory, func(tx *Tx) (Removed, error) { return tx.ResetCategoryProgress(alice, c.ID) })
+	cleared := undoOf(t, s, alice, UndoClearCategory, func(tx *Tx) (Removed, error) { return tx.ClearCategory(alice, c.ID) })
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, cleared) }))
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, reset) }))
+
+	// assert
+	_, _, err := inTx3(t, s, w.ID)
+	require.NoError(t, err)
+	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+	assert.Len(t, cards, 1)
+}
+
+func TestUndoByAnotherUser(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	id := undoOf(t, s, alice, UndoDeleteCategory, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, c.ID) })
+
+	// act
+	err := txErr(s, func(tx *Tx) error { return tx.Undo(bob, id) })
+
+	// assert
+	require.ErrorIs(t, err, ErrNotFound)
+}

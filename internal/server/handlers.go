@@ -21,7 +21,7 @@ func (wb *Web) apiMe(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, meResponse{User: user, CSRF: wb.Auth.CSRFToken(r), Version: wb.Version, Settings: settings})
+	writeJSON(w, meResponse{User: user, CSRF: wb.Auth.CSRFToken(r), Version: wb.Version, Settings: settings})
 }
 
 func (wb *Web) apiSnapshot(w http.ResponseWriter, r *http.Request) {
@@ -39,7 +39,7 @@ func (wb *Web) apiSnapshot(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, snap)
+	writeJSON(w, snap)
 }
 
 func (wb *Web) apiSettings(w http.ResponseWriter, r *http.Request) {
@@ -62,5 +62,5 @@ func (wb *Web) apiSettings(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	writeJSON(w, res)
 }

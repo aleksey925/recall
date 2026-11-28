@@ -146,10 +146,24 @@ func (wb *Web) router() (http.Handler, error) {
 
 	router.HandleFunc("GET /api/me", wb.apiMe)
 	router.HandleFunc("GET /api/offline/snapshot", wb.apiSnapshot)
+	router.HandleFunc("GET /api/categories/{id}/learners", wb.withID(wb.apiLearners))
+	router.HandleFunc("GET /api/images/{id}", wb.withID(wb.apiImage))
 
 	mutating := router.With(wb.Auth.RequireCSRF)
 	mutating.HandleFunc("POST /logout", wb.logout)
 	mutating.HandleFunc("PATCH /api/settings", wb.apiSettings)
+	mutating.HandleFunc("POST /api/categories", wb.apiCreateCategory)
+	mutating.HandleFunc("PATCH /api/categories/{id}", wb.withID(wb.apiUpdateCategory))
+	mutating.HandleFunc("DELETE /api/categories/{id}", wb.withID(wb.undoable(store.UndoDeleteCategory, deleteCategory)))
+	mutating.HandleFunc("POST /api/categories/{id}/clear", wb.withID(wb.undoable(store.UndoClearCategory, clearCategory)))
+	mutating.HandleFunc("POST /api/categories/{id}/reset-progress", wb.withID(wb.undoable(store.UndoResetCategory, resetCategory)))
+	mutating.HandleFunc("POST /api/categories/{id}/copy", wb.withID(wb.apiCopyCategory))
+	mutating.HandleFunc("POST /api/words", wb.apiCreateWord)
+	mutating.HandleFunc("PATCH /api/words/{id}", wb.withID(wb.apiUpdateWord))
+	mutating.HandleFunc("DELETE /api/words/{id}", wb.withID(wb.undoable(store.UndoDeleteWord, deleteWord)))
+	mutating.HandleFunc("POST /api/words/{id}/copy", wb.withID(wb.apiCopyWord))
+	mutating.HandleFunc("POST /api/images", wb.apiUploadImage)
+	mutating.HandleFunc("POST /api/undo/{id}", wb.apiUndo)
 
 	router.HandleFunc("GET /api/{path...}", func(w http.ResponseWriter, _ *http.Request) {
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")
