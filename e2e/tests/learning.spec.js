@@ -1,6 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
-const {localCards, pendingCount, seedCategory} = require('../support/api');
+const {localCards, pendingCount, removeCategory, seedCategory} = require('../support/api');
 const {signIn} = require('../support/session');
 const {waitForWorker} = require('../support/worker');
 
@@ -71,7 +71,7 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     await page.clock.install();
     await signIn(page);
     const term = `νερό ${info.project.name}`;
-    await seedCategory(page, `Steps ${info.project.name}`, [[term, 'вода']]);
+    const id = await seedCategory(page, `Steps ${info.project.name}`, [[term, 'вода']]);
     await page.evaluate(async (term) => {
         const me = await (await fetch('/api/me')).json();
         const snap = await (await fetch('/api/offline/snapshot')).json();
@@ -105,6 +105,7 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     await page.clock.fastForward('31:00');
     await page.getByTestId('review-more').click();
     await expect(page.getByTestId('card')).toContainText(term);
+    await removeCategory(page, id);
 });
 
 async function startWords(page, started) {
@@ -119,6 +120,10 @@ async function startWords(page, started) {
             method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions}),
         });
     }, started);
+}
+
+function settled(page) {
+    return page.getByTestId('card').evaluate((card) => Promise.all(card.getAnimations().map((a) => a.finished)));
 }
 
 async function openLearn(page) {
@@ -156,6 +161,52 @@ test('an empty review keeps the tabs, Learn new keeps its session, back goes to 
 
     await page.getByTestId('study-back').click();
     await expect(page.getByTestId('main-learn')).toBeVisible();
+});
+
+test('a double tap on an answer answers one card, and undo brings that card back', async ({page}, info) => {
+    // arrange
+    await signIn(page);
+    const terms = ['ένα', 'δύο', 'τρία'].map((term) => `${term} ${info.project.name}`);
+    const id = await seedCategory(page, `Double ${info.project.name}`, terms.map((term) => [term, 'число']));
+    await startWords(page, terms);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(terms[0]);
+
+    // act
+    await page.getByTestId('answer-got').dblclick();
+
+    // assert
+    await expect(page.getByTestId('card')).toContainText(terms[1]);
+
+    // act
+    await settled(page);
+    await page.getByTestId('study-undo').click();
+
+    // assert
+    await expect(page.getByTestId('card')).toContainText(terms[0]);
+    await expect(page.getByTestId('study-undo')).toBeDisabled();
+    await expect.poll(() => pendingCount(page, 'alice')).toBe(0);
+    await removeCategory(page, id);
+});
+
+test('with reduced motion an answer still shows the next card', async ({page}, info) => {
+    // arrange
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await signIn(page);
+    const terms = ['ήλιος', 'φεγγάρι'].map((term) => `${term} ${info.project.name}`);
+    const id = await seedCategory(page, `Calm ${info.project.name}`, terms.map((term) => [term, 'небо']));
+    await startWords(page, terms);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(terms[0]);
+
+    // act
+    await page.getByTestId('answer-again').click();
+
+    // assert
+    await expect(page.getByTestId('card')).toContainText(terms[1]);
+    await removeCategory(page, id);
 });
 
 test('a word shown later goes after the other new words, and undo brings it back', async ({page}, info) => {

@@ -16,6 +16,14 @@ async function seedCategory(page, name, words, lang = 'el') {
     }, {name, words, lang});
 }
 
+async function removeCategory(page, id) {
+    await page.evaluate(async (id) => {
+        const me = await (await fetch('/api/me')).json();
+        const res = await fetch(`/api/categories/${id}`, {method: 'DELETE', headers: {'X-CSRF-Token': me.csrf}});
+        if (!res.ok) throw new Error(`DELETE /api/categories/${id}: ${res.status}`);
+    }, id);
+}
+
 async function localCards(page, user) {
     return page.evaluate((user) => new Promise((resolve, reject) => {
         const open = indexedDB.open(`recall-${user}`);
@@ -46,4 +54,4 @@ async function pendingCount(page, user) {
     }), user);
 }
 
-module.exports = {seedCategory, localCards, pendingCount};
+module.exports = {seedCategory, removeCategory, localCards, pendingCount};

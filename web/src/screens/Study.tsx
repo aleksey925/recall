@@ -15,7 +15,7 @@ import {
   SquaresFour,
   Trash,
 } from '@phosphor-icons/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { imageURL, vocab } from '../api/vocab';
@@ -38,6 +38,7 @@ import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
 
+import { type Enter, enterCard, flyOut, holdMs, type Side } from './cardMotion';
 import { CopySheet } from './CopySheet';
 import { Examples } from './Examples';
 import st from './study.module.css';
@@ -158,17 +159,62 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const [menu, setMenu] = useState(false);
   const [copyOf, setCopyOf] = useState<number | null>(null);
   const [serial, setSerial] = useState(0);
+  const [pressed, setPressed] = useState<boolean | null>(null);
   const touched = useRef(false);
+  const cardNode = useRef<HTMLDivElement>(null);
+  const enter = useRef<Enter | null>(null);
+  const busy = useRef(false);
+  const timer = useRef<number | null>(null);
+  const pending = useRef<(() => void) | null>(null);
 
-  const advance = () => {
+  const advance = (animate = true) => {
     setRevealed(false);
+    setPressed(null);
+    enter.current = animate ? 'next' : null;
     setSerial((n) => n + 1);
     setCurrent(deck.next(mode, session.copy.state));
   };
 
+  const commit = () => {
+    const fn = pending.current;
+    pending.current = null;
+    fn?.();
+  };
+
+  const after = (ms: number, fn: () => void) => {
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      fn();
+    }, ms);
+  };
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) {
+        window.clearTimeout(timer.current);
+      }
+      commit();
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const node = cardNode.current;
+    const from = enter.current;
+    if (node === null || from === null) {
+      busy.current = false;
+      return;
+    }
+    busy.current = true;
+    const release = () => {
+      busy.current = false;
+    };
+    void enterCard(node, from).finished.then(release, release);
+  }, [serial]);
+
   useEffect(() => {
     if (current === null) {
-      advance();
+      advance(false);
     }
   }, [current]);
 
@@ -227,8 +273,30 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     advance();
   };
 
+  const press = (good: boolean) => {
+    if (busy.current || item === null) {
+      return;
+    }
+    busy.current = true;
+    setPressed(good);
+    const side: Side = good ? 'left' : 'right';
+    pending.current = () => answer(good);
+    after(holdMs, () => after(cardNode.current === null ? 0 : flyOut(cardNode.current, side), commit));
+  };
+
+  const swiped = (good: boolean) => {
+    if (busy.current) {
+      return;
+    }
+    busy.current = true;
+    answer(good);
+  };
+
   const undo = async () => {
     const d = deck;
+    if (busy.current) {
+      return;
+    }
     const entry = d.history.pop();
     if (entry === undefined) {
       return;
@@ -255,6 +323,8 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
       await undoAction(session, entry.action);
     }
     setRevealed(false);
+    setPressed(null);
+    enter.current = 'back';
     setSerial((n) => n + 1);
     setCurrent(entry.item);
   };
@@ -347,35 +417,40 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         </div>
       ) : (
         <div className={st.reviewBar}>
-          <span style={{ width: `${(100 * deck.reviewed) / Math.max(1, deck.reviewed + reviewTotal)}%` }} />
+          <span style={{ transform: `scaleX(${deck.reviewed / Math.max(1, deck.reviewed + reviewTotal)})` }} />
         </div>
       )}
-      {typeof current === 'string' && (
-        <Finished
-          done={current}
-          learned={learned}
-          onKeepGoing={() => {
-            deck.keepGoing = true;
-            advance();
-          }}
-          onReview={advance}
-          onDone={back}
-        />
-      )}
-      {item !== null && word !== undefined && category !== undefined && (
-        <CardView
-          key={serial}
-          item={item}
-          word={word}
-          category={category}
-          revealed={revealed}
-          onReveal={() => setRevealed(true)}
-          onAnswer={answer}
-          onMenu={() => setMenu(true)}
-          canSpeakNow={() => touched.current}
-          step={serial}
-        />
-      )}
+      <div className={st.stage}>
+        {typeof current === 'string' && (
+          <Finished
+            done={current}
+            learned={learned}
+            onKeepGoing={() => {
+              deck.keepGoing = true;
+              advance();
+            }}
+            onReview={() => advance()}
+            onDone={back}
+          />
+        )}
+        {item !== null && word !== undefined && category !== undefined && (
+          <CardView
+            key={serial}
+            nodeRef={cardNode}
+            item={item}
+            word={word}
+            category={category}
+            revealed={revealed}
+            pressed={pressed}
+            onReveal={() => setRevealed(true)}
+            onAnswer={press}
+            onSwipe={swiped}
+            onMenu={() => setMenu(true)}
+            canSpeakNow={() => touched.current}
+            step={serial}
+          />
+        )}
+      </div>
       <MenuSheet
         open={menu}
         onClose={() => setMenu(false)}
@@ -430,26 +505,28 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
 }
 
 interface CardViewProps {
+  nodeRef: RefObject<HTMLDivElement | null>;
   item: Item;
   word: Word;
   category: Category;
   revealed: boolean;
+  pressed: boolean | null;
   onReveal: () => void;
   onAnswer: (good: boolean) => void;
+  onSwipe: (good: boolean) => void;
   onMenu: () => void;
   canSpeakNow: () => boolean;
   step: number;
 }
 
-function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, canSpeakNow, step }: CardViewProps) {
+function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, onAnswer, onSwipe, onMenu, canSpeakNow, step }: CardViewProps) {
   const state = useLocal();
   const settings = state.settings;
   const canSpeak = useCanSpeak(category.lang);
   const [exercise, setExercise] = useState<'type' | 'choose' | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
-  const cardRef = useRef<HTMLDivElement>(null);
-  useCardSwipe(cardRef, onAnswer);
+  useCardSwipe(nodeRef, onSwipe);
   const card = state.cards.get(cardKey(word.id, item.direction));
   const reverse = item.direction === 'rev';
   const nativeFirst = item.kind === 'new' && settings.new_side_first === 'native';
@@ -512,7 +589,7 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
 
   return (
     <div
-      ref={cardRef}
+      ref={nodeRef}
       className={st.card}
       data-own-swipe
       data-testid="card"
@@ -581,12 +658,12 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
         </div>
       )}
       <div className={st.answers}>
-        <button type="button" className={st.answer} onClick={() => onAnswer(true)} data-testid="answer-got">
+        <button type="button" className={pressed === true ? `${st.answer} ${st.answerGot}` : st.answer} onClick={() => onAnswer(true)} data-testid="answer-got">
           <span className={st.answerTitle}>Got it</span>
           {item.kind === 'new' && <span className={st.answerHint}>moves to review</span>}
         </button>
         <span className={st.grip} />
-        <button type="button" className={st.answer} onClick={() => onAnswer(false)} data-testid="answer-again">
+        <button type="button" className={pressed === false ? `${st.answer} ${st.answerMissed}` : st.answer} onClick={() => onAnswer(false)} data-testid="answer-again">
           <span className={st.answerTitle}>{item.kind === 'new' ? 'Show again' : 'Missed it'}</span>
           {item.kind === 'new' && <span className={st.answerHint}>keep learning</span>}
         </button>
