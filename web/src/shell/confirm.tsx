@@ -1,6 +1,7 @@
 import { modals } from '@mantine/modals';
 import { useState } from 'react';
 
+import { watchClose } from './closeWatcher';
 import s from './confirm.module.css';
 
 interface DialogProps {
@@ -56,8 +57,10 @@ function openDialog(props: DialogProps): Promise<boolean> {
         settled = true;
         resolve(ok);
       }
+      stopWatching();
       modals.close(id);
     };
+    const stopWatching = watchClose(() => finish(false));
     const id = modals.open({
       centered: true,
       withCloseButton: false,

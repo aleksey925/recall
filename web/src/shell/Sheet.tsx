@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { watchClose, watchesClose } from './closeWatcher';
 import { motionMs, sheetEasing } from './motion';
 import s from './shell.module.css';
 import { useSheetDrag } from './useSheetDrag';
@@ -9,11 +10,15 @@ const exitMs = 250;
 
 const openSheets: symbol[] = [];
 
-export function sheetOpen(): boolean {
-  return openSheets.length > 0 || document.querySelector('.mantine-Modal-content') !== null;
+function dialogOpen(): boolean {
+  return document.querySelector('.mantine-Modal-content') !== null;
 }
 
-function useEscape(open: boolean, onClose: () => void) {
+export function sheetOpen(): boolean {
+  return openSheets.length > 0 || dialogOpen();
+}
+
+function useCloseRequest(open: boolean, onClose: () => void) {
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -24,13 +29,26 @@ function useEscape(open: boolean, onClose: () => void) {
     }
     const token = Symbol('sheet');
     openSheets.push(token);
+    let stopWatching: () => void = () => undefined;
+    const watch = () => {
+      stopWatching = watchClose(() => {
+        watch();
+        if (!dialogOpen()) {
+          closeRef.current();
+        }
+      });
+    };
+    watch();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token && document.querySelector('.mantine-Modal-content') === null) {
+      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token && !dialogOpen()) {
         closeRef.current();
       }
     };
-    window.addEventListener('keydown', onKey);
+    if (!watchesClose) {
+      window.addEventListener('keydown', onKey);
+    }
     return () => {
+      stopWatching();
       window.removeEventListener('keydown', onKey);
       openSheets.splice(openSheets.indexOf(token), 1);
     };
@@ -76,7 +94,7 @@ export function SheetFrame({ open, onClose, panelClass, overlayClass, children, 
     exitedRef.current = onExited;
   });
   useSheetDrag(panel, overlay, open && shown, onClose);
-  useEscape(open && shown, onClose);
+  useCloseRequest(open && shown, onClose);
   useFocusInside(open && shown, panel);
 
   useLayoutEffect(() => {

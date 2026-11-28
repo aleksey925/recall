@@ -16,6 +16,12 @@ state. The code is in `web/src/shell/`.
   second finger puts the sheet back.
 - Escape closes only the sheet on top, and nothing while a confirm dialog is
   open. The focus goes into the sheet and back to what opened it.
+- Android's back closes the sheet or the confirm dialog on top, as Escape does,
+  through a `CloseWatcher` where the browser has one (Chrome), which then takes
+  Escape too. A sheet whose close asks first, such as the word form, keeps
+  listening after the question.
+- A swipe up on a sheet with nothing to scroll does not scroll the screen under
+  it.
 - Each sheet is a layer of its own in `body`, so the one opened last is on top,
   whatever it is.
 - An action sheet (`ActionSheet`: the card actions 07, the duplicate

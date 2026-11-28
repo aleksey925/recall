@@ -27,6 +27,7 @@ interface Touched {
   y: number;
   scroller: HTMLElement | null;
   dragging: boolean;
+  blocking: boolean;
   offset: number;
   samples: Sample[];
   dim: number;
@@ -77,6 +78,7 @@ export function useSheetDrag(
         y: touch.clientY,
         scroller: scrollerOf(event.target, node),
         dragging: false,
+        blocking: false,
         offset: 0,
         samples: [{ at: event.timeStamp, pos: touch.clientY }],
         dim: 1,
@@ -88,6 +90,10 @@ export function useSheetDrag(
       if (touched === undefined || touch === undefined) {
         return;
       }
+      if (touched.blocking) {
+        event.preventDefault();
+        return;
+      }
       const down = touch.clientY - touched.y;
       if (!touched.dragging) {
         const across = Math.abs(touch.clientX - touched.x);
@@ -96,7 +102,12 @@ export function useSheetDrag(
         }
         const scrolled = touched.scroller !== null && touched.scroller.scrollTop > 0;
         if (down <= 0 || across > down || scrolled) {
-          touched = undefined;
+          if (touched.scroller === null && across <= Math.abs(down)) {
+            touched.blocking = true;
+            event.preventDefault();
+          } else {
+            touched = undefined;
+          }
           return;
         }
         touched.dragging = true;

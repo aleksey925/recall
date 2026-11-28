@@ -12,15 +12,18 @@ function drag(page, from, to, {steps = 8, stepMs = 16} = {}) {
             Object.defineProperty(event, 'touches', {value: type === 'touchend' ? [] : [touch]});
             Object.defineProperty(event, 'changedTouches', {value: [touch]});
             target.dispatchEvent(event);
+            return event.defaultPrevented;
         };
         send('touchstart', from);
         let point = from;
+        const prevented = [];
         for (let step = 1; step <= steps; step++) {
             await new Promise((resolve) => setTimeout(resolve, stepMs));
             point = [from[0] + ((to[0] - from[0]) * step) / steps, from[1] + ((to[1] - from[1]) * step) / steps];
-            send('touchmove', point);
+            prevented.push(send('touchmove', point));
         }
         send('touchend', point);
+        return prevented;
     }, {from, to, steps, stepMs});
 }
 
@@ -60,6 +63,24 @@ test('a sheet pulled down past a quarter of its height closes, and a short pull 
 
     await drag(page, top, [top[0], top[1] + 500]);
     await expect(sheet).toHaveCount(0);
+});
+
+test('a swipe up on a short sheet does not scroll the page under it', async ({page}, info) => {
+    // arrange
+    phoneOnly(info);
+    await signIn(page);
+    await page.goto('/words/new');
+    await page.getByTestId('word-learning-help').click();
+    const hint = page.getByTestId('word-learning-hint');
+    await expect(hint).toBeVisible();
+    const from = await centerOf(hint);
+
+    // act
+    const prevented = await drag(page, from, [from[0], from[1] - 200]);
+
+    // assert
+    expect(prevented).toEqual(Array(8).fill(true));
+    await expect(hint).toBeVisible();
 });
 
 test('the word sheet is pulled down to close', async ({page}, info) => {
