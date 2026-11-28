@@ -12,9 +12,3 @@ node_modules/
 /e2e/playwright-report/
 /e2e/screenshots/
 /internal/*/gzassets/
-# the spec, the plan, the decision notes and the screen mockups are kept on the
-# device only
-/docs/spec.md
-/docs/plan.md
-/docs/decisions.md
-/docs/design/screens/
