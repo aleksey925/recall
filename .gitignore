@@ -1,0 +1,14 @@
+.idea/
+.vscode/
+.DS_Store
+
+/dist/
+/var/
+coverage.out
+coverage.out.tmp
+*.test
+node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/screenshots/
+/internal/*/gzassets/
