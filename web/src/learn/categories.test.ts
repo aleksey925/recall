@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { category, word } from '../offline/testdata';
 
-import { byLang, categoriesOf, categoryNames, sourceTag, usableLang } from './categories';
+import { byLang, categoriesOf, categoryNames, compareCategories, usableLang } from './categories';
 
 describe('byLang', () => {
   it('groups categories by language and keeps their order', () => {
@@ -20,17 +20,6 @@ describe('byLang', () => {
   });
 });
 
-describe('sourceTag', () => {
-  it.each([
-    { name: 'own', patch: { owner: 'alice' }, want: ' · Mine' },
-    { name: 'shared by you', patch: { owner: 'alice', shared: true }, want: ' · Shared' },
-    { name: "someone else's", patch: { owner: 'bob', shared: true }, want: ' · Shared' },
-  ])('tags a category that is $name', ({ patch, want }) => {
-    // act & assert
-    expect(sourceTag(category(1, patch), 'alice')).toBe(want);
-  });
-});
-
 describe('categoriesOf', () => {
   it('keeps the known categories of a word in its order and names them', () => {
     // arrange
@@ -44,6 +33,19 @@ describe('categoriesOf', () => {
     // assert
     expect(got).toEqual([known.get(2), known.get(1)]);
     expect(names).toBe('Pets, Animals');
+  });
+});
+
+describe('compareCategories', () => {
+  it('orders by language, then by name', () => {
+    // arrange
+    const list = [category(1, { lang: 'el', name: 'Pets' }), category(2, { lang: 'en', name: 'Animals' }), category(3, { lang: 'el', name: 'Animals' })];
+
+    // act
+    const got = [...list].sort(compareCategories);
+
+    // assert
+    expect(got).toEqual([list[2], list[0], list[1]]);
   });
 });
 

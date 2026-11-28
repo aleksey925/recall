@@ -56,13 +56,6 @@ func mkCategory(t *testing.T, s *Store, user, name, lang string) Category {
 	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(user, name, lang, "") })
 }
 
-func mkShared(t *testing.T, s *Store, user, name, lang string) Category {
-	t.Helper()
-	c := mkCategory(t, s, user, name, lang)
-	shared := true
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.UpdateCategory(user, c.ID, CategoryPatch{Shared: &shared}) })
-}
-
 func mkBase(t *testing.T, s *Store, name, lang string) Category {
 	t.Helper()
 	key := lang + "/" + name + ".csv"

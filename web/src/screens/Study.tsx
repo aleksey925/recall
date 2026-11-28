@@ -464,7 +464,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         testId="card-menu"
       >
         <Group>
-          {word?.owner === session.user && (
+          {word !== undefined && (
             <Row icon={<PencilSimple size={22} weight="light" />} disabled={!online} onClick={() => {
               setMenu(false);
               if (word !== undefined) {
@@ -496,7 +496,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             </Row>
           )}
         </Group>
-        {word?.owner === session.user && word.categories.length === 1 && (
+        {word?.categories.length === 1 && (
           <Group>
             <Row icon={<Trash size={22} weight="light" />} danger disabled={!online} onClick={() => void remove()}>
               Delete word

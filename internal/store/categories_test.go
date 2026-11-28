@@ -152,12 +152,10 @@ func TestRenameToATakenName(t *testing.T) {
 func TestDeleteCategoryCascades(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
+	c := mkCategory(t, s, alice, "Verbs", "el")
 	w1 := mkWord(t, s, alice, c.ID, "μπορώ")
 	w2 := mkWord(t, s, alice, c.ID, "θέλω")
 	putCard(t, s, alice, w1.ID, Forward)
-	putCard(t, s, bob, w2.ID, Forward)
-	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 100) }))
 
 	// act
 	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, c.ID) })
@@ -170,10 +168,8 @@ func TestDeleteCategoryCascades(t *testing.T) {
 		Cards:      []CardKey{{User: alice, WordID: w1.ID, Direction: Forward}},
 		Study:      []StudyMember{{User: alice, AddedAt: testNow.Unix()}},
 	}, removed)
-	err := txErr(s, func(tx *Tx) error { _, readErr := tx.ReadableCategory(alice, c.ID); return readErr })
+	err := txErr(s, func(tx *Tx) error { _, readErr := tx.OwnCategory(alice, c.ID); return readErr })
 	require.ErrorIs(t, err, ErrNotFound)
-	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w2.ID) })
-	assert.Empty(t, cards)
 }
 
 func TestClearCategoryKeepsTheCategory(t *testing.T) {
@@ -193,52 +189,6 @@ func TestClearCategoryKeepsTheCategory(t *testing.T) {
 	assert.Equal(t, c.ID, still.ID)
 }
 
-func TestResetCategoryProgressTouchesOnlyOwnCards(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
-	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
-	putCard(t, s, bob, w.ID, Forward)
-
-	// act
-	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.ResetCategoryProgress(bob, c.ID) })
-
-	// assert
-	assert.Equal(t, Removed{Cards: []CardKey{{User: bob, WordID: w.ID, Direction: Forward}}}, removed)
-	aliceCards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
-	assert.Len(t, aliceCards, 1)
-}
-
-func TestCopyCategoryMovesProgressAndStudySet(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	src := mkShared(t, s, alice, "Verbs", "el")
-	w := mkWord(t, s, alice, src.ID, "μπορώ")
-	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, src.ID, 77) }))
-	putCard(t, s, bob, w.ID, Forward)
-	mkCategory(t, s, bob, "verbs", "el")
-
-	// act
-	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(bob, src.ID) })
-
-	// assert
-	assert.Equal(t, "Verbs (2)", dst.Name)
-	assert.True(t, dst.OwnedBy(bob))
-	words := wordsIn(t, s, dst.ID)
-	require.Len(t, words, 1)
-	moved := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, words[0]) })
-	require.Len(t, moved, 1)
-	assert.Equal(t, 3.0, moved[0].Ease)
-	old := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
-	assert.Empty(t, old)
-	entry, active := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, dst.ID) })
-	assert.True(t, active)
-	assert.Equal(t, int64(77), entry.AddedAt)
-	_, srcActive := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, src.ID) })
-	assert.False(t, srcActive)
-}
-
 func TestFreeNameCountsUp(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
@@ -250,51 +200,6 @@ func TestFreeNameCountsUp(t *testing.T) {
 
 	// assert
 	assert.Equal(t, "Verbs (3)", name)
-}
-
-func TestStopSharingGivesLearnersCopiesWithProgress(t *testing.T) {
-	for _, how := range []string{"unshare", "delete"} {
-		t.Run(how, func(t *testing.T) {
-			// arrange
-			s, _ := newStore(t)
-			c := mkShared(t, s, alice, "Verbs", "el")
-			w := mkWord(t, s, alice, c.ID, "μπορώ")
-			mkWord(t, s, alice, c.ID, "θέλω")
-			require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 50) }))
-			putCard(t, s, bob, w.ID, Forward)
-			putCard(t, s, carol, w.ID, Forward)
-			mkCategory(t, s, carol, "Verbs", "el")
-			shared := false
-
-			// act
-			require.NoError(t, txErr(s, func(tx *Tx) error {
-				if how == "delete" {
-					_, err := tx.DeleteCategory(alice, c.ID)
-					return err
-				}
-				_, err := tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: &shared})
-				return err
-			}))
-
-			// assert
-			bobs := snapshot(t, s, bob, -1)
-			require.Len(t, bobs.Categories, 1)
-			copied := bobs.Categories[0]
-			assert.Equal(t, "Verbs", copied.Name)
-			assert.True(t, copied.OwnedBy(bob))
-			assert.Len(t, bobs.Words, 2)
-			require.Len(t, bobs.Cards, 1)
-			assert.Equal(t, 3.0, bobs.Cards[0].Ease)
-			require.Len(t, bobs.StudySet, 1)
-			assert.Equal(t, StudyEntry{CategoryID: copied.ID, AddedAt: 50, Rev: bobs.StudySet[0].Rev}, bobs.StudySet[0].StudyEntry)
-			carols := snapshot(t, s, carol, -1)
-			names := []string{}
-			for _, row := range carols.Categories {
-				names = append(names, row.Name)
-			}
-			assert.ElementsMatch(t, []string{"Verbs", "Verbs (2)"}, names)
-		})
-	}
 }
 
 func TestCreateCategoryKeepsTheIcon(t *testing.T) {
@@ -362,13 +267,9 @@ func TestCopyCategoryKeepsTheIcon(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	src := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(alice, "Animals", "el", "elephant") })
-	require.NoError(t, txErr(s, func(tx *Tx) error {
-		_, err := tx.UpdateCategory(alice, src.ID, CategoryPatch{Shared: new(true)})
-		return err
-	}))
 
 	// act
-	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(bob, src.ID) })
+	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(alice, src.ID) })
 
 	// assert
 	assert.Equal(t, src.Icon, dst.Icon)
@@ -381,54 +282,9 @@ func TestUpdateCategoryWithoutIconKeepsIt(t *testing.T) {
 
 	// act
 	got := inTx(t, s, func(tx *Tx) (Category, error) {
-		return tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: new(true)})
+		return tx.UpdateCategory(alice, c.ID, CategoryPatch{Name: new("Zoo")})
 	})
 
 	// assert
 	assert.Equal(t, c.Icon, got.Icon)
-}
-
-func TestStopSharingKeepsProgressOnAWordStillShared(t *testing.T) {
-	tests := []struct {
-		name    string
-		studies []string
-		copies  int
-	}{
-		{name: "a learner of the other category gets no copy", studies: []string{"B"}, copies: 0},
-		{name: "a learner of both keeps the card and gets a copy with it", studies: []string{"A", "B"}, copies: 1},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// arrange
-			s, _ := newStore(t)
-			a := mkShared(t, s, alice, "A", "el")
-			b := mkShared(t, s, alice, "B", "el")
-			w := mkWord(t, s, alice, a.ID, "γάτα")
-			inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, b.ID) })
-			byName := map[string]int64{"A": a.ID, "B": b.ID}
-			for _, name := range tt.studies {
-				require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, byName[name], 1) }))
-			}
-			putCard(t, s, bob, w.ID, Forward)
-
-			// act
-			inTx(t, s, func(tx *Tx) (Category, error) {
-				return tx.UpdateCategory(alice, a.ID, CategoryPatch{Shared: new(false)})
-			})
-
-			// assert
-			owned := inTx(t, s, func(tx *Tx) ([]int64, error) {
-				return tx.int64s("SELECT id FROM categories WHERE owner = ? AND deleted_at IS NULL", bob)
-			})
-			assert.Len(t, owned, tt.copies)
-			orig := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
-			assert.Len(t, orig, 1)
-			for _, id := range owned {
-				copied := wordsIn(t, s, id)
-				require.Len(t, copied, 1)
-				cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, copied[0]) })
-				assert.Len(t, cards, 1)
-			}
-		})
-	}
 }

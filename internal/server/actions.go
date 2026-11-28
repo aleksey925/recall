@@ -68,12 +68,12 @@ type txWorld struct {
 }
 
 func (w txWorld) WordExists(id int64) bool {
-	_, err := w.tx.ReadableWord(w.user, id)
+	_, err := w.tx.OwnWord(w.user, id)
 	return err == nil
 }
 
 func (w txWorld) CategoryReadable(id int64) bool {
-	_, err := w.tx.ReadableCategory(w.user, id)
+	_, err := w.tx.OwnCategory(w.user, id)
 	return err == nil
 }
 

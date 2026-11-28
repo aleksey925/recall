@@ -153,26 +153,22 @@ func TestNoCommand(t *testing.T) {
 	assert.Contains(t, errOut.String(), "a command is required")
 }
 
-func seedData(t *testing.T, dir string, shared bool) {
+func seedData(t *testing.T, dir string) {
 	t.Helper()
 	ctx := context.Background()
 	d, err := openData(ctx, dir)
 	require.NoError(t, err)
 	defer d.Close(ctx)
 	require.NoError(t, store.New(d).Tx(ctx, func(tx *store.Tx) error {
-		c, createErr := tx.CreateCategory("alice", "Verbs", "el", "")
-		if createErr != nil {
-			return createErr
-		}
-		_, updErr := tx.UpdateCategory("alice", c.ID, store.CategoryPatch{Shared: &shared})
-		return updErr
+		_, err := tx.CreateCategory("alice", "Verbs", "el", "")
+		return err
 	}))
 }
 
 func TestBackupCommandWritesACopy(t *testing.T) {
 	// arrange
 	dir := t.TempDir()
-	seedData(t, dir, false)
+	seedData(t, dir)
 	to := filepath.Join(t.TempDir(), "copy.db")
 	var out, errOut bytes.Buffer
 
@@ -203,28 +199,15 @@ func TestBackupCommandNeedsADatabase(t *testing.T) {
 }
 
 func TestPurgeUserCommand(t *testing.T) {
-	tests := []struct {
-		name     string
-		shared   bool
-		wantCode int
-		wantText string
-	}{
-		{name: "private categories only", wantCode: 0, wantText: "erased"},
-		{name: "a shared category", shared: true, wantCode: 0, wantText: "erased"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// arrange
-			dir := t.TempDir()
-			seedData(t, dir, tt.shared)
-			var out, errOut bytes.Buffer
+	// arrange
+	dir := t.TempDir()
+	seedData(t, dir)
+	var out, errOut bytes.Buffer
 
-			// act
-			code := runCommand([]string{"purge-user", "--data-dir=" + dir, "alice"}, strings.NewReader(""), &out, &errOut)
+	// act
+	code := runCommand([]string{"purge-user", "--data-dir=" + dir, "alice"}, strings.NewReader(""), &out, &errOut)
 
-			// assert
-			assert.Equal(t, tt.wantCode, code)
-			assert.Contains(t, out.String()+errOut.String(), tt.wantText)
-		})
-	}
+	// assert
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String()+errOut.String(), "erased")
 }

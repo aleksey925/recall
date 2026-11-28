@@ -11,17 +11,12 @@ type Link struct {
 }
 
 func readableBy(alias string) string {
-	return "(" + alias + ".shared = 1 OR " + alias + ".owner = :user) AND " + alias + ".deleted_at IS NULL"
-}
-
-func readableWord() string {
-	return "w.deleted_at IS NULL AND EXISTS (SELECT 1 FROM word_categories rl JOIN categories rc ON rc.id = rl.category_id" +
-		" WHERE rl.word_id = w.id AND rl.deleted_at IS NULL AND " + readableBy("rc") + ")"
+	return alias + ".owner = :user AND " + alias + ".deleted_at IS NULL"
 }
 
 func (tx *Tx) wordReadable(user string, wordID int64) (bool, error) {
 	var n int
-	if err := tx.queryRow("SELECT COUNT(*) FROM words w WHERE w.id = :word AND "+readableWord(),
+	if err := tx.queryRow("SELECT COUNT(*) FROM words w WHERE w.id = :word AND "+readableBy("w"),
 		sql.Named("word", wordID), sql.Named("user", user)).Scan(&n); err != nil {
 		return false, fmt.Errorf("check word access: %w", err)
 	}
@@ -94,9 +89,7 @@ func (tx *Tx) settleWord(wordID int64, res *Removed) error {
 		return err
 	}
 	if len(left) > 0 {
-		keys, dropErr := tx.dropUnreadableCards(wordID)
-		res.Cards = append(res.Cards, keys...)
-		return dropErr
+		return nil
 	}
 	keys, err := tx.dropCards("word_id = ?", wordID)
 	if err != nil {
@@ -107,57 +100,4 @@ func (tx *Tx) settleWord(wordID int64, res *Removed) error {
 	_, err = tx.exec("UPDATE words SET deleted_at = ?, updated_at = ?, rev = ? WHERE id = ? AND deleted_at IS NULL",
 		tx.now, tx.now, tx.rev, wordID)
 	return err
-}
-
-func (tx *Tx) dropUnreadableCards(wordID int64) ([]CardKey, error) {
-	holders, err := tx.strings("SELECT DISTINCT user_name FROM cards WHERE word_id = ? AND deleted_at IS NULL ORDER BY 1", wordID)
-	if err != nil {
-		return nil, err
-	}
-	var res []CardKey
-	for _, user := range holders {
-		readable, readErr := tx.wordReadable(user, wordID)
-		if readErr != nil {
-			return nil, readErr
-		}
-		if readable {
-			continue
-		}
-		keys, dropErr := tx.dropCards("user_name = ? AND word_id = ?", user, wordID)
-		if dropErr != nil {
-			return nil, dropErr
-		}
-		res = append(res, keys...)
-	}
-	return res, nil
-}
-
-func (tx *Tx) dropUnreadableInCategory(categoryID int64) error {
-	words, err := tx.int64s("SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL ORDER BY 1", categoryID)
-	if err != nil {
-		return err
-	}
-	for _, wordID := range words {
-		if _, err = tx.dropUnreadableCards(wordID); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (tx *Tx) strings(query string, args ...any) ([]string, error) {
-	rows, err := tx.query(query, args...)
-	if err != nil {
-		return nil, err
-	}
-	var res []string
-	for rows.Next() {
-		var v string
-		if err = rows.Scan(&v); err != nil {
-			_ = rows.Close()
-			return nil, fmt.Errorf("scan: %w", err)
-		}
-		res = append(res, v)
-	}
-	return res, closeRows(rows)
 }

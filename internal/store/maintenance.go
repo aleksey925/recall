@@ -79,19 +79,6 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 
 func (s *Store) PurgeUser(ctx context.Context, user string) error {
 	return s.Tx(ctx, func(tx *Tx) error {
-		shared, err := tx.int64s("SELECT id FROM categories WHERE owner = ? AND shared = 1 AND deleted_at IS NULL", user)
-		if err != nil {
-			return err
-		}
-		for _, id := range shared {
-			c, readErr := tx.categoryRow(id)
-			if readErr != nil {
-				return readErr
-			}
-			if copyErr := tx.giveCopies(user, c, broadLearners); copyErr != nil {
-				return copyErr
-			}
-		}
 		own := "SELECT id FROM words WHERE owner = ?1"
 		for _, query := range []string{
 			"DELETE FROM cards WHERE user_name = ?1 OR word_id IN (" + own + ")",
@@ -105,11 +92,11 @@ func (s *Store) PurgeUser(ctx context.Context, user string) error {
 			"DELETE FROM library_given WHERE user_name = ?1",
 			"DELETE FROM user_settings WHERE user_name = ?1",
 		} {
-			if _, err = tx.exec(query, user); err != nil {
+			if _, err := tx.exec(query, user); err != nil {
 				return err
 			}
 		}
-		_, err = tx.exec("UPDATE meta SET value = ? WHERE key = 'min_rev'", tx.rev)
+		_, err := tx.exec("UPDATE meta SET value = ? WHERE key = 'min_rev'", tx.rev)
 		return err
 	})
 }

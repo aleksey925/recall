@@ -39,7 +39,6 @@ function useWordActions(
   if (word === undefined || category === undefined) {
     return { actions: [], copySheet: null };
   }
-  const own = word.owner === session.user;
   const several = categoriesOf(word, state.categories).length > 1;
   const status = wordStatus(word, state.cards, state.settings);
   const hasCards = wordCards(state.cards, word.id).length > 0;
@@ -54,7 +53,7 @@ function useWordActions(
     }
   };
   const actions = [
-    own && { key: 'edit', icon: PencilSimple, label: 'Edit', online: true, group: 0, run: () => navigate(`/words/${word.id}/edit`) },
+    { key: 'edit', icon: PencilSimple, label: 'Edit', online: true, group: 0, run: () => navigate(`/words/${word.id}/edit`) },
     { key: 'copy', icon: Copy, label: 'Copy to category…', online: true, group: 0, run: () => setCopyOf(word.id) },
     fresh && {
       key: 'start',
@@ -96,7 +95,7 @@ function useWordActions(
       group: 0,
       run: () => navigate(home),
     },
-    own && inCategory && several && {
+    inCategory && several && {
       key: 'remove',
       icon: MinusCircle,
       label: `Remove from ${category.name}`,
@@ -109,7 +108,7 @@ function useWordActions(
         toast(`Removed from ${category.name}`, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
       }),
     },
-    own && !several && {
+    !several && {
       key: 'delete',
       icon: Trash,
       label: 'Delete word',

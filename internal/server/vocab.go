@@ -68,10 +68,9 @@ func (wb *Web) apiCreateCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 type categoryPatch struct {
-	Name   *string `json:"name"`
-	Lang   *string `json:"lang"`
-	Icon   *string `json:"icon"`
-	Shared *bool   `json:"shared"`
+	Name *string `json:"name"`
+	Lang *string `json:"lang"`
+	Icon *string `json:"icon"`
 }
 
 func (wb *Web) apiUpdateCategory(w http.ResponseWriter, r *http.Request, id int64) {
@@ -81,8 +80,7 @@ func (wb *Web) apiUpdateCategory(w http.ResponseWriter, r *http.Request, id int6
 		return
 	}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		_, err := tx.UpdateCategory(user, id, store.CategoryPatch{Name: req.Name, Lang: req.Lang, Icon: req.Icon,
-			Shared: req.Shared})
+		_, err := tx.UpdateCategory(user, id, store.CategoryPatch{Name: req.Name, Lang: req.Lang, Icon: req.Icon})
 		return nil, err
 	})
 }
@@ -180,19 +178,8 @@ func resetCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
 	return tx.ResetCategoryProgress(user, id)
 }
 
-func (wb *Web) apiDeleteCategory(w http.ResponseWriter, r *http.Request, id int64) {
-	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		c, err := tx.OwnCategory(user, id)
-		if err != nil {
-			return nil, err
-		}
-		removed, err := tx.DeleteCategory(user, id)
-		if err != nil || c.Shared {
-			return nil, err
-		}
-		undoID, err := tx.SaveUndo(user, store.UndoDeleteCategory, removed)
-		return result{"undo_id": undoID}, err
-	})
+func deleteCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
+	return tx.DeleteCategory(user, id)
 }
 
 func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {

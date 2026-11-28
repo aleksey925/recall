@@ -9,18 +9,16 @@ import (
 )
 
 type fixtureIDs struct {
-	private, shared, bobs Category
-	privateWord, sharedWd Word
+	private, bobs Category
+	privateWord   Word
 }
 
 func isolationFixture(t *testing.T, s *Store) fixtureIDs {
 	t.Helper()
 	var f fixtureIDs
 	f.private = mkCategory(t, s, alice, "Private", "el")
-	f.shared = mkShared(t, s, alice, "Shared", "el")
 	f.bobs = mkCategory(t, s, bob, "Bobs", "el")
 	f.privateWord = mkWord(t, s, alice, f.private.ID, "κρυφό")
-	f.sharedWd = mkWord(t, s, alice, f.shared.ID, "κοινό")
 	return f
 }
 
@@ -28,68 +26,48 @@ func TestBobCannotReachAlicesData(t *testing.T) {
 	name := "Renamed"
 	fields := WordFields{Term: "x", Translation: "y"}
 	tests := []struct {
-		name          string
-		call          func(tx *Tx, f fixtureIDs) error
-		privateErr    error
-		sharedErr     error
-		sharedAllowed bool
+		name string
+		call func(tx *Tx, f fixtureIDs) error
 	}{
-		{name: "read category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ReadableCategory(bob, f.private.ID); return err },
-			privateErr: ErrNotFound, sharedAllowed: true},
+		{name: "read category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.OwnCategory(bob, f.private.ID); return err }},
 		{name: "update category", call: func(tx *Tx, f fixtureIDs) error {
 			_, err := tx.UpdateCategory(bob, f.private.ID, CategoryPatch{Name: &name})
 			return err
-		}, privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "delete category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.DeleteCategory(bob, f.private.ID); return err },
-			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "clear category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ClearCategory(bob, f.private.ID); return err },
-			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
+		}},
+		{name: "delete category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.DeleteCategory(bob, f.private.ID); return err }},
+		{name: "clear category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ClearCategory(bob, f.private.ID); return err }},
 		{name: "reset progress", call: func(tx *Tx, f fixtureIDs) error {
 			_, err := tx.ResetCategoryProgress(bob, f.private.ID)
 			return err
-		}, privateErr: ErrNotFound, sharedAllowed: true},
-		{name: "copy category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyCategory(bob, f.private.ID); return err },
-			privateErr: ErrNotFound, sharedAllowed: true},
-		{name: "study add", call: func(tx *Tx, f fixtureIDs) error { return tx.StudyAdd(bob, f.private.ID, 1) },
-			privateErr: ErrNotFound, sharedAllowed: true},
+		}},
+		{name: "copy category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyCategory(bob, f.private.ID); return err }},
+		{name: "study add", call: func(tx *Tx, f fixtureIDs) error { return tx.StudyAdd(bob, f.private.ID, 1) }},
 		{name: "create word", call: func(tx *Tx, f fixtureIDs) error {
 			_, err := tx.CreateWord(bob, []int64{f.private.ID}, fields, false)
 			return err
-		},
-			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
+		}},
 		{name: "update word", call: func(tx *Tx, f fixtureIDs) error {
-			_, err := tx.UpdateWord(bob, f.privateWord.ID, []int64{f.private.ID}, fields)
+			_, err := tx.UpdateWord(bob, f.privateWord.ID, []int64{f.bobs.ID}, fields)
 			return err
-		}, privateErr: ErrNotFound, sharedErr: ErrNotOwner},
+		}},
 		{name: "delete word", call: func(tx *Tx, f fixtureIDs) error {
 			_, err := tx.DeleteWord(bob, f.privateWord.ID, f.private.ID)
 			return err
-		},
-			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "copy word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyWord(bob, f.privateWord.ID, f.bobs.ID); return err },
-			privateErr: ErrNotFound, sharedAllowed: true},
-		{name: "read word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ReadableWord(bob, f.privateWord.ID); return err },
-			privateErr: ErrNotFound, sharedAllowed: true},
+		}},
+		{name: "copy word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.CopyWord(bob, f.privateWord.ID, f.bobs.ID); return err }},
+		{name: "read word", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.OwnWord(bob, f.privateWord.ID); return err }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// arrange
 			s, _ := newStore(t)
 			f := isolationFixture(t, s)
-			onShared := f
-			onShared.private, onShared.privateWord = f.shared, f.sharedWd
 
 			// act
-			privateErr := txErr(s, func(tx *Tx) error { return tt.call(tx, f) })
-			sharedErr := txErr(s, func(tx *Tx) error { return tt.call(tx, onShared) })
+			err := txErr(s, func(tx *Tx) error { return tt.call(tx, f) })
 
 			// assert
-			require.ErrorIs(t, privateErr, tt.privateErr)
-			if tt.sharedAllowed {
-				require.NoError(t, sharedErr)
-				return
-			}
-			require.ErrorIs(t, sharedErr, tt.sharedErr)
+			require.ErrorIs(t, err, ErrNotFound)
 		})
 	}
 }
@@ -102,10 +80,10 @@ func TestBobCannotMoveOrCopyIntoAlicesCategory(t *testing.T) {
 
 	// act
 	moveErr := txErr(s, func(tx *Tx) error {
-		_, err := tx.UpdateWord(bob, bobsWord.ID, []int64{f.shared.ID}, WordFields{Term: "a", Translation: "b"})
+		_, err := tx.UpdateWord(bob, bobsWord.ID, []int64{f.private.ID}, WordFields{Term: "a", Translation: "b"})
 		return err
 	})
-	copyErr := txErr(s, func(tx *Tx) error { _, err := tx.CopyWord(bob, bobsWord.ID, f.shared.ID); return err })
+	copyErr := txErr(s, func(tx *Tx) error { _, err := tx.CopyWord(bob, bobsWord.ID, f.private.ID); return err })
 
 	// assert
 	require.ErrorIs(t, moveErr, ErrNotFound)
@@ -117,32 +95,27 @@ func TestImageAccess(t *testing.T) {
 	s, _ := newStore(t)
 	f := isolationFixture(t, s)
 	ctx := context.Background()
-	loose := inTx(t, s, func(tx *Tx) (int64, error) { return tx.CreateImage(alice, "image/webp", []byte("loose")) })
-	private := inTx(t, s, func(tx *Tx) (int64, error) { return tx.CreateImage(alice, "image/webp", []byte("private")) })
-	shared := inTx(t, s, func(tx *Tx) (int64, error) { return tx.CreateImage(alice, "image/jpeg", []byte("shared")) })
-	for _, link := range []struct {
-		word  Word
-		image int64
-	}{{f.privateWord, private}, {f.sharedWd, shared}} {
-		require.NoError(t, txErr(s, func(tx *Tx) error {
-			_, err := tx.UpdateWord(alice, link.word.ID, link.word.Categories,
-				WordFields{Term: link.word.Term, Translation: link.word.Translation, ImageID: &link.image})
-			return err
-		}))
-	}
+	image := inTx(t, s, func(tx *Tx) (int64, error) { return tx.CreateImage(alice, "image/webp", []byte("private")) })
+	require.NoError(t, txErr(s, func(tx *Tx) error {
+		_, err := tx.UpdateWord(alice, f.privateWord.ID, f.privateWord.Categories,
+			WordFields{Term: f.privateWord.Term, Translation: f.privateWord.Translation, ImageID: &image})
+		return err
+	}))
 
 	// act
-	_, aliceLoose := s.Image(ctx, alice, loose)
-	_, bobLoose := s.Image(ctx, bob, loose)
-	_, bobPrivate := s.Image(ctx, bob, private)
-	bobShared, bobSharedErr := s.Image(ctx, bob, shared)
+	alices, aliceErr := s.Image(ctx, alice, image)
+	_, bobErr := s.Image(ctx, bob, image)
+	useErr := txErr(s, func(tx *Tx) error {
+		_, err := tx.CreateWord(bob, []int64{f.bobs.ID}, WordFields{Term: "a", Translation: "b", ImageID: &image}, false)
+		return err
+	})
 
 	// assert
-	require.NoError(t, aliceLoose)
-	require.ErrorIs(t, bobLoose, ErrNotFound)
-	require.ErrorIs(t, bobPrivate, ErrNotFound)
-	require.NoError(t, bobSharedErr)
-	assert.Equal(t, Image{Mime: "image/jpeg", Data: []byte("shared")}, bobShared)
+	require.NoError(t, aliceErr)
+	assert.Equal(t, Image{Mime: "image/webp", Data: []byte("private")}, alices)
+	require.ErrorIs(t, bobErr, ErrNotFound)
+	var invalidErr *ValidationError
+	require.ErrorAs(t, useErr, &invalidErr)
 }
 
 func TestNobodyReachesATemplate(t *testing.T) {
@@ -155,10 +128,10 @@ func TestNobodyReachesATemplate(t *testing.T) {
 	word := wordsIn(t, s, base.ID)[0]
 	mine := mkCategory(t, s, alice, "Mine", "el")
 	calls := []func(tx *Tx) error{
-		func(tx *Tx) error { _, err := tx.ReadableCategory(alice, base.ID); return err },
+		func(tx *Tx) error { _, err := tx.OwnCategory(alice, base.ID); return err },
 		func(tx *Tx) error { _, err := tx.CopyCategory(alice, base.ID); return err },
 		func(tx *Tx) error { return tx.StudyAdd(alice, base.ID, 1) },
-		func(tx *Tx) error { _, err := tx.ReadableWord(alice, word); return err },
+		func(tx *Tx) error { _, err := tx.OwnWord(alice, word); return err },
 		func(tx *Tx) error { _, err := tx.CopyWord(alice, word, mine.ID); return err },
 	}
 

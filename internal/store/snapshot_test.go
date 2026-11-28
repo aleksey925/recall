@@ -38,18 +38,19 @@ func TestFullSnapshotHoldsWhatTheUserCanRead(t *testing.T) {
 	s, _ := newStore(t)
 	f := isolationFixture(t, s)
 	mkBase(t, s, "Basics", "el")
-	putCard(t, s, bob, f.sharedWd.ID, Forward)
-	putCard(t, s, alice, f.sharedWd.ID, Forward)
+	bobsWord := mkWord(t, s, bob, f.bobs.ID, "δικό")
+	putCard(t, s, bob, bobsWord.ID, Forward)
+	putCard(t, s, alice, f.privateWord.ID, Forward)
 
 	// act
 	snap := snapshot(t, s, bob, -1)
 
 	// assert
 	assert.True(t, snap.Full)
-	assert.Equal(t, map[int64]bool{f.shared.ID: false, f.bobs.ID: false}, categoryIDs(snap.Categories))
-	assert.Equal(t, map[int64]bool{f.sharedWd.ID: false}, wordIDs(snap.Words))
+	assert.Equal(t, map[int64]bool{f.bobs.ID: false}, categoryIDs(snap.Categories))
+	assert.Equal(t, map[int64]bool{bobsWord.ID: false}, wordIDs(snap.Words))
 	require.Len(t, snap.Cards, 1)
-	assert.Equal(t, f.sharedWd.ID, snap.Cards[0].WordID)
+	assert.Equal(t, bobsWord.ID, snap.Cards[0].WordID)
 	require.Len(t, snap.StudySet, 1)
 	assert.Equal(t, f.bobs.ID, snap.StudySet[0].CategoryID)
 	assert.Equal(t, DefaultSettings, snap.Settings)
@@ -93,59 +94,6 @@ func TestDeletedRowsCarryOnlyTheirKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `[{"id":3,"deleted":true},{"id":4,"deleted":true},{"category_id":5,"deleted":true},
 		{"word_id":6,"direction":"fwd","deleted":true}]`, string(data))
-}
-
-func TestSharingBringsAllWordsToOthersInTheDelta(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	c := mkCategory(t, s, alice, "Verbs", "el")
-	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	since := snapshot(t, s, bob, -1).Rev
-	shared := true
-
-	// act
-	inTx(t, s, func(tx *Tx) (Category, error) { return tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: &shared}) })
-	delta := snapshot(t, s, bob, since)
-
-	// assert
-	assert.Equal(t, map[int64]bool{c.ID: false}, categoryIDs(delta.Categories))
-	assert.Equal(t, map[int64]bool{w.ID: false}, wordIDs(delta.Words))
-}
-
-func TestUnsharingSendsTheCategoryAsDeleted(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
-	since := snapshot(t, s, bob, -1).Rev
-	shared := false
-
-	// act
-	inTx(t, s, func(tx *Tx) (Category, error) { return tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: &shared}) })
-	delta := snapshot(t, s, bob, since)
-
-	// assert
-	assert.Equal(t, map[int64]bool{c.ID: true}, categoryIDs(delta.Categories))
-}
-
-func TestOwnSharedCategoryCarriesLearners(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
-	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 1) }))
-	since := snapshot(t, s, alice, -1).Rev
-
-	// act
-	full := snapshot(t, s, alice, -1)
-	delta := snapshot(t, s, alice, since)
-	bobs := snapshot(t, s, bob, -1)
-
-	// assert
-	for _, snap := range []Snapshot{full, delta} {
-		require.Len(t, snap.Categories, 1)
-		assert.Equal(t, new(1), snap.Categories[0].Learners)
-	}
-	require.Len(t, bobs.Categories, 1)
-	assert.Nil(t, bobs.Categories[0].Learners)
 }
 
 func TestSinceAheadOfTheServerGetsAFullSnapshot(t *testing.T) {
@@ -206,70 +154,6 @@ func TestChangesHoldOnlyTheTransaction(t *testing.T) {
 	// assert
 	assert.Empty(t, changes.Categories)
 	assert.Empty(t, changes.Cards)
-}
-
-func TestLearnersCountOtherPeople(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
-	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 1) }))
-	putCard(t, s, bob, w.ID, Forward)
-	putCard(t, s, carol, w.ID, Forward)
-	putCard(t, s, alice, w.ID, Forward)
-
-	// act
-	snap := snapshot(t, s, alice, -1)
-
-	// assert
-	require.Len(t, snap.Categories, 1)
-	assert.Equal(t, new(2), snap.Categories[0].Learners)
-}
-
-func TestAWordShowsOnlyCategoriesTheUserCanRead(t *testing.T) {
-	// arrange
-	s, clock := newStore(t)
-	shared := mkShared(t, s, alice, "Shared", "el")
-	private := mkCategory(t, s, alice, "Private", "el")
-	w := mkWord(t, s, alice, private.ID, "γάτα")
-	clock.now = clock.now.Add(time.Minute)
-	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, shared.ID) })
-
-	// act
-	bobs := snapshot(t, s, bob, -1)
-	alices := snapshot(t, s, alice, -1)
-
-	// assert
-	require.Len(t, bobs.Words, 1)
-	assert.Equal(t, []int64{shared.ID}, bobs.Words[0].Categories)
-	require.Len(t, alices.Words, 1)
-	assert.Equal(t, []int64{private.ID, shared.ID}, alices.Words[0].Categories)
-}
-
-func TestDeltaFollowsAWordInAndOutOfASharedCategory(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	shared := mkShared(t, s, alice, "Shared", "el")
-	private := mkCategory(t, s, alice, "Private", "el")
-	w := mkWord(t, s, alice, private.ID, "γάτα")
-	start := snapshot(t, s, bob, -1).Rev
-
-	// act
-	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, shared.ID) })
-	added := snapshot(t, s, bob, start)
-	afterAdd := added.Rev
-	inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, shared.ID) })
-	removed := snapshot(t, s, bob, afterAdd)
-	afterRemove := removed.Rev
-	inTx(t, s, func(tx *Tx) (Word, error) {
-		return tx.UpdateWord(alice, w.ID, []int64{private.ID}, WordFields{Term: "γατούλα", Translation: "кошечка"})
-	})
-	edited := snapshot(t, s, bob, afterRemove)
-
-	// assert
-	assert.Equal(t, map[int64]bool{w.ID: false}, wordIDs(added.Words))
-	assert.Equal(t, map[int64]bool{w.ID: true}, wordIDs(removed.Words))
-	assert.Empty(t, edited.Words)
 }
 
 func TestDeltaSendsNothingAboutAPrivateWordMovingBetweenPrivateCategories(t *testing.T) {

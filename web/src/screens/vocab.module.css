@@ -12,12 +12,6 @@
   margin: 12px 0 14px;
 }
 
-.chips {
-  flex: none;
-  display: flex;
-  gap: 6px;
-}
-
 .langSlot {
   flex: 0 1 auto;
   min-width: 0;
@@ -35,10 +29,4 @@
 .share {
   font-size: 16px;
   color: var(--recall-accent);
-}
-
-.footnote {
-  font-size: 13px;
-  color: var(--recall-textSecondary);
-  margin: 7px 16px 16px;
 }

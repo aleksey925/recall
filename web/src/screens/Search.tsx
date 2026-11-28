@@ -29,10 +29,7 @@ function useIndex(): SearchIndex {
       idx = new SearchIndex();
       indexes.set(session.copy, idx);
     }
-    idx.update(
-      [...state.words.values()].filter((w) => w.categories.some((id) => state.categories.has(id))),
-      (w) => w.owner === session.user,
-    );
+    idx.update([...state.words.values()].filter((w) => w.categories.some((id) => state.categories.has(id))));
     return idx;
   }, [state.version, session]);
 }

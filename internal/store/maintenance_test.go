@@ -95,10 +95,6 @@ func TestPurgeUser(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	f := isolationFixture(t, s)
-	shared := false
-	inTx(t, s, func(tx *Tx) (Category, error) {
-		return tx.UpdateCategory(alice, f.shared.ID, CategoryPatch{Shared: &shared})
-	})
 	putCard(t, s, alice, f.privateWord.ID, Forward)
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.EnsureSettings(alice) }))
 
@@ -111,47 +107,4 @@ func TestPurgeUser(t *testing.T) {
 	assert.Empty(t, snap.Cards)
 	assert.Empty(t, snap.StudySet)
 	assert.Len(t, snapshot(t, s, bob, -1).Categories, 1)
-}
-
-func TestPurgeUserGivesLearnersCopies(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	f := isolationFixture(t, s)
-	putCard(t, s, bob, f.sharedWd.ID, Forward)
-
-	// act
-	err := s.PurgeUser(context.Background(), alice)
-
-	// assert
-	require.NoError(t, err)
-	snap := snapshot(t, s, bob, -1)
-	names := map[string]bool{}
-	for _, c := range snap.Categories {
-		names[c.Name] = c.OwnedBy(bob)
-	}
-	assert.Equal(t, map[string]bool{"Bobs": true, "Shared": true}, names)
-	require.Len(t, snap.Cards, 1)
-}
-
-func TestPurgeUserGivesProgressToEveryCopyOfASharedWord(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	animals := mkShared(t, s, alice, "Animals", "el")
-	pets := mkShared(t, s, alice, "Pets", "el")
-	w := mkWord(t, s, alice, animals.ID, "γάτα")
-	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
-	putCard(t, s, bob, w.ID, Forward)
-
-	// act
-	require.NoError(t, s.PurgeUser(context.Background(), alice))
-
-	// assert
-	snap := snapshot(t, s, bob, -1)
-	require.Len(t, snap.Categories, 2)
-	require.Len(t, snap.Words, 2)
-	cards := map[int64]int{}
-	for _, row := range snap.Cards {
-		cards[row.WordID]++
-	}
-	assert.Equal(t, map[int64]int{snap.Words[0].ID: 1, snap.Words[1].ID: 1}, cards)
 }

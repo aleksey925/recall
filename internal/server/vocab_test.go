@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -282,63 +281,43 @@ func TestBobAndAlicesVocabulary(t *testing.T) {
 	b := ts.login(bob)
 	private := ts.mkCategory(a, "Private")
 	privateWord := ts.mkWord(a, private, "κρυφό")
-	shared := ts.mkCategory(a, "Shared")
-	sharedWord := ts.mkWord(a, shared, "κοινό")
-	require.Equal(t, http.StatusOK, ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", shared), `{"shared":true}`).Code)
 	bobs := ts.mkCategory(b, "Bobs")
 	into := `{"category_id":` + strconv.FormatInt(bobs, 10) + `}`
 	tests := []struct {
 		name, method, path, body string
 		word                     bool
-		sharedStatus             int
-		sharedCode               string
 	}{
-		{name: "rename", method: http.MethodPatch, path: "/api/categories/{id}", body: `{"name":"x"}`,
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "delete category", method: http.MethodDelete, path: "/api/categories/{id}",
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "clear", method: http.MethodPost, path: "/api/categories/{id}/clear",
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "reset progress", method: http.MethodPost, path: "/api/categories/{id}/reset-progress", sharedStatus: http.StatusOK},
-		{name: "copy category", method: http.MethodPost, path: "/api/categories/{id}/copy", sharedStatus: http.StatusOK},
-		{name: "add word", method: http.MethodPost, path: "/api/words",
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "edit word", method: http.MethodPatch, path: "/api/words/{id}", word: true,
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "delete word", method: http.MethodDelete, path: "/api/words/{id}", word: true,
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
-		{name: "copy word", method: http.MethodPost, path: "/api/words/{id}/copy", body: into, word: true, sharedStatus: http.StatusOK},
+		{name: "rename", method: http.MethodPatch, path: "/api/categories/{id}", body: `{"name":"x"}`},
+		{name: "delete category", method: http.MethodDelete, path: "/api/categories/{id}"},
+		{name: "clear", method: http.MethodPost, path: "/api/categories/{id}/clear"},
+		{name: "reset progress", method: http.MethodPost, path: "/api/categories/{id}/reset-progress"},
+		{name: "copy category", method: http.MethodPost, path: "/api/categories/{id}/copy"},
+		{name: "export", method: http.MethodGet, path: "/api/categories/{id}/export.csv"},
+		{name: "add word", method: http.MethodPost, path: "/api/words"},
+		{name: "edit word", method: http.MethodPatch, path: "/api/words/{id}", word: true},
+		{name: "delete word", method: http.MethodDelete, path: "/api/words/{id}", word: true},
+		{name: "copy word", method: http.MethodPost, path: "/api/words/{id}/copy", body: into, word: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			target := func(category, word int64) (string, string) {
-				id := category
-				if tt.word {
-					id = word
-				}
-				body := tt.body
-				if tt.path == "/api/words" || (tt.word && tt.method == http.MethodPatch) {
-					body = `{"category_ids":[` + strconv.FormatInt(category, 10) + `],"term":"a","translation":"b"}`
-				}
-				if tt.word && tt.method == http.MethodDelete {
-					return idPath(tt.path, id) + "?category=" + strconv.FormatInt(category, 10), body
-				}
-				return idPath(tt.path, id), body
+			id, body := private, tt.body
+			if tt.word {
+				id = privateWord
 			}
-			privatePath, privateBody := target(private, privateWord)
-			sharedPath, sharedBody := target(shared, sharedWord)
+			if tt.path == "/api/words" || (tt.word && tt.method == http.MethodPatch) {
+				body = `{"category_ids":[` + strconv.FormatInt(private, 10) + `],"term":"a","translation":"b"}`
+			}
+			target := idPath(tt.path, id)
+			if tt.word && tt.method == http.MethodDelete {
+				target += "?category=" + strconv.FormatInt(private, 10)
+			}
 
 			// act
-			onPrivate := ts.call(b, tt.method, privatePath, privateBody)
-			onShared := ts.call(b, tt.method, sharedPath, sharedBody)
+			rec := ts.call(b, tt.method, target, body)
 
 			// assert
-			assert.Equal(t, http.StatusNotFound, onPrivate.Code, onPrivate.Body.String())
-			assert.Equal(t, "not_found", decode[errorBody](t, onPrivate).Error.Code)
-			assert.Equal(t, tt.sharedStatus, onShared.Code, onShared.Body.String())
-			if tt.sharedCode != "" {
-				assert.Equal(t, tt.sharedCode, decode[errorBody](t, onShared).Error.Code)
-			}
+			assert.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+			assert.Equal(t, "not_found", decode[errorBody](t, rec).Error.Code)
 		})
 	}
 }
@@ -356,26 +335,4 @@ func TestBobCannotUseAlicesUndo(t *testing.T) {
 
 	// assert
 	assert.Equal(t, http.StatusNotFound, rec.Code)
-}
-
-func TestDeletingASharedCategoryHasNoUndo(t *testing.T) {
-	// arrange
-	ts := newTestServer(t)
-	a := ts.login(alice)
-	b := ts.login(bob)
-	c := ts.mkCategory(a, "Verbs")
-	ts.mkWord(a, c, "μπορώ")
-	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", c), `{"shared":true}`)
-	ts.call(b, http.MethodPost, "/api/actions", `{"actions":[{"id":"s1","action":"study_add","category_id":`+
-		strconv.FormatInt(c, 10)+`,"at":`+strconv.FormatInt(time.Now().Unix(), 10)+`}]}`)
-
-	// act
-	rec := ts.call(a, http.MethodDelete, idPath("/api/categories/{id}", c), "")
-
-	// assert
-	require.Equal(t, http.StatusOK, rec.Code)
-	assert.Empty(t, decode[writeResponse](t, rec).UndoID)
-	bobs := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, b.apply))
-	require.Len(t, bobs["categories"], 1)
-	assert.Equal(t, "Verbs", bobs["categories"].([]any)[0].(map[string]any)["name"])
 }

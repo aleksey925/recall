@@ -160,9 +160,6 @@ func (wb *Web) importTarget(r *http.Request, user string) (importTarget, error) 
 		if err != nil {
 			return importTarget{}, err
 		}
-		if !c.OwnedBy(user) {
-			return importTarget{}, store.ErrNotOwner
-		}
 		return importTarget{CategoryID: c.ID, Name: c.Name, Lang: c.Lang}, nil
 	}
 	name, err := store.CleanName(r.FormValue("name"))

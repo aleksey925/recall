@@ -111,7 +111,7 @@ func readWord(t *testing.T, s *Store, wordID int64) (Word, error) {
 	var w Word
 	var res error
 	require.NoError(t, txErr(s, func(tx *Tx) error {
-		w, res = tx.ReadableWord(alice, wordID)
+		w, res = tx.OwnWord(alice, wordID)
 		return nil
 	}))
 	return w, res
@@ -148,25 +148,6 @@ func TestUndoByAnotherUser(t *testing.T) {
 
 	// assert
 	require.ErrorIs(t, err, ErrNotFound)
-}
-
-func TestUndoKeepsCardsAwayFromAWordNoLongerReadable(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	shared := mkShared(t, s, alice, "Shared", "el")
-	private := mkCategory(t, s, alice, "Private", "el")
-	w := mkWord(t, s, alice, shared.ID, "γάτα")
-	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, private.ID) })
-	putCard(t, s, bob, w.ID, Forward)
-	reset := undoOf(t, s, bob, UndoResetCategory, func(tx *Tx) (Removed, error) { return tx.ResetCategoryProgress(bob, shared.ID) })
-	inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, shared.ID) })
-
-	// act
-	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(bob, reset) }))
-
-	// assert
-	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
-	assert.Empty(t, cards)
 }
 
 func TestUndoRemoveFromCategory(t *testing.T) {

@@ -225,9 +225,9 @@ test('the actions of an own category are in its menu, not on the screen', async 
 
     // assert
     const menu = page.getByTestId('category-menu');
-    await expect(menu).toContainText('Greek · 0 words · Mine');
+    await expect(menu).toContainText('Greek · 0 words');
     const items = await menu.locator('[data-testid]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
-    expect(items).toEqual(['edit-category', 'copy-category', 'share', 'category-import', 'export', 'reset-category', 'clear-category', 'delete-category']);
+    expect(items).toEqual(['edit-category', 'copy-category', 'category-import', 'export', 'reset-category', 'clear-category', 'delete-category']);
 });
 
 test('an own category is copied with its words', async ({page}, info) => {
@@ -280,7 +280,7 @@ test('a new category keeps the icon chosen in the search', async ({page}, info) 
     await page.goto('/vocabulary');
     const row = page.getByTestId('category-row').filter({hasText: name});
     await expect(row.locator('img')).toHaveAttribute('src', /cat\.svg$/);
-    await expect(row).toContainText('0 words · Mine');
+    await expect(row).toContainText('0 words');
 });
 
 test('the language filter goes back to all languages, and a language card has its name above', async ({page}, info) => {
@@ -317,18 +317,4 @@ test('a new category starts with the language of the Vocabulary filter', async (
 
     // assert
     await expect(page.getByTestId('category-lang')).toContainText(language);
-});
-
-test('a filter saved by an older version falls back to All', async ({page}) => {
-    // arrange
-    await signIn(page);
-    await page.goto('/vocabulary');
-    await page.evaluate(() => localStorage.setItem('recall.vocabulary.filter', 'builtin'));
-
-    // act
-    await page.reload();
-
-    // assert
-    await expect(page.getByTestId('filter-all')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('category-row').filter({hasText: 'Greetings'})).toBeVisible();
 });

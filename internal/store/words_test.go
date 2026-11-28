@@ -120,13 +120,13 @@ func TestWordCategoriesChangeWithinOneLanguage(t *testing.T) {
 	assert.Len(t, cards, 1)
 }
 
-func TestDeleteWordDropsEveryonesCards(t *testing.T) {
+func TestDeleteWordDropsItsCards(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	c := mkShared(t, s, alice, "Verbs", "el")
+	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, bob, w.ID, Forward)
-	putCard(t, s, bob, w.ID, Reverse)
+	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, Reverse)
 
 	// act
 	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
@@ -135,29 +135,8 @@ func TestDeleteWordDropsEveryonesCards(t *testing.T) {
 	assert.Equal(t, Removed{
 		Links: []Link{{WordID: w.ID, CategoryID: c.ID}},
 		Words: []int64{w.ID},
-		Cards: []CardKey{{User: bob, WordID: w.ID, Direction: Forward}, {User: bob, WordID: w.ID, Direction: Reverse}},
+		Cards: []CardKey{{User: alice, WordID: w.ID, Direction: Forward}, {User: alice, WordID: w.ID, Direction: Reverse}},
 	}, removed)
-}
-
-func TestCopyWordMovesProgress(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	shared := mkShared(t, s, alice, "Basics", "el")
-	w := mkWord(t, s, alice, shared.ID, "νερό")
-	putCard(t, s, bob, w.ID, Forward)
-	mine := mkCategory(t, s, bob, "Mine", "el")
-	english := mkCategory(t, s, bob, "English", "en")
-
-	// act
-	copied := inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(bob, w.ID, mine.ID) })
-	err := txErr(s, func(tx *Tx) error { _, copyErr := tx.CopyWord(bob, w.ID, english.ID); return copyErr })
-
-	// assert
-	assert.Equal(t, []int64{mine.ID}, copied.Categories)
-	assert.Equal(t, w.Term, copied.Term)
-	require.ErrorIs(t, err, ErrLangMismatch)
-	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, copied.ID) })
-	assert.Len(t, cards, 1)
 }
 
 func TestCopyOwnWordPutsTheSameWordIntoTheCategory(t *testing.T) {
@@ -236,30 +215,6 @@ func TestDeleteWordFromACategoryItIsNotIn(t *testing.T) {
 
 	// assert
 	require.ErrorIs(t, err, ErrNotFound)
-}
-
-func TestLeavingTheLastSharedCategoryDropsLearnersCards(t *testing.T) {
-	// arrange
-	s, _ := newStore(t)
-	shared := mkShared(t, s, alice, "Shared", "el")
-	private := mkCategory(t, s, alice, "Private", "el")
-	w := mkWord(t, s, alice, shared.ID, "γάτα")
-	inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, private.ID) })
-	putCard(t, s, alice, w.ID, Forward)
-	putCard(t, s, bob, w.ID, Forward)
-
-	// act
-	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, shared.ID) })
-
-	// assert
-	assert.Equal(t, Removed{
-		Links: []Link{{WordID: w.ID, CategoryID: shared.ID}},
-		Cards: []CardKey{{User: bob, WordID: w.ID, Direction: Forward}},
-	}, removed)
-	err := txErr(s, func(tx *Tx) error { _, readErr := tx.ReadableWord(bob, w.ID); return readErr })
-	require.ErrorIs(t, err, ErrNotFound)
-	kept := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
-	assert.Len(t, kept, 1)
 }
 
 func TestUpdateWordCategories(t *testing.T) {

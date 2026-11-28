@@ -47,8 +47,6 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		auth.WriteError(w, http.StatusGone, "plan_expired", err.Error())
 	case errors.Is(err, store.ErrNotFound):
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")
-	case errors.Is(err, store.ErrNotOwner):
-		auth.WriteError(w, http.StatusForbidden, "not_owner", "only the owner can change this")
 	case errors.Is(err, store.ErrNameTaken):
 		auth.WriteError(w, http.StatusConflict, "name_taken", "you already have a category with this name")
 	case errors.Is(err, store.ErrLangLocked):

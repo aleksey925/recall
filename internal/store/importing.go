@@ -73,7 +73,7 @@ func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64
 	var words []Word
 	err := s.Tx(ctx, func(tx *Tx) error {
 		var err error
-		if c, err = tx.ReadableCategory(user, categoryID); err != nil {
+		if c, err = tx.OwnCategory(user, categoryID); err != nil {
 			return err
 		}
 		words, err = tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
@@ -289,7 +289,7 @@ func (s *Store) Category(ctx context.Context, user string, id int64) (Category, 
 	var c Category
 	err := s.Tx(ctx, func(tx *Tx) error {
 		var err error
-		c, err = tx.ReadableCategory(user, id)
+		c, err = tx.OwnCategory(user, id)
 		return err
 	})
 	return c, err

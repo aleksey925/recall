@@ -1,16 +1,15 @@
-import { ArrowCounterClockwise, Copy, DownloadSimple, FileArrowDown, PencilSimple, ShareNetwork, Trash, X } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Copy, DownloadSimple, FileArrowDown, PencilSimple, Trash, X } from '@phosphor-icons/react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { exportCategory } from '../api/importing';
 import { vocab, type WriteResult } from '../api/vocab';
-import type { Category, Word } from '../api/types';
+import type { Word } from '../api/types';
 import { IconMark } from '../icons/IconTile';
 import { langName } from '../langs';
-import { categoriesOf, sourceOf, wordCount } from '../learn/categories';
+import { categoriesOf, wordCount } from '../learn/categories';
 import { wordCards } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
-import { Switch } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
@@ -18,21 +17,6 @@ import { MenuSheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 
 import { CategorySheet } from './CategorySheet';
-
-function learnersText(n: number): string {
-  return n === 1 ? '1 person' : `${n} people`;
-}
-
-function sourceLabel(category: Category, user: string): string {
-  switch (sourceOf(category, user)) {
-    case 'mine':
-      return 'Mine';
-    case 'sharedByYou':
-      return 'Shared';
-    case 'others':
-      return `Shared by ${category.owner}`;
-  }
-}
 
 export function CategoryMenu({ categoryId, onClose }: { categoryId: number | null; onClose: () => void }) {
   const session = useSession();
@@ -56,9 +40,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     return null;
   }
   const id = category.id;
-  const own = category.owner === session.user;
   const onScreen = pathname === `/vocabulary/${id}`;
-  const learners = category.learners ?? 0;
   const started = words.some((w) => wordCards(state.cards, w.id).length > 0);
   const elsewhere = words.filter((w) => categoriesOf(w, state.categories).length > 1).length;
 
@@ -74,26 +56,10 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     toast(text, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
   };
 
-  const toggleShare = (shared: boolean) =>
-    run(async () => {
-      if (!shared && learners > 0) {
-        const ok = await confirm({
-          title: 'Stop sharing?',
-          text: `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category - they keep their own copy.`,
-          action: 'Stop sharing',
-          danger: true,
-        });
-        if (!ok) {
-          return;
-        }
-      }
-      await vocab.updateCategory(session, id, { shared });
-    });
-
   const resetProgress = () =>
     run(async () => {
       const ok = await confirm({
-        title: own ? 'Reset progress?' : 'Reset your progress?',
+        title: 'Reset progress?',
         text: `Your progress on ${wordCount(words.length)} starts over${elsewhere > 0 ? ', also in their other categories' : ''}.`,
         action: 'Reset',
         danger: true,
@@ -121,20 +87,6 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
 
   const deleteCategory = () =>
     run(async () => {
-      if (category.shared) {
-        const ok = await confirm({
-          title: 'Delete shared category?',
-          text:
-            learners > 0
-              ? `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category - they keep their own copy. This cannot be undone.`
-              : 'This cannot be undone.',
-          action: 'Delete',
-          danger: true,
-        });
-        if (!ok) {
-          return;
-        }
-      }
       const res = await vocab.deleteCategory(session, id);
       if (onScreen) {
         navigate('/vocabulary', { replace: true });
@@ -148,7 +100,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
       if (res.id !== undefined) {
         navigate(`/vocabulary/${res.id}`, { replace: onScreen });
       }
-      toast(!own && started ? 'Copy made · your progress moved to it' : 'Copy made');
+      toast('Copy made');
     });
 
   const exportWords = () =>
@@ -174,12 +126,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
       {label}
     </Row>
   );
-  const subtitle = [
-    langName(category.lang),
-    wordCount(words.length),
-    sourceLabel(category, session.user),
-    ...(own && category.shared ? [`${learnersText(learners)} learning`] : []),
-  ].join(' · ');
+  const subtitle = `${langName(category.lang)} · ${wordCount(words.length)}`;
 
   return (
     <>
@@ -191,41 +138,21 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
         subtitle={subtitle}
         testId="category-menu"
       >
-        {own ? (
-          <>
-            <Group>
-              {item('edit-category', <PencilSimple size={22} weight="light" />, 'Edit category', () => setEdit(true), { disabled: !online })}
-              {item('copy-category', <Copy size={22} weight="light" />, 'Make a copy', () => void copy(), { disabled: !online })}
-              <Row
-                icon={<ShareNetwork size={22} weight="light" />}
-                end={<Switch checked={category.shared} onChange={(value) => void toggleShare(value)} disabled={!online} label="Share with everyone" testId="share" />}
-              >
-                Share with everyone
-              </Row>
-              {item('category-import', <FileArrowDown size={22} weight="light" />, 'Import words', () => navigate(`/import?category=${id}`), { disabled: !online })}
-              {item('export', <DownloadSimple size={22} weight="light" />, 'Export to CSV', () => void exportWords(), { disabled: !online || words.length === 0 })}
-            </Group>
-            <Group>
-              {item('reset-category', <ArrowCounterClockwise size={22} weight="light" />, 'Reset progress', () => void resetProgress(), { disabled: !online || !started })}
-              {item('clear-category', <X size={22} weight="light" />, 'Clear category', () => void clearCategory(), { disabled: !online || words.length === 0 })}
-            </Group>
-            <Group>
-              {item('delete-category', <Trash size={22} weight="light" />, 'Delete category', () => void deleteCategory(), { disabled: !online, danger: true })}
-            </Group>
-          </>
-        ) : (
-          <>
-            <Group>
-              {item('copy-category', <Copy size={22} weight="light" />, 'Make a copy', () => void copy(), { disabled: !online })}
-              {item('export', <DownloadSimple size={22} weight="light" />, 'Export to CSV', () => void exportWords(), { disabled: !online || words.length === 0 })}
-            </Group>
-            <Group>
-              {item('reset-my-progress', <ArrowCounterClockwise size={22} weight="light" />, 'Reset my progress', () => void resetProgress(), { disabled: !online || !started })}
-            </Group>
-          </>
-        )}
+        <Group>
+          {item('edit-category', <PencilSimple size={22} weight="light" />, 'Edit category', () => setEdit(true), { disabled: !online })}
+          {item('copy-category', <Copy size={22} weight="light" />, 'Make a copy', () => void copy(), { disabled: !online })}
+          {item('category-import', <FileArrowDown size={22} weight="light" />, 'Import words', () => navigate(`/import?category=${id}`), { disabled: !online })}
+          {item('export', <DownloadSimple size={22} weight="light" />, 'Export to CSV', () => void exportWords(), { disabled: !online || words.length === 0 })}
+        </Group>
+        <Group>
+          {item('reset-category', <ArrowCounterClockwise size={22} weight="light" />, 'Reset progress', () => void resetProgress(), { disabled: !online || !started })}
+          {item('clear-category', <X size={22} weight="light" />, 'Clear category', () => void clearCategory(), { disabled: !online || words.length === 0 })}
+        </Group>
+        <Group>
+          {item('delete-category', <Trash size={22} weight="light" />, 'Delete category', () => void deleteCategory(), { disabled: !online, danger: true })}
+        </Group>
       </MenuSheet>
-      {own && <CategorySheet open={edit} onClose={() => setEdit(false)} category={category} hasWords={words.length > 0} />}
+      <CategorySheet open={edit} onClose={() => setEdit(false)} category={category} hasWords={words.length > 0} />
     </>
   );
 }

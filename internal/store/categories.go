@@ -22,21 +22,15 @@ type Category struct {
 	Name      string  `json:"name"`
 	Lang      string  `json:"lang"`
 	Icon      *string `json:"icon"`
-	Shared    bool    `json:"shared"`
 	CreatedAt int64   `json:"created_at"`
 	UpdatedAt int64   `json:"updated_at"`
-	Learners  *int    `json:"learners,omitempty"`
 	Rev       int64   `json:"rev"`
 	DeletedAt *int64  `json:"-"`
 }
 
 func (c Category) OwnedBy(user string) bool { return c.Owner != nil && *c.Owner == user }
 
-func (c Category) ReadableBy(user string) bool {
-	return c.DeletedAt == nil && c.Owner != nil && (c.Shared || *c.Owner == user)
-}
-
-const categoryColumns = "id, owner, name, lang, icon, shared, created_at, updated_at, deleted_at, rev"
+const categoryColumns = "id, owner, name, lang, icon, created_at, updated_at, deleted_at, rev"
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -44,7 +38,7 @@ func scanCategory(row scanner) (Category, error) {
 	var c Category
 	var owner, icon sql.NullString
 	var deletedAt sql.NullInt64
-	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon, &c.Shared,
+	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon,
 		&c.CreatedAt, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
 		return Category{}, err
 	}
@@ -79,24 +73,13 @@ func (tx *Tx) categoryRow(id int64) (Category, error) {
 	return c, nil
 }
 
-func (tx *Tx) ReadableCategory(user string, id int64) (Category, error) {
+func (tx *Tx) OwnCategory(user string, id int64) (Category, error) {
 	c, err := tx.categoryRow(id)
 	if err != nil {
 		return Category{}, err
 	}
-	if !c.ReadableBy(user) {
+	if c.DeletedAt != nil || !c.OwnedBy(user) {
 		return Category{}, ErrNotFound
-	}
-	return c, nil
-}
-
-func (tx *Tx) OwnCategory(user string, id int64) (Category, error) {
-	c, err := tx.ReadableCategory(user, id)
-	if err != nil {
-		return Category{}, err
-	}
-	if !c.OwnedBy(user) {
-		return Category{}, ErrNotOwner
 	}
 	return c, nil
 }
@@ -208,10 +191,9 @@ func (tx *Tx) NewCategory(user, name, lang, icon string, study bool) (Category, 
 }
 
 type CategoryPatch struct {
-	Name   *string
-	Lang   *string
-	Icon   *string
-	Shared *bool
+	Name *string
+	Lang *string
+	Icon *string
 }
 
 func (tx *Tx) patchedFields(c Category, patch CategoryPatch) (name, lang string, icon *string, err error) {
@@ -243,15 +225,6 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 	if err != nil {
 		return Category{}, err
 	}
-	shared := c.Shared
-	if patch.Shared != nil {
-		shared = *patch.Shared
-	}
-	if c.Shared && !shared {
-		if copyErr := tx.giveCopies(user, c, narrowLearners); copyErr != nil {
-			return Category{}, copyErr
-		}
-	}
 	if name != c.Name || lang != c.Lang {
 		taken, takenErr := tx.nameTaken(user, lang, name, id)
 		if takenErr != nil {
@@ -261,14 +234,9 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 			return Category{}, ErrNameTaken
 		}
 	}
-	if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, icon = ?, shared = ?, updated_at = ?, rev = ?
-		WHERE id = ?`, name, search.Norm(name), lang, icon, shared, tx.now, tx.rev, id); err != nil {
+	if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, icon = ?, updated_at = ?, rev = ?
+		WHERE id = ?`, name, search.Norm(name), lang, icon, tx.now, tx.rev, id); err != nil {
 		return Category{}, err
-	}
-	if c.Shared && !shared {
-		if err := tx.dropUnreadableInCategory(id); err != nil {
-			return Category{}, err
-		}
 	}
 	return tx.categoryRow(id)
 }
@@ -302,16 +270,10 @@ type Removed struct {
 }
 
 func (tx *Tx) DeleteCategory(user string, id int64) (Removed, error) {
-	c, err := tx.OwnCategory(user, id)
-	if err != nil {
+	if _, err := tx.OwnCategory(user, id); err != nil {
 		return Removed{}, err
 	}
-	if c.Shared {
-		if copyErr := tx.giveCopies(user, c, narrowLearners); copyErr != nil {
-			return Removed{}, copyErr
-		}
-	}
-	if _, err = tx.exec("UPDATE categories SET deleted_at = ?, updated_at = ?, rev = ? WHERE id = ?",
+	if _, err := tx.exec("UPDATE categories SET deleted_at = ?, updated_at = ?, rev = ? WHERE id = ?",
 		tx.now, tx.now, tx.rev, id); err != nil {
 		return Removed{}, err
 	}
@@ -386,7 +348,7 @@ func (tx *Tx) dropStudyRows(categoryID int64) ([]StudyMember, error) {
 }
 
 func (tx *Tx) ResetCategoryProgress(user string, id int64) (Removed, error) {
-	if _, err := tx.ReadableCategory(user, id); err != nil {
+	if _, err := tx.OwnCategory(user, id); err != nil {
 		return Removed{}, err
 	}
 	keys, err := tx.dropCards(`user_name = ? AND word_id IN
@@ -397,42 +359,11 @@ func (tx *Tx) ResetCategoryProgress(user string, id int64) (Removed, error) {
 	return Removed{Cards: keys}, nil
 }
 
-type learnersRule string
-
-const (
-	broadLearners  learnersRule = ""
-	narrowLearners learnersRule = ` AND NOT EXISTS (SELECT 1 FROM word_categories o JOIN categories oc ON oc.id = o.category_id
-		WHERE o.word_id = k.word_id AND o.category_id != ?1 AND o.deleted_at IS NULL AND oc.deleted_at IS NULL AND oc.shared = 1)`
-)
-
-func learnersQuery(rule learnersRule) string {
-	return `SELECT user_name FROM study_set WHERE category_id = ?1 AND removed = 0 AND user_name != ?2
-	UNION
-	SELECT k.user_name FROM cards k JOIN word_categories l ON l.word_id = k.word_id
-	WHERE l.category_id = ?1 AND l.deleted_at IS NULL AND k.deleted_at IS NULL AND k.user_name != ?2` + string(rule)
-}
-
-func countLearners(queryRow func(string, ...any) *sql.Row, owner string, id int64) (int, error) {
-	var n int
-	err := queryRow("SELECT COUNT(*) FROM ("+learnersQuery(narrowLearners)+")", id, owner).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("count learners: %w", err)
-	}
-	return n, nil
-}
-
 func (tx *Tx) CopyCategory(user string, id int64) (Category, error) {
-	src, err := tx.ReadableCategory(user, id)
+	src, err := tx.OwnCategory(user, id)
 	if err != nil {
 		return Category{}, err
 	}
-	if src.OwnedBy(user) {
-		return tx.linkCopy(user, src)
-	}
-	return tx.copyCategoryFor(user, src, func(int64) (bool, error) { return false, nil })
-}
-
-func (tx *Tx) linkCopy(user string, src Category) (Category, error) {
 	name, err := tx.freeName(user, src.Lang, src.Name)
 	if err != nil {
 		return Category{}, err
@@ -448,56 +379,6 @@ func (tx *Tx) linkCopy(user string, src Category) (Category, error) {
 	}
 	for _, wordID := range words {
 		if _, err = tx.link(wordID, dst.ID); err != nil {
-			return Category{}, err
-		}
-	}
-	return dst, nil
-}
-
-func (tx *Tx) copyCategoryFor(user string, src Category, keepCards func(wordID int64) (bool, error)) (Category, error) {
-	name, err := tx.freeName(user, src.Lang, src.Name)
-	if err != nil {
-		return Category{}, err
-	}
-	dst, err := tx.insertCategory(&user, name, src.Lang, src.Icon, nil)
-	if err != nil {
-		return Category{}, err
-	}
-	words, err := tx.words(`id IN (SELECT word_id FROM word_categories WHERE category_id = ? AND deleted_at IS NULL)
-		AND deleted_at IS NULL ORDER BY id`, src.ID)
-	if err != nil {
-		return Category{}, err
-	}
-	for _, w := range words {
-		newID, copyErr := tx.copyWordRow(user, w, dst.ID)
-		if copyErr != nil {
-			return Category{}, copyErr
-		}
-		keep, keepErr := keepCards(w.ID)
-		if keepErr != nil {
-			return Category{}, keepErr
-		}
-		if keep {
-			copyErr = tx.copyCards(user, w.ID, newID)
-		} else {
-			copyErr = tx.moveCards(user, w.ID, newID)
-		}
-		if copyErr != nil {
-			return Category{}, copyErr
-		}
-	}
-	var addedAt int64
-	err = tx.queryRow("SELECT added_at FROM study_set WHERE user_name = ? AND category_id = ? AND removed = 0",
-		user, src.ID).Scan(&addedAt)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-	case err != nil:
-		return Category{}, fmt.Errorf("read study row: %w", err)
-	default:
-		if err := tx.StudyRemove(user, src.ID); err != nil {
-			return Category{}, err
-		}
-		if err := tx.StudyAdd(user, dst.ID, addedAt); err != nil {
 			return Category{}, err
 		}
 	}
@@ -545,35 +426,4 @@ func (tx *Tx) changeLang(c Category, to string) (string, error) {
 		return "", ErrLangLocked
 	}
 	return lang, nil
-}
-
-func (tx *Tx) learnerNames(owner string, id int64, rule learnersRule) ([]string, error) {
-	return tx.strings(learnersQuery(rule)+" ORDER BY 1", id, owner)
-}
-
-func (tx *Tx) giveCopies(owner string, src Category, rule learnersRule) error {
-	learners, err := tx.learnerNames(owner, src.ID, rule)
-	if err != nil {
-		return err
-	}
-	for _, learner := range learners {
-		keep := func(wordID int64) (bool, error) { return tx.readableElsewhere(learner, wordID, src.ID) }
-		if rule == broadLearners {
-			keep = func(int64) (bool, error) { return true, nil }
-		}
-		if _, err = tx.copyCategoryFor(learner, src, keep); err != nil {
-			return fmt.Errorf("copy for %s: %w", learner, err)
-		}
-	}
-	return nil
-}
-
-func (tx *Tx) readableElsewhere(user string, wordID, except int64) (bool, error) {
-	var n int
-	if err := tx.queryRow(`SELECT COUNT(*) FROM word_categories l JOIN categories c ON c.id = l.category_id
-		WHERE l.word_id = :word AND l.category_id != :except AND l.deleted_at IS NULL AND `+readableBy("c"),
-		sql.Named("word", wordID), sql.Named("except", except), sql.Named("user", user)).Scan(&n); err != nil {
-		return false, fmt.Errorf("check word access: %w", err)
-	}
-	return n > 0, nil
 }

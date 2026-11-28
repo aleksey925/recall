@@ -84,8 +84,8 @@ export function Import() {
   const toast = useToast();
   const [query] = useSearchParams();
   const own = useMemo(
-    () => [...state.categories.values()].filter((c) => c.owner === session.user).sort((a, b) => a.name.localeCompare(b.name)),
-    [state.categories, session.user],
+    () => [...state.categories.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    [state.categories],
   );
   const wanted = Number(query.get('category'));
   const [categoryId, setCategoryId] = useState<number | undefined>(own.find((c) => c.id === wanted)?.id ?? own[0]?.id);

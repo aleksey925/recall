@@ -3,10 +3,10 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
-import { compareCategories, sourceTag, wordCount } from '../learn/categories';
+import { compareCategories, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
-import { useCategories, useLocal, useSession } from '../offline/hooks';
+import { useCategories, useLocal } from '../offline/hooks';
 import { LangChip } from '../shell/Bits';
 import { Group, Row } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
@@ -15,12 +15,11 @@ import ui from '../shell/ui.module.css';
 import s from './categoryList.module.css';
 
 export function useSortedCategories(): { all: Category[]; langs: string[] } {
-  const { user } = useSession();
   const categories = useCategories();
   return useMemo(() => {
-    const all = [...categories].sort(compareCategories(user));
+    const all = [...categories].sort(compareCategories);
     return { all, langs: [...new Set(all.map((c) => c.lang))].sort() };
-  }, [categories, user]);
+  }, [categories]);
 }
 
 function percentClass(percent: number): string | undefined {
@@ -54,14 +53,13 @@ interface RowProps {
 }
 
 export function CategoryRow({ category, after, to, onClick, onMenu, testId }: RowProps) {
-  const { user } = useSession();
   const state = useLocal();
   const words = (state.wordsByCategory.get(category.id) ?? []).map((id) => state.words.get(id)).filter((w) => w !== undefined);
   const percent = categoryProgress(words, state.cards, state.settings);
   return (
     <Row
       icon={<IconTile icon={category.icon} name={category.name} />}
-      hint={`${wordCount(words.length)}${sourceTag(category, user)}`}
+      hint={wordCount(words.length)}
       end={
         <>
           <span className={percentClass(percent)}>{percent}%</span>

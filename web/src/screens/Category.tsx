@@ -6,8 +6,8 @@ import type { Word } from '../api/types';
 import { IconMark } from '../icons/IconTile';
 import { langName } from '../langs';
 import { recall, remember } from '../learn/categories';
-import { categoryProgress, wordCards, wordStatus } from '../learn/status';
-import { useLocal, useOnline, useSession } from '../offline/hooks';
+import { wordStatus } from '../learn/status';
+import { useLocal, useOnline } from '../offline/hooks';
 import { BackHeader, OfflineNote } from '../shell/Bits';
 import { Group, Row, WordRow } from '../shell/List';
 import ui from '../shell/ui.module.css';
@@ -28,7 +28,6 @@ const statusRank = { new: 0, paused: 1, learning: 2, review: 3, mastered: 4, kno
 export function CategoryScreen() {
   const id = Number(useParams().id);
   const state = useLocal();
-  const { user } = useSession();
   const online = useOnline();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -40,9 +39,6 @@ export function CategoryScreen() {
   if (category === undefined) {
     return <Navigate to="/vocabulary" replace />;
   }
-  const own = category.owner === user;
-  const started = words.some((w) => wordCards(state.cards, w.id).length > 0);
-  const percent = !own && started ? categoryProgress(words, state.cards, state.settings) : null;
 
   return (
     <>
@@ -60,45 +56,20 @@ export function CategoryScreen() {
           </button>
         }
       />
-      {own && !online && <OfflineNote text="Changing the category works online. Learning works offline." />}
-      {!own && (
-        <p className={v.footnote} data-testid="shared-note">
-          Shared by {category.owner} · read-only
-        </p>
-      )}
-      <WordList words={words} categoryId={category.id} lang={category.lang} percent={percent} />
-      {own && words.length === 0 && <p className={ui.empty}>No words yet</p>}
-      {own && (
-        <>
-          <button
-            type="button"
-            className={ui.fab}
-            disabled={!online}
-            onClick={() => navigate(`/words/new?category=${id}`)}
-            data-testid="category-add-word"
-          >
-            <Plus size={20} weight="bold" />
-            Word
-          </button>
-          <div className={v.listEnd} />
-        </>
-      )}
+      {!online && <OfflineNote text="Changing the category works online. Learning works offline." />}
+      <WordList words={words} categoryId={category.id} lang={category.lang} />
+      {words.length === 0 && <p className={ui.empty}>No words yet</p>}
+      <button type="button" className={ui.fab} disabled={!online} onClick={() => navigate(`/words/new?category=${id}`)} data-testid="category-add-word">
+        <Plus size={20} weight="bold" />
+        Word
+      </button>
+      <div className={v.listEnd} />
       <CategoryMenu categoryId={menu ? id : null} onClose={() => setMenu(false)} />
     </>
   );
 }
 
-export function WordList({
-  words,
-  categoryId,
-  lang,
-  percent = null,
-}: {
-  words: Word[];
-  categoryId: number;
-  lang: string;
-  percent?: number | null;
-}) {
+export function WordList({ words, categoryId, lang }: { words: Word[]; categoryId: number; lang: string }) {
   const state = useLocal();
   const navigate = useNavigate();
   const canSpeak = useCanSpeak(lang);
@@ -136,7 +107,7 @@ export function WordList({
   );
   return (
     <>
-      <Group label={`${langName(lang)} · Words · ${words.length}${percent === null ? '' : ` · ${percent}% learned`}`}>
+      <Group label={`${langName(lang)} · Words · ${words.length}`}>
         <Row
           icon={<SortAscending size={24} />}
           hint={<span className={v.share}>{orderLabels[order]}</span>}

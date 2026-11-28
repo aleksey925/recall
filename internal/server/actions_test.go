@@ -108,20 +108,18 @@ func TestActionsOfBobOnAlicesWords(t *testing.T) {
 	ts := newTestServer(t)
 	a := ts.login(alice)
 	b := ts.login(bob)
-	privateWord := ts.mkWord(a, ts.mkCategory(a, "Private"), "κρυφό")
-	shared := ts.mkCategory(a, "Shared")
-	sharedWord := ts.mkWord(a, shared, "κοινό")
-	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", shared), `{"shared":true}`)
+	private := ts.mkCategory(a, "Private")
+	privateWord := ts.mkWord(a, private, "κρυφό")
 	now := time.Now().Unix()
 
 	// act
 	res := decode[actionsResponse](t, ts.send(b,
-		actionJSON("b1", "got", privateWord, now), actionJSON("b2", "got", sharedWord, now),
-		`{"id":"b3","action":"study_add","category_id":`+strconv.FormatInt(shared, 10)+`,"at":`+strconv.FormatInt(now, 10)+`}`))
+		actionJSON("b1", "got", privateWord, now),
+		`{"id":"b2","action":"study_add","category_id":`+strconv.FormatInt(private, 10)+`,"at":`+strconv.FormatInt(now, 10)+`}`))
 	aliceSnap := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, a.apply))
 
 	// assert
-	assert.Equal(t, []actionResult{{ID: "b1", Result: "skipped"}, {ID: "b2", Result: "applied"}, {ID: "b3", Result: "applied"}}, res.Results)
+	assert.Equal(t, []actionResult{{ID: "b1", Result: "skipped"}, {ID: "b2", Result: "skipped"}}, res.Results)
 	assert.Empty(t, aliceSnap["cards"])
 }
 
@@ -179,11 +177,10 @@ func TestResetAllProgressTouchesOnlyOwnCards(t *testing.T) {
 	ts := newTestServer(t)
 	a := ts.login(alice)
 	b := ts.login(bob)
-	c := ts.mkCategory(a, "Verbs")
-	word := ts.mkWord(a, c, "μπορώ")
-	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", c), `{"shared":true}`)
+	word := ts.mkWord(a, ts.mkCategory(a, "Verbs"), "μπορώ")
+	bobsWord := ts.mkWord(b, ts.mkCategory(b, "Verbs"), "μπορώ")
 	ts.send(a, actionJSON("a1", "got", word, time.Now().Unix()))
-	ts.send(b, actionJSON("b1", "got", word, time.Now().Unix()))
+	ts.send(b, actionJSON("b1", "got", bobsWord, time.Now().Unix()))
 
 	// act
 	rec := ts.call(a, http.MethodPost, "/api/progress/reset", "")

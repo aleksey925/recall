@@ -21,7 +21,6 @@ CREATE TABLE categories (
   name_norm   TEXT NOT NULL,
   lang        TEXT NOT NULL,
   icon        TEXT,
-  shared      INTEGER NOT NULL DEFAULT 0,
   library_key TEXT UNIQUE,
   template_id INTEGER REFERENCES categories(id),
   created_at  INTEGER NOT NULL,

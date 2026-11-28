@@ -1,24 +1,5 @@
 import type { Category, Word } from '../api/types';
 
-export type Source = 'mine' | 'sharedByYou' | 'others';
-
-export function sourceOf(c: Category, user: string): Source {
-  if (c.owner !== user) {
-    return 'others';
-  }
-  return c.shared ? 'sharedByYou' : 'mine';
-}
-
-export function sourceTag(c: Category, user: string): string {
-  switch (sourceOf(c, user)) {
-    case 'mine':
-      return ' · Mine';
-    case 'sharedByYou':
-    case 'others':
-      return ' · Shared';
-  }
-}
-
 export function byLang(list: readonly Category[]): [string, Category[]][] {
   const res = new Map<string, Category[]>();
   for (const category of list) {
@@ -31,13 +12,8 @@ export function usableLang(lang: string, langs: readonly string[]): string {
   return langs.includes(lang) ? lang : '';
 }
 
-const sourceOrder: Record<Source, number> = { mine: 0, sharedByYou: 0, others: 1 };
-
-export function compareCategories(user: string) {
-  return (a: Category, b: Category): number =>
-    a.lang.localeCompare(b.lang) ||
-    sourceOrder[sourceOf(a, user)] - sourceOrder[sourceOf(b, user)] ||
-    a.name.localeCompare(b.name);
+export function compareCategories(a: Category, b: Category): number {
+  return a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name);
 }
 
 export function wordCount(n: number): string {

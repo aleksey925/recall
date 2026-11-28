@@ -14,7 +14,6 @@ import (
 
 var (
 	ErrNotFound     = errors.New("not found")
-	ErrNotOwner     = errors.New("not the owner")
 	ErrNameTaken    = errors.New("name taken")
 	ErrLangLocked   = errors.New("language of a category with words cannot change")
 	ErrLangMismatch = errors.New("languages differ")

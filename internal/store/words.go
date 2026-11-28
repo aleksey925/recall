@@ -41,8 +41,6 @@ type Word struct {
 	DeletedAt     *int64    `json:"-"`
 }
 
-func (w Word) OwnedBy(user string) bool { return w.Owner != nil && *w.Owner == user }
-
 type WordFields struct {
 	Term          string
 	Transcription string
@@ -89,26 +87,15 @@ func (tx *Tx) wordRow(id int64) (Word, error) {
 	return w, nil
 }
 
-func (tx *Tx) ReadableWord(user string, id int64) (Word, error) {
-	readable, err := tx.wordReadable(user, id)
+func (tx *Tx) OwnWord(user string, id int64) (Word, error) {
+	own, err := tx.wordReadable(user, id)
 	if err != nil {
 		return Word{}, err
 	}
-	if !readable {
+	if !own {
 		return Word{}, ErrNotFound
 	}
 	return tx.wordRow(id)
-}
-
-func (tx *Tx) OwnWord(user string, id int64) (Word, error) {
-	w, err := tx.ReadableWord(user, id)
-	if err != nil {
-		return Word{}, err
-	}
-	if !w.OwnedBy(user) {
-		return Word{}, ErrNotOwner
-	}
-	return w, nil
 }
 
 func CleanWord(f WordFields) (WordFields, error) {
@@ -150,20 +137,8 @@ func (tx *Tx) checkImage(user string, imageID *int64) error {
 	if imageID == nil {
 		return nil
 	}
-	var owner string
-	err := tx.queryRow("SELECT owner FROM images WHERE id = ?", *imageID).Scan(&owner)
-	if errors.Is(err, sql.ErrNoRows) {
-		return invalid("image_id", "no such image")
-	}
-	if err != nil {
-		return fmt.Errorf("read image: %w", err)
-	}
-	if owner == user {
-		return nil
-	}
 	var n int
-	if err = tx.queryRow("SELECT COUNT(*) FROM words w WHERE w.image_id = :image AND "+readableWord(),
-		sql.Named("image", *imageID), sql.Named("user", user)).Scan(&n); err != nil {
+	if err := tx.queryRow("SELECT COUNT(*) FROM images WHERE id = ? AND owner = ?", *imageID, user).Scan(&n); err != nil {
 		return fmt.Errorf("check image: %w", err)
 	}
 	if n == 0 {
@@ -244,9 +219,6 @@ func (tx *Tx) UpdateWord(user string, id int64, categoryIDs []int64, f WordField
 		return Word{}, err
 	}
 	lang, err := tx.targetCategories(user, categoryIDs)
-	if errors.Is(err, ErrNotOwner) {
-		return Word{}, ErrNotFound
-	}
 	if err != nil {
 		return Word{}, err
 	}
@@ -302,34 +274,21 @@ func (tx *Tx) DeleteWord(user string, id, categoryID int64) (Removed, error) {
 }
 
 func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
-	w, err := tx.ReadableWord(user, id)
+	w, err := tx.OwnWord(user, id)
 	if err != nil {
 		return Word{}, err
 	}
 	to, err := tx.OwnCategory(user, categoryID)
-	if errors.Is(err, ErrNotOwner) {
-		return Word{}, ErrNotFound
-	}
 	if err != nil {
 		return Word{}, err
 	}
 	if to.Lang != w.Lang {
 		return Word{}, ErrLangMismatch
 	}
-	if w.OwnedBy(user) {
-		if _, err = tx.link(id, categoryID); err != nil {
-			return Word{}, err
-		}
-		return tx.wordRow(id)
-	}
-	newID, err := tx.copyWordRow(user, w, categoryID)
-	if err != nil {
+	if _, err = tx.link(id, categoryID); err != nil {
 		return Word{}, err
 	}
-	if err := tx.moveCards(user, id, newID); err != nil {
-		return Word{}, err
-	}
-	return tx.wordRow(newID)
+	return tx.wordRow(id)
 }
 
 func (tx *Tx) copyWordRow(user string, w Word, categoryID int64) (int64, error) {

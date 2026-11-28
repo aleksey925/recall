@@ -13,7 +13,7 @@ type StudyEntry struct {
 }
 
 func (tx *Tx) StudyAdd(user string, categoryID, at int64) error {
-	if _, err := tx.ReadableCategory(user, categoryID); err != nil {
+	if _, err := tx.OwnCategory(user, categoryID); err != nil {
 		return err
 	}
 	if _, err := tx.exec(`INSERT INTO study_set (user_name, category_id, added_at, removed, rev) VALUES (?, ?, ?, 0, ?)

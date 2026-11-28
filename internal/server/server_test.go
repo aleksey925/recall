@@ -342,7 +342,7 @@ func TestSnapshotIsolation(t *testing.T) {
 	// assert
 	assert.Len(t, aliceSnap["categories"], 1)
 	assert.Equal(t, true, aliceSnap["full"])
-	assert.Equal(t, []any{map[string]any{"id": float64(1), "deleted": true}}, bobSnap["categories"])
+	assert.Empty(t, bobSnap["categories"])
 	bobFull := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, b.apply))
 	assert.Empty(t, bobFull["categories"])
 	assert.Equal(t, false, bobSnap["full"])

@@ -322,22 +322,16 @@ func TestBobAndAlicesImportAndExport(t *testing.T) {
 	a := ts.login(alice)
 	b := ts.login(bob)
 	private := ts.mkCategory(a, "Private")
-	shared := ts.mkCategory(a, "Shared")
-	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", shared), `{"shared":true}`)
 	alicePlan := decode[importPlan](t, ts.plan(a, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
 
 	// act
 	intoPrivate := ts.plan(b, importFile, map[string]string{"category_id": strconv.FormatInt(private, 10)})
-	intoShared := ts.plan(b, importFile, map[string]string{"category_id": strconv.FormatInt(shared, 10)})
 	exportPrivate := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", private), nil, b.apply)
-	exportShared := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", shared), nil, b.apply)
 	useAlicesPlan := ts.call(b, http.MethodPost, "/api/import/apply", `{"plan_id":"`+alicePlan.ID+`","lines":[1]}`)
 
 	// assert
 	assert.Equal(t, http.StatusNotFound, intoPrivate.Code)
-	assert.Equal(t, http.StatusForbidden, intoShared.Code)
 	assert.Equal(t, http.StatusNotFound, exportPrivate.Code)
-	assert.Equal(t, http.StatusOK, exportShared.Code)
 	assert.Equal(t, http.StatusGone, useAlicesPlan.Code)
 }
 

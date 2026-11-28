@@ -1,6 +1,7 @@
 # 8. A word can be in several categories
 
-Status: accepted.
+Status: accepted; the parts about other people reading a word are replaced by
+[ADR 10](0010-categories-are-not-shared.md).
 
 ## Context
 

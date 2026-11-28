@@ -12,7 +12,6 @@ export interface Hit {
   rank: Rank;
   field: number;
   off: number;
-  own: boolean;
 }
 
 interface Field {
@@ -24,7 +23,6 @@ interface Field {
 
 interface Entry {
   word: Word;
-  own: boolean;
   fields: Field[];
   termLength: number;
 }
@@ -112,18 +110,16 @@ function tokenRank(raw: string, normalized: string, f: Field): { rank: Rank; off
 export class SearchIndex {
   private entries = new Map<number, Entry & { stamp: string }>();
 
-  update(words: Iterable<Word>, isOwn: (w: Word) => boolean): void {
+  update(words: Iterable<Word>): void {
     const seen = new Set<number>();
     for (const word of words) {
       seen.add(word.id);
-      const own = isOwn(word);
-      const stamp = `${word.updated_at}:${word.rev}:${word.categories.join(",")}:${own}`;
+      const stamp = `${word.updated_at}:${word.rev}:${word.categories.join(',')}`;
       if (this.entries.get(word.id)?.stamp === stamp) {
         continue;
       }
       this.entries.set(word.id, {
         word,
-        own,
         stamp,
         fields: [field(word.term), field(word.translation), field(word.transcription)],
         termLength: [...word.term].length,
@@ -166,7 +162,7 @@ export class SearchIndex {
           }
         }
         if (best === null || rank < best.rank) {
-          best = { word: entry.word, rank, field: index, off, own: entry.own };
+          best = { word: entry.word, rank, field: index, off };
         }
       });
       if (best !== null) {
@@ -177,7 +173,6 @@ export class SearchIndex {
       (a, b) =>
         a.hit.rank - b.hit.rank ||
         a.hit.field - b.hit.field ||
-        Number(b.hit.own) - Number(a.hit.own) ||
         a.termLength - b.termLength ||
         collator.compare(a.hit.word.term, b.hit.word.term),
     );

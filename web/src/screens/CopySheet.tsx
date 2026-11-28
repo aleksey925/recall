@@ -21,7 +21,7 @@ export function CopySheet({ wordId, onClose }: Props) {
   const [error, setError] = useState('');
   const word = wordId === null ? undefined : state.words.get(wordId);
   const own = [...state.categories.values()]
-    .filter((c) => c.owner === session.user && c.lang === word?.lang && !word.categories.includes(c.id))
+    .filter((c) => c.lang === word?.lang && !word.categories.includes(c.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const copy = async (categoryId: number, name: string) => {
     if (wordId === null) {

@@ -3,38 +3,37 @@
 The screens of the app and their routes. The other docs in `docs/ui/` refer to
 screens by these numbers.
 
-| No. | Screen                            | Route                             |
-| --- | --------------------------------- | --------------------------------- |
-| 01  | Main                              | `/`                               |
-| 02  | Choose categories                 | `/choose`                         |
-| 03  | New word - front                  | `/study/learn`                    |
-| 04  | New word - revealed               | `/study/learn`                    |
-| 05  | Review - reverse direction        | `/study/review`                   |
-| 06  | Review - revealed                 | `/study/review`                   |
-| 07  | Card actions                      | sheet over 03-06                  |
-| 08  | Vocabulary                        | `/vocabulary`                     |
-| 09  | Category                          | `/vocabulary/:id`                 |
-| 10  | New word (form)                   | `/words/new`                      |
-| 11  | New category                      | sheet                             |
-| 12  | Menu                              | `/menu`                           |
-| 13  | Settings                          | `/settings`                       |
-| 14  | New word - already exists         | `/words/new`                      |
-| 15  | Duplicate - actions               | sheet over 14                     |
-| 16  | Search                            | `/search`                         |
-| 17  | Search - empty                    | `/search`                         |
-| 20  | Import - pick a file              | `/import`                         |
-| 21  | Import - preview                  | `/import`                         |
-| 22  | Category export to CSV            | sheet over 08, 09, 27             |
-| 23  | Import - duplicates and merge     | `/import`                         |
-| 24  | Login                             | `/login` (rendered by the server) |
-| 25  | Daily goal reached                | `/study/*`                        |
-| 26  | Nothing to review                 | `/study/review`                   |
-| 27  | Someone else's shared category    | `/vocabulary/:id`                 |
-| 28  | Edit word, read-only when not own | `/words/:id/edit`                 |
-| 29  | Main - offline                    | `/`                               |
-| 30  | Vocabulary - offline              | `/vocabulary`                     |
-| 31  | Category actions                  | sheet over 08, 09, 27             |
-| 32  | Word actions                      | sheet over 09, 16, 27             |
+| No. | Screen                        | Route                             |
+| --- | ----------------------------- | --------------------------------- |
+| 01  | Main                          | `/`                               |
+| 02  | Choose categories             | `/choose`                         |
+| 03  | New word - front              | `/study/learn`                    |
+| 04  | New word - revealed           | `/study/learn`                    |
+| 05  | Review - reverse direction    | `/study/review`                   |
+| 06  | Review - revealed             | `/study/review`                   |
+| 07  | Card actions                  | sheet over 03-06                  |
+| 08  | Vocabulary                    | `/vocabulary`                     |
+| 09  | Category                      | `/vocabulary/:id`                 |
+| 10  | New word (form)               | `/words/new`                      |
+| 11  | New category                  | sheet                             |
+| 12  | Menu                          | `/menu`                           |
+| 13  | Settings                      | `/settings`                       |
+| 14  | New word - already exists     | `/words/new`                      |
+| 15  | Duplicate - actions           | sheet over 14                     |
+| 16  | Search                        | `/search`                         |
+| 17  | Search - empty                | `/search`                         |
+| 20  | Import - pick a file          | `/import`                         |
+| 21  | Import - preview              | `/import`                         |
+| 22  | Category export to CSV        | sheet over 08, 09                 |
+| 23  | Import - duplicates and merge | `/import`                         |
+| 24  | Login                         | `/login` (rendered by the server) |
+| 25  | Daily goal reached            | `/study/*`                        |
+| 26  | Nothing to review             | `/study/review`                   |
+| 28  | Edit word                     | `/words/:id/edit`                 |
+| 29  | Main - offline                | `/`                               |
+| 30  | Vocabulary - offline          | `/vocabulary`                     |
+| 31  | Category actions              | sheet over 08, 09                 |
+| 32  | Word actions                  | sheet over 09, 16                 |
 
 ## Look
 
@@ -109,11 +108,11 @@ screens by these numbers.
   320px wide in the middle of the screen with a 32px radius, the title in 17px
   semibold and the text in 16px under it, then the action and Cancel one under
   the other as pills 48px high, the action in `danger` when it loses something
-  (delete, reset, clear, discard, stop sharing, sign out with unsynced
-  answers). `confirmTyping` adds a field under the text, and the action stays
-  inactive until the word (RESET) is typed. There is no close button: Cancel, a
-  tap outside the card or Escape closes it as Cancel. Focus starts on Cancel,
-  or on the field in `confirmTyping`, never on the action.
+  (delete, reset, clear, discard, sign out with unsynced answers).
+  `confirmTyping` adds a field under the text, and the action stays inactive
+  until the word (RESET) is typed. There is no close button: Cancel, a tap
+  outside the card or Escape closes it as Cancel. Focus starts on Cancel, or on
+  the field in `confirmTyping`, never on the action.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar. The
   category icons are Twemoji ([vocabulary](vocabulary.md#category-sheet-11)).
 
@@ -139,9 +138,9 @@ screens by these numbers.
   inside the tab: a badge over the top edge of the tab went under the strip
   over the status bar.
 - The card actions (07) are a menu sheet with the word and "translation · in
-  Animals" (all its categories) on top, in groups: Edit (own word), Copy to
-  category…; Show this word later (new word), Mark as already known, Reset word
-  progress (review card); Delete word (own word in one category).
+  Animals" (all its categories) on top, in groups: Edit, Copy to category…;
+  Show this word later (new word), Mark as already known, Reset word progress
+  (review card); Delete word (word in one category).
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
   come after all other new words, the earliest first. Words started by hand

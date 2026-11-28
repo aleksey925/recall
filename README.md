@@ -25,8 +25,8 @@ data.
 - **Works without a network**: learning, search and the vocabulary open with no
   connection; answers are sent when it is back
 - **Fuzzy search** over all words, which ignores accents, case and small typos
-- **Categories** of your own, ready ones from CSV files on the server that
-  everyone gets as their own, and categories other people share with everyone
+- **Categories** of your own, and ready ones from CSV files on the server that
+  everyone gets as their own
 - **Import and export** of CSV files in the ReWord format, with a preview and
   rules for words you already have
 - **Pictures and examples** for words, with `#highlighted#` parts
@@ -159,8 +159,8 @@ translation. A file can have up to 20,000 lines and 5 MB.
   update or merge it (it then goes into this category as well), or add them as
   separate words, for all of them or one by one. One Undo takes the whole
   import back.
-- **Export** (a category -> `Export to CSV`) writes any category you can see,
-  yours or shared; progress and pictures are not in the file.
+- **Export** (a category -> `Export to CSV`) writes a category; progress and
+  pictures are not in the file.
 
 ## Configuration
 
@@ -249,8 +249,7 @@ there.
 recall serve                 run the server (the default command of the image)
 recall hash [password]       print a bcrypt hash; reads the password from stdin when none is given
 recall backup --to=<file>    copy the database while the server runs
-recall purge-user <name>     erase the words, categories and answers of a user; people who learn
-                             their shared categories get their own copies first
+recall purge-user <name>     erase the words, categories and answers of a user
 recall --version             print the version
 ```
 

@@ -15,13 +15,12 @@ const words = [
   word(8, 3, { term: 'apple', translation: 'яблоко' }),
   word(9, 3, { term: 'pineapple', translation: 'ананас' }),
   word(10, 3, { term: 'application', translation: 'заявление' }),
-  word(11, 2, { term: 'μένω', translation: 'оставаться' }),
   word(12, 3, { term: 'ёлка', translation: 'fir tree' }),
 ];
 
 function index(): SearchIndex {
   const idx = new SearchIndex();
-  idx.update(words, (w) => !w.categories.includes(2));
+  idx.update(words);
   return idx;
 }
 
@@ -54,7 +53,6 @@ describe('search ranks', () => {
     ['yo and ye are equal', 'елка', 12, 2],
     ['translation in another language', 'fir', 12, 1],
     ['punctuation in the query is ignored', 'apple!', 8, 2],
-    ['own category first on a tie', 'μενω', 2, 2],
   ])('%s: %s', (_, query, id, rank) => {
     // act
     const hit = top(query);
@@ -78,7 +76,7 @@ describe('search ranks', () => {
   test('a term match outranks a translation match of the same rank', () => {
     // arrange
     const idx = new SearchIndex();
-    idx.update([word(1, 1, { term: 'zzz', translation: 'apple' }), word(2, 1, { term: 'apple', translation: 'zzz' })], () => true);
+    idx.update([word(1, 1, { term: 'zzz', translation: 'apple' }), word(2, 1, { term: 'apple', translation: 'zzz' })]);
 
     // act & assert
     expect(idx.search('apple').map((h) => h.word.id)).toEqual([2, 1]);
@@ -95,7 +93,7 @@ describe('search ranks', () => {
   test('results stop at 50', () => {
     // arrange
     const idx = new SearchIndex();
-    idx.update(Array.from({ length: 80 }, (_, i) => word(i + 1, 1, { term: `word${i}` })), () => true);
+    idx.update(Array.from({ length: 80 }, (_, i) => word(i + 1, 1, { term: `word${i}` })));
 
     // act & assert
     expect(idx.search('word')).toHaveLength(50);
@@ -106,7 +104,7 @@ describe('search ranks', () => {
     const idx = index();
 
     // act
-    idx.update([word(1, 1, { term: 'νερό', translation: 'вода', updated_at: 9 })], () => true);
+    idx.update([word(1, 1, { term: 'νερό', translation: 'вода', updated_at: 9 })]);
 
     // assert
     expect(idx.size).toBe(1);
@@ -141,7 +139,7 @@ describe('speed', () => {
       word(i + 1, 1, { term: make(4 + (i % 9)), translation: `${make(6)} ${make(5)}`, transcription: make(7) }),
     );
     const idx = new SearchIndex();
-    idx.update(many, () => true);
+    idx.update(many);
     idx.search('warm');
 
     // act
