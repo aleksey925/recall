@@ -26,6 +26,22 @@ test('search finds words by accents, typos and works offline', async ({page, con
     await context.setOffline(false);
 });
 
+test('a search hit shows its category by name, without the language code', async ({page}, info) => {
+    // arrange
+    const name = `Hit ${info.project.name}`;
+    await signIn(page);
+    await seedCategory(page, name, [['καρέκλα', 'стул']]);
+    await page.goto('/search');
+
+    // act
+    await page.getByTestId('search-input').fill('καρέκλα');
+
+    // assert
+    const hit = page.getByTestId('search-hit').filter({hasText: name});
+    await expect(hit).toContainText('καρέκλα');
+    await expect(hit).not.toContainText('EL');
+});
+
 test('nothing found offers to add the word', async ({page}) => {
     await signIn(page);
     await page.goto('/search');

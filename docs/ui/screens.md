@@ -100,7 +100,7 @@ screens by these numbers.
   row per word with a 4px strip of the status color 8px from the left, the
   status in 14px, the word in 16px bold and the translation in 16px, with 3px
   between the lines, 81px high in a category; in search the first line holds
-  the language chip, 84px.
+  the category icon and name instead of the status, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
 - A confirm dialog (`confirm` and `confirmTyping` in

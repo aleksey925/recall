@@ -2,11 +2,11 @@ import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { IconMark } from '../icons/IconTile';
 import type { LocalCopy } from '../offline/copy';
 import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
-import { LangChip } from '../shell/Bits';
 import { Group, WordRow } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
 import ui from '../shell/ui.module.css';
@@ -72,7 +72,7 @@ export function Search() {
         color={status.color}
         meta={
           <>
-            {category !== undefined && <LangChip lang={category.lang} />}
+            {category !== undefined && <IconMark icon={category.icon} name={category.name} />}
             {category?.name}
           </>
         }
