@@ -18,14 +18,50 @@ export interface PlanRow {
   existing?: Word[];
 }
 
+export interface PlanFormat {
+  encoding: string;
+  separator: string;
+  header: boolean;
+  anki: boolean;
+}
+
 export interface Plan {
   plan_id: string;
   file_name: string;
+  format: PlanFormat;
   target: { category_id?: number; name: string; lang: string; new: boolean };
   rows: PlanRow[];
 }
 
 export type Target = { categoryId: number } | { name: string; lang: string };
+
+export const maxImportBytes = 5 << 20;
+
+const separatorNames: Record<string, string> = {
+  tab: 'tabs',
+  comma: 'commas',
+  pipe: 'vertical bars',
+  dash: 'dashes',
+  equals: 'equals signs',
+  colon: 'colons',
+};
+
+export function formatNote(format: PlanFormat): string | null {
+  const parts: string[] = [];
+  if (format.anki) {
+    parts.push('Anki export');
+  }
+  if (format.separator !== 'semicolon') {
+    parts.push(`separated by ${separatorNames[format.separator] ?? 'a custom character'}`);
+  }
+  if (format.header) {
+    parts.push('header row skipped');
+  }
+  if (format.encoding !== 'UTF-8') {
+    parts.push(format.encoding);
+  }
+  return parts.length === 0 ? null : `Read as: ${parts.join(' · ')}`;
+}
 
 export async function makePlan(file: File, target: Target): Promise<Plan> {
   const form = new FormData();

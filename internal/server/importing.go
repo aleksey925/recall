@@ -54,6 +54,7 @@ type planRow struct {
 type importPlan struct {
 	ID       string       `json:"plan_id"`
 	FileName string       `json:"file_name"`
+	Format   csvio.Format `json:"format"`
 	Target   importTarget `json:"target"`
 	Rows     []planRow    `json:"rows"`
 	user     string
@@ -132,7 +133,7 @@ func (wb *Web) apiImportPlan(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	rows, err := csvio.Read(file)
+	table, err := csvio.Read(file)
 	if err != nil {
 		fail(w, r, &store.ValidationError{Field: "file", Message: err.Error()})
 		return
@@ -142,8 +143,8 @@ func (wb *Web) apiImportPlan(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	plan := &importPlan{ID: newPlanID(), FileName: path.Base(header.Filename), Target: target, Rows: classify(rows, existing),
-		user: user, created: time.Now()}
+	plan := &importPlan{ID: newPlanID(), FileName: path.Base(header.Filename), Format: table.Format, Target: target,
+		Rows: classify(table.Rows, existing), user: user, created: time.Now()}
 	wb.plans.put(plan)
 	writeJSON(w, plan)
 }
@@ -190,6 +191,9 @@ func toExamples(examples []csvio.Example) []store.Example {
 }
 
 func rowError(row csvio.Row) string {
+	if row.Problem != "" {
+		return row.Problem
+	}
 	fields := store.WordFields{Term: row.Term, Transcription: row.Transcription, Translation: row.Translation,
 		Examples: toExamples(row.Examples)}
 	if _, err := store.CleanWord(fields); err != nil {

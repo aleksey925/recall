@@ -313,3 +313,40 @@
     display: inline;
   }
 }
+
+.source {
+  margin-bottom: 14px;
+}
+
+.paste {
+  display: block;
+  width: 100%;
+  min-height: 160px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: var(--recall-card);
+  color: var(--recall-text);
+  font: 16px / 1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+  outline: none;
+}
+
+.paste::placeholder {
+  color: var(--recall-textFaint);
+}
+
+.paste + .submit {
+  margin-top: 14px;
+}
+
+.readAs {
+  color: var(--recall-textSecondary);
+  font-size: 13px;
+  margin: 8px 16px 0;
+}
+
+.drop[hidden] {
+  display: none;
+}

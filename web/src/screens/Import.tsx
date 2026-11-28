@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
-import { applyPlan, makePlan, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
+import { applyPlan, formatNote, makePlan, maxImportBytes, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
 import { vocab } from '../api/vocab';
 import { langName } from '../langs';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
@@ -21,6 +21,13 @@ import s from './import.module.css';
 
 type Filter = 'all' | 'new' | 'dup' | 'error';
 type Step = 'pick' | 'preview' | 'rules';
+type Source = 'file' | 'text';
+
+const pastedName = 'Pasted text';
+const sources: readonly { value: Source; label: string }[] = [
+  { value: 'file', label: 'File' },
+  { value: 'text', label: 'Text' },
+];
 
 const stepDepth: Record<Step, number> = { pick: 0, preview: 1, rules: 2 };
 
@@ -53,6 +60,8 @@ export function Import() {
   const [mode, setMode] = useState<'existing' | 'new'>(own.length === 0 ? 'new' : 'existing');
   const [newTarget, setNewTarget] = useState<{ name: string; lang: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [source, setSource] = useState<Source>('file');
+  const [text, setText] = useState('');
   const [plan, setPlan] = useState<Plan | null>(null);
   const location = useLocation();
   const entryStep = (location.state as { step?: Step } | null)?.step ?? 'pick';
@@ -150,6 +159,15 @@ export function Import() {
     } else {
       setNewSheet(true);
     }
+  };
+
+  const previewText = () => {
+    setError('');
+    if (new Blob([text]).size > maxImportBytes) {
+      setError(`The text is too long: up to ${maxImportBytes >> 20} MB.`);
+      return;
+    }
+    choose(new File([text], pastedName, { type: 'text/plain' }));
   };
 
   const ruleOf = (row: PlanRow): Rule => overrides[String(row.line)] ?? rule;
@@ -312,6 +330,11 @@ export function Import() {
             {plan.file_name}
           </Row>
         </Group>
+        {formatNote(plan.format) !== null && (
+          <p className={s.readAs} data-testid="import-format">
+            {formatNote(plan.format)}
+          </p>
+        )}
         <div className={s.gap} />
         <Group>
           <Row
@@ -406,7 +429,37 @@ export function Import() {
       </div>
       {!online && <OfflineNote text="Import works online." />}
       {error !== '' && <p className={ui.error}>{error}</p>}
+      <div className={s.source}>
+        <Segmented value={source} options={sources} onChange={setSource} testId="import-source" />
+      </div>
+      {source === 'text' && (
+        <>
+          <textarea
+            className={s.paste}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={'μπορώ;боро;мочь\nσπίτι\tдом\nνερό - вода'}
+            aria-label="Words to import"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={!online || busy}
+            data-testid="import-text"
+          />
+          <button
+            type="button"
+            className={s.submit}
+            disabled={!online || busy || text.trim() === ''}
+            onClick={previewText}
+            data-testid="import-text-preview"
+          >
+            {busy ? 'Reading…' : 'Preview'}
+          </button>
+          <div className={s.gap} />
+        </>
+      )}
       <label
+        hidden={source === 'text'}
         className={s.drop}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -439,7 +492,7 @@ export function Import() {
         </Row>
         <Row
           icon={<span className={mode === 'new' ? `${s.radio} ${s.radioOn}` : s.radio} />}
-          hint={newTarget === null ? 'Named after the file, language of your choice' : <span className={s.target}><LangChip lang={newTarget.lang} /> {newTarget.name}</span>}
+          hint={newTarget === null ? (source === 'text' ? 'Name and language of your choice' : 'Named after the file, language of your choice') : <span className={s.target}><LangChip lang={newTarget.lang} /> {newTarget.name}</span>}
           onClick={() => {
             setMode('new');
             setNewSheet(true);
@@ -449,12 +502,16 @@ export function Import() {
           New category
         </Row>
       </Group>
-      <div className={s.label}>File format</div>
+      <div className={s.label}>Format</div>
       <div className={s.format}>
         <pre className={s.code}>{'"μπορώ";"боро";"мочь"\n"ο πατέρας";"о патэрас";"отец";"Ο πατέρας μου είναι γιατρός.";"Мой отец врач."'}</pre>
         <p>
-          One line per word, no header. Separator <b>;</b>, fields in quotes, UTF-8.
-          <br />1 word · 2 transcription · 3 translation · then pairs “example ; translation”
+          One line per word: 1 word · 2 transcription · 3 translation · then pairs “example ; translation”. With two columns,
+          they are the word and its translation.
+        </p>
+        <p>
+          Also read: tabs or commas instead of <b>;</b>, fields with or without quotes, a header row, an Anki export, lines like
+          “word - translation”, UTF-16 and Windows encodings.
         </p>
       </div>
       <Sheet open={picker} onClose={() => setPicker(false)}>
@@ -481,7 +538,7 @@ export function Import() {
       <CategorySheet
         open={newSheet}
         onClose={() => setNewSheet(false)}
-        initialName={newTarget?.name ?? (file === null ? '' : baseName(file.name))}
+        initialName={newTarget?.name ?? (file === null || file.name === pastedName ? '' : baseName(file.name))}
         onPick={(name, lang) => {
           setNewTarget({ name, lang });
           setMode('new');

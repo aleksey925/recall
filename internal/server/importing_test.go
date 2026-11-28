@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/aleksey925/recall/internal/csvio"
 	"github.com/aleksey925/recall/internal/store"
 )
 
@@ -75,6 +76,25 @@ func TestImportPlanStatuses(t *testing.T) {
 	assert.Equal(t, "знать", p.Rows[1].Existing[0].Translation)
 }
 
+func TestImportPlanReadsOtherShapes(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	input := "word\ttranslation\n\xf3\xf0\xee\xea\t\xec\xe8\xf0\n\"broken\tvoid\n"
+
+	// act
+	rec := ts.plan(s, input, map[string]string{"name": "Pasted", "lang": "ru"})
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	p := decode[importPlan](t, rec)
+	assert.Equal(t, csvio.Format{Encoding: "Windows-1251", Separator: "tab", Header: true}, p.Format)
+	assert.Equal(t, []planRow{
+		{Line: 2, Term: "урок", Translation: "мир", Examples: []store.Example{}, Status: StatusNew},
+		{Line: 3, Term: "broken void", Examples: []store.Example{}, Status: StatusError, Error: "broken quotes"},
+	}, p.Rows)
+}
+
 func TestImportPlanErrors(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)
@@ -89,7 +109,7 @@ func TestImportPlanErrors(t *testing.T) {
 	}{
 		{name: "taken name", csv: importFile, fields: map[string]string{"name": "verbs", "lang": "el"}, status: http.StatusConflict,
 			code: "name_taken"},
-		{name: "not utf-8", csv: "\xcf\xf0;\xe8\n", fields: map[string]string{"name": "New", "lang": "el"},
+		{name: "not text", csv: "\x00\x01\x02\x03\x04\x05", fields: map[string]string{"name": "New", "lang": "el"},
 			status: http.StatusBadRequest, code: "validation"},
 		{name: "unknown category", csv: importFile, fields: map[string]string{"category_id": "999"}, status: http.StatusNotFound,
 			code: "not_found"},

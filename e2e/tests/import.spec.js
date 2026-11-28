@@ -104,3 +104,44 @@ test('after a reload on the preview the import starts over and close leaves it',
 
     await expect(page).toHaveURL(/\/vocabulary$/);
 });
+
+test('pasted text with tabs and a header is imported, and a broken line is shown as an error', async ({page}, info) => {
+    const tag = info.project.name;
+    await signIn(page, 'bob');
+    await page.goto('/import');
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`Pasted ${tag}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await page.getByTestId('import-source-text').click();
+    await page.getByTestId('import-text').fill(`word\ttranslation\nσπίτι ${tag}\tдом\n"broken\tvoid\nνερό ${tag}\tвода\n`);
+
+    await page.getByTestId('import-text-preview').click();
+
+    await expect(page.getByTestId('import-preview')).toBeVisible();
+    await expect(page.getByTestId('import-format')).toHaveText('Read as: separated by tabs · header row skipped');
+    await expect(page.locator('[data-testid=import-row][data-status=error]')).toContainText('broken quotes');
+    await expect(page.getByTestId('import-apply')).toHaveText('Import 2 words');
+    await page.getByTestId('import-apply').click();
+    await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    await expect(page.getByTestId('word-row')).toHaveCount(2);
+});
+
+test('Change on the preview of pasted text goes back to the same text', async ({page}, info) => {
+    const text = `σπίτι - дом ${info.project.name}\nνερό - вода\n`;
+    await signIn(page, 'bob');
+    await page.goto('/import');
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`Change ${info.project.name}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await page.getByTestId('import-source-text').click();
+    await page.getByTestId('import-text').fill(text);
+    await page.getByTestId('import-text-preview').click();
+    await expect(page.getByTestId('import-format')).toHaveText('Read as: separated by dashes');
+
+    await page.getByText('Pasted text').click();
+
+    await expect(page.getByTestId('import-pick')).toBeVisible();
+    await expect(page.getByTestId('import-text')).toHaveValue(text);
+});

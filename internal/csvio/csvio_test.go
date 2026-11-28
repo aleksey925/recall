@@ -18,13 +18,16 @@ func TestReadReWordFiles(t *testing.T) {
 			require.NoError(t, err)
 
 			// act
-			rows, err := Read(bytes.NewReader(data))
+			table, err := Read(bytes.NewReader(data))
 
 			// assert
 			require.NoError(t, err)
-			assert.Len(t, rows, strings.Count(string(data), "\n"))
-			for _, row := range rows {
+			assert.Equal(t, Format{Encoding: "UTF-8", Separator: "semicolon"}, table.Format)
+			assert.Len(t, table.Rows, strings.Count(string(data), "\n"))
+			for _, row := range table.Rows {
 				assert.NotEmpty(t, row.Term)
+				assert.NotEmpty(t, row.Translation)
+				assert.Empty(t, row.Problem)
 			}
 		})
 	}
@@ -35,7 +38,7 @@ func TestReadIsLenient(t *testing.T) {
 	input := "\xEF\xBB\xBF\"μπορώ\";\"боро\";\"мочь\";\"\";\"\"\r\nο πατέρας;о патэрас;отец;\"Ο \"\"πατέρας\"\" μου.\";Мой отец.\r\n\r\n\"θέλω\";\"\";\"хотеть\"\n"
 
 	// act
-	rows, err := Read(strings.NewReader(input))
+	table, err := Read(strings.NewReader(input))
 
 	// assert
 	require.NoError(t, err)
@@ -44,36 +47,241 @@ func TestReadIsLenient(t *testing.T) {
 		{Line: 2, Term: "ο πατέρας", Transcription: "о патэрас", Translation: "отец",
 			Examples: []Example{{Text: `Ο "πατέρας" μου.`, Translation: "Мой отец."}}},
 		{Line: 4, Term: "θέλω", Translation: "хотеть"},
-	}, rows)
+	}, table.Rows)
 }
 
-func TestReadRefusesOtherFormats(t *testing.T) {
-	tests := map[string]string{
-		"cp1251":          "\xcf\xf0\xe8\xe2\xe5\xf2;\xec\xe8\xf0\n",
-		"comma separated": "\"apple\",\"ˈæpəl\",\"яблоко\"\n\"water\",\"\",\"вода\"\n",
-		"tab separated":   "apple\tяблоко\n",
-		"broken quoting":  "\"apple;\"x\"y;z\n",
+func TestReadShapes(t *testing.T) {
+	tests := []struct {
+		name   string
+		input  string
+		rows   []Row
+		format Format
+	}{
+		{
+			name:   "tab separated, as copied from a spreadsheet",
+			input:  "σπίτι\tдом\nνερό\tвода",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}, {Line: 2, Term: "νερό", Translation: "вода"}},
+			format: Format{Encoding: "UTF-8", Separator: "tab"},
+		},
+		{
+			name:  "comma separated with quotes",
+			input: "\"apple\",\"ˈæpəl\",\"яблоко, плод\"\n\"water\",\"\",\"вода\"\n",
+			rows: []Row{
+				{Line: 1, Term: "apple", Transcription: "ˈæpəl", Translation: "яблоко, плод"},
+				{Line: 2, Term: "water", Translation: "вода"},
+			},
+			format: Format{Encoding: "UTF-8", Separator: "comma"},
+		},
+		{
+			name:   "semicolons win over commas inside the fields",
+			input:  "μπορώ;боро;мочь, уметь\nθέλω;тэло;хотеть, желать\n",
+			rows:   []Row{{Line: 1, Term: "μπορώ", Transcription: "боро", Translation: "мочь, уметь"}, {Line: 2, Term: "θέλω", Transcription: "тэло", Translation: "хотеть, желать"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
+			name:   "pipe separated",
+			input:  "σπίτι | дом\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}},
+			format: Format{Encoding: "UTF-8", Separator: "pipe"},
+		},
+		{
+			name:  "a list written by hand with dashes of any kind",
+			input: "σπίτι - дом, жилище\nκάποιος — кто-то\nνερό – вода\n",
+			rows: []Row{
+				{Line: 1, Term: "σπίτι", Translation: "дом, жилище"},
+				{Line: 2, Term: "κάποιος", Translation: "кто-то"},
+				{Line: 3, Term: "νερό", Translation: "вода"},
+			},
+			format: Format{Encoding: "UTF-8", Separator: "dash"},
+		},
+		{
+			name:   "a dash list with the transcription in brackets",
+			input:  "apple [ˈæpəl] - яблоко\nwater /ˈwɔːtə/ - вода\n",
+			rows:   []Row{{Line: 1, Term: "apple", Transcription: "ˈæpəl", Translation: "яблоко"}, {Line: 2, Term: "water", Transcription: "ˈwɔːtə", Translation: "вода"}},
+			format: Format{Encoding: "UTF-8", Separator: "dash"},
+		},
+		{
+			name:   "equals and colon",
+			input:  "σπίτι = дом\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}},
+			format: Format{Encoding: "UTF-8", Separator: "equals"},
+		},
+		{
+			name:   "colon",
+			input:  "σπίτι: дом\nνερό: вода\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}, {Line: 2, Term: "νερό", Translation: "вода"}},
+			format: Format{Encoding: "UTF-8", Separator: "colon"},
+		},
+		{
+			name:   "a header row is skipped",
+			input:  "Word;Transcription;Translation\nσπίτι;спити;дом\n",
+			rows:   []Row{{Line: 2, Term: "σπίτι", Transcription: "спити", Translation: "дом"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon", Header: true},
+		},
+		{
+			name:  "a header sets the order of the columns",
+			input: "перевод\tслово\tпример\tперевод примера\nдом\tσπίτι\tΤο σπίτι.\tДом.\n",
+			rows: []Row{{Line: 2, Term: "σπίτι", Translation: "дом",
+				Examples: []Example{{Text: "Το σπίτι.", Translation: "Дом."}}}},
+			format: Format{Encoding: "UTF-8", Separator: "tab", Header: true},
+		},
+		{
+			name:   "an Anki export keeps the first two fields and drops markup and tags",
+			input:  "#separator:tab\n#html:true\n#tags column:3\nσπίτι<br>\tдом&nbsp;&amp; жилище\tgreek::nouns\n",
+			rows:   []Row{{Line: 4, Term: "σπίτι", Translation: "дом & жилище"}},
+			format: Format{Encoding: "UTF-8", Separator: "tab", Anki: true},
+		},
+		{
+			name:   "an Anki export with its own columns before the fields",
+			input:  "#separator:semicolon\n#guid column:1\n#notetype column:2\nabc123;Basic;σπίτι;дом;tag\n",
+			rows:   []Row{{Line: 4, Term: "σπίτι", Translation: "дом"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon", Anki: true},
+		},
+		{
+			name:   "the separator Excel names in the first line",
+			input:  "sep=,\nσπίτι,дом\n",
+			rows:   []Row{{Line: 2, Term: "σπίτι", Translation: "дом"}},
+			format: Format{Encoding: "UTF-8", Separator: "comma"},
+		},
+		{
+			name:   "curly quotes from a phone keyboard",
+			input:  "“σπίτι”;“спити”;“дом”\n«νερό»;«нэро»;«вода»\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Transcription: "спити", Translation: "дом"}, {Line: 2, Term: "νερό", Transcription: "нэро", Translation: "вода"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
+			name:   "a value Excel keeps as text",
+			input:  "=\"007\";\"агент\"\n",
+			rows:   []Row{{Line: 1, Term: "007", Translation: "агент"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
+			name:   "old Mac line ends and no line end at the end",
+			input:  "a;b;c\rd;e;f",
+			rows:   []Row{{Line: 1, Term: "a", Transcription: "b", Translation: "c"}, {Line: 2, Term: "d", Transcription: "e", Translation: "f"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
+			name:   "spaces, invisible characters and split accents are cleaned",
+			input:  "  σπι\u0301τι \u00a0 ;\u200b  дом   большой ;\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом большой"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
 	}
-	for name, input := range tests {
-		t.Run(name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			// act
-			_, err := Read(strings.NewReader(input))
+			table, err := Read(strings.NewReader(tt.input))
 
 			// assert
-			require.ErrorIs(t, err, ErrFormat)
+			require.NoError(t, err)
+			assert.Equal(t, Table{Rows: tt.rows, Format: tt.format}, table)
 		})
 	}
 }
 
-func TestReadLimits(t *testing.T) {
+func TestReadEncodings(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    []byte
+		encoding string
+		rows     []Row
+	}{
+		{
+			name:     "UTF-16 with a byte order mark",
+			input:    append([]byte{0xFF, 0xFE}, utf16le("σπίτι;дом\n")...),
+			encoding: "UTF-16",
+			rows:     []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}},
+		},
+		{
+			name:     "UTF-16 big endian",
+			input:    append([]byte{0xFE, 0xFF}, utf16be("σπίτι;дом\n")...),
+			encoding: "UTF-16",
+			rows:     []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}},
+		},
+		{
+			name:     "UTF-16 without a byte order mark",
+			input:    utf16le("house;дом\n"),
+			encoding: "UTF-16",
+			rows:     []Row{{Line: 1, Term: "house", Translation: "дом"}},
+		},
+		{
+			name:     "Windows-1251",
+			input:    []byte("house;\xe4\xee\xec\nworld;\xec\xe8\xf0\n"),
+			encoding: "Windows-1251",
+			rows:     []Row{{Line: 1, Term: "house", Translation: "дом"}, {Line: 2, Term: "world", Translation: "мир"}},
+		},
+		{
+			name:     "Windows-1252",
+			input:    []byte("caf\xe9;coffee\nna\xefve;naive\n"),
+			encoding: "Windows-1252",
+			rows:     []Row{{Line: 1, Term: "café", Translation: "coffee"}, {Line: 2, Term: "naïve", Translation: "naive"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// act
+			table, err := Read(bytes.NewReader(tt.input))
+
+			// assert
+			require.NoError(t, err)
+			assert.Equal(t, tt.encoding, table.Format.Encoding)
+			assert.Equal(t, tt.rows, table.Rows)
+		})
+	}
+}
+
+func utf16le(s string) []byte {
+	var res []byte
+	for _, r := range s {
+		res = append(res, byte(r), byte(r>>8))
+	}
+	return res
+}
+
+func utf16be(s string) []byte {
+	var res []byte
+	for _, r := range s {
+		res = append(res, byte(r>>8), byte(r))
+	}
+	return res
+}
+
+func TestReadKeepsTheRowsAroundABrokenOne(t *testing.T) {
 	// arrange
-	many := strings.Repeat("\"a\";\"\";\"b\"\n", MaxRows+1)
+	input := "\"μπορώ\";\"боро\";\"мочь\"\n\"θέλω;\"тэло\";хотеть\n\"ξέρω\";\"ксэро\";\"знать\"\n"
 
 	// act
-	_, err := Read(strings.NewReader(many))
+	table, err := Read(strings.NewReader(input))
 
 	// assert
-	require.ErrorIs(t, err, ErrTooMany)
+	require.NoError(t, err)
+	assert.Equal(t, []Row{
+		{Line: 1, Term: "μπορώ", Transcription: "боро", Translation: "мочь"},
+		{Line: 2, Term: "θέλω;тэло\"", Transcription: "хотеть", Problem: "broken quotes"},
+		{Line: 3, Term: "ξέρω", Transcription: "ксэро", Translation: "знать"},
+	}, table.Rows)
+}
+
+func TestReadRefuses(t *testing.T) {
+	tests := map[string]struct {
+		input string
+		err   error
+	}{
+		"no columns":                        {input: "just words\nmore words\n", err: ErrNoColumns},
+		"binary data":                       {input: "\x00\x01\x02\x03\x04\x05\x06\x07", err: ErrEncoding},
+		"bad UTF-8 after a byte order mark": {input: "\xEF\xBB\xBFa;\xff\n", err: ErrEncoding},
+		"too many rows":                     {input: strings.Repeat("\"a\";\"\";\"b\"\n", MaxRows+1), err: ErrTooMany},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// act
+			_, err := Read(strings.NewReader(tt.input))
+
+			// assert
+			require.ErrorIs(t, err, tt.err)
+		})
+	}
 }
 
 func TestWriteIsStrict(t *testing.T) {
@@ -96,28 +304,30 @@ func TestWriteThenReadGivesTheSameRows(t *testing.T) {
 	// arrange
 	data, err := os.ReadFile("../../testdata/csv/sample_el.csv")
 	require.NoError(t, err)
-	rows, err := Read(bytes.NewReader(data))
+	table, err := Read(bytes.NewReader(data))
 	require.NoError(t, err)
 	var buf bytes.Buffer
 
 	// act
-	require.NoError(t, Write(&buf, rows))
+	require.NoError(t, Write(&buf, table.Rows))
 	again, err := Read(&buf)
 
 	// assert
 	require.NoError(t, err)
-	assert.Equal(t, rows, again)
+	assert.Equal(t, table.Rows, again.Rows)
 }
 
 func FuzzRead(f *testing.F) {
 	f.Add([]byte("\"a\";\"b\";\"c\"\n"))
 	f.Add([]byte("a;b;c;d;e\r\n\"x\"\"y\";;z"))
+	f.Add([]byte("#separator:tab\n#html:true\nx<b>\ty\n"))
+	f.Add([]byte("a - b\nc — d"))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		rows, err := Read(bytes.NewReader(data))
+		table, err := Read(bytes.NewReader(data))
 		if err != nil {
 			return
 		}
 		var buf bytes.Buffer
-		require.NoError(t, Write(&buf, rows))
+		require.NoError(t, Write(&buf, table.Rows))
 	})
 }

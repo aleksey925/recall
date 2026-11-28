@@ -83,12 +83,15 @@ func syncFile(ctx context.Context, st *store.Store, f file) error {
 	if err != nil {
 		return err
 	}
-	rows, err := csvio.Read(bytes.NewReader(f.data))
+	table, err := csvio.Read(bytes.NewReader(f.data))
 	if err != nil {
 		return err
 	}
-	fields := make([]store.WordFields, 0, len(rows))
-	for _, row := range rows {
+	fields := make([]store.WordFields, 0, len(table.Rows))
+	for _, row := range table.Rows {
+		if row.Problem != "" {
+			return fmt.Errorf("line %d: %s", row.Line, row.Problem)
+		}
 		examples := make([]store.Example, 0, len(row.Examples))
 		for _, ex := range row.Examples {
 			examples = append(examples, store.Example{Text: ex.Text, Translation: ex.Translation})
