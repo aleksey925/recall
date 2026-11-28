@@ -83,6 +83,31 @@ describe('Deck', () => {
     expect(next).toBe('goal');
   });
 
+  test('added words go on past the daily goal and stop at the new limit', () => {
+    // arrange
+    const now = Math.floor(Date.now() / 1000);
+    const deck = new Deck();
+    deck.limit = 2;
+
+    // act
+    const beforeLimit = deck.next('learn', copyWith([card(1, { learned_at: now, due_at: later })], 1).state);
+    const atLimit = deck.next('learn', copyWith([card(1, { learned_at: now, due_at: later }), card(2, { learned_at: now, due_at: later })], 1).state);
+
+    // assert
+    expect(beforeLimit).toEqual({ kind: 'new', wordId: 2, direction: 'fwd' });
+    expect(atLimit).toBe('goal');
+  });
+
+  test('the target is the daily goal until added words raise it', () => {
+    // arrange
+    const state = copyWith([], 10).state;
+    const raised = new Deck();
+    raised.limit = 14;
+
+    // act & assert
+    expect([new Deck().target(state), raised.target(state)]).toEqual([10, 14]);
+  });
+
   test('review mode shows a due card', () => {
     // arrange
     const copy = copyWith([card(1)]);

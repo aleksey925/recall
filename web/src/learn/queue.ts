@@ -2,7 +2,7 @@ import type { Card, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import type { LocalState } from '../offline/copy';
 
-import { dayEnd, dayStart, daysUntil } from './day';
+import { dayStart, daysUntil } from './day';
 
 export const mixedReviewsPerNew = 3;
 
@@ -113,31 +113,24 @@ export function orderReview(cards: Card[], seed: number): Card[] {
   return res;
 }
 
-export interface NextReview {
-  at: number;
-  count: number;
-}
-
-export function nextReview(state: LocalState, now: Date = new Date()): NextReview | null {
+export function nextReview(state: LocalState, now: Date = new Date()): number | null {
   const current = now.getTime() / 1000;
   const future = [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at > current && inStudy(state, c));
-  if (future.length === 0) {
-    return null;
-  }
-  const first = Math.min(...future.map((c) => c.due_at as number));
-  const from = dayStart(new Date(first * 1000)).getTime() / 1000;
-  const to = dayEnd(new Date(first * 1000)).getTime() / 1000;
-  return { at: first, count: future.filter((c) => (c.due_at as number) >= from && (c.due_at as number) < to).length };
+  return future.length === 0 ? null : Math.min(...future.map((c) => c.due_at as number));
+}
+
+function plural(n: number, unit: string): string {
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
 export function whenText(at: number, now: Date = new Date()): string {
   const left = at - now.getTime() / 1000;
   if (left < 3600) {
-    return `in ${Math.max(1, Math.ceil(left / 60))} min`;
+    return `in ${plural(Math.max(1, Math.ceil(left / 60)), 'minute')}`;
   }
   const days = daysUntil(at, now);
   if (days === 0) {
-    return `in ${Math.round(left / 3600)} h`;
+    return `in ${plural(Math.round(left / 3600), 'hour')}`;
   }
-  return days === 1 ? 'tomorrow' : `in ${days} days`;
+  return days === 1 ? 'tomorrow' : `in ${plural(days, 'day')}`;
 }

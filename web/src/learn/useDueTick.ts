@@ -11,7 +11,7 @@ export function useDueTick(state: LocalState): number {
     const wake = () => setTick((n) => n + 1);
     const onVisible = () => document.visibilityState === 'visible' && wake();
     document.addEventListener('visibilitychange', onVisible);
-    const due = nextReview(state)?.at ?? Infinity;
+    const due = nextReview(state) ?? Infinity;
     const timer = setTimeout(wake, Math.min(due * 1000, dayEnd().getTime()) - Date.now() + 500);
     return () => {
       clearTimeout(timer);

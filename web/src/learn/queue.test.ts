@@ -144,7 +144,7 @@ describe('dueCards', () => {
     expect(oneWay).toEqual(['1:fwd']);
   });
 
-  test('the next review is the first card due after now, with the cards due on its day', () => {
+  test('the next review is the first card due after now', () => {
     // arrange
     const state = copyWith({
       categories: [category(1)],
@@ -154,15 +154,16 @@ describe('dueCards', () => {
     });
 
     // act & assert
-    expect(nextReview(state, now)).toEqual({ at: at(30), count: 2 });
+    expect(nextReview(state, now)).toBe(at(30));
   });
 });
 
 describe('whenText', () => {
   test.each([
-    ['a few seconds', 20, 'in 1 min'],
-    ['25 minutes', 25 * 60, 'in 25 min'],
-    ['3 hours', 3 * 3600, 'in 3 h'],
+    ['a few seconds', 20, 'in 1 minute'],
+    ['25 minutes', 25 * 60, 'in 25 minutes'],
+    ['1 hour', 3600, 'in 1 hour'],
+    ['3 hours', 3 * 3600, 'in 3 hours'],
     ['after 04:00 tomorrow', 17 * 3600, 'tomorrow'],
     ['in two days', 41 * 3600, 'in 2 days'],
   ])('%s', (_, left, want) => {

@@ -8,6 +8,11 @@ function key(card) {
     return `${card.word_id}:${card.direction}`;
 }
 
+async function addMoreWords(page) {
+    await page.getByTestId('add-more').click();
+    await page.getByTestId('add-more-continue').click();
+}
+
 test('twenty answers without network reach the server after a reload', async ({page, context}, info) => {
     test.setTimeout(90_000);
     const user = 'bob';
@@ -23,9 +28,9 @@ test('twenty answers without network reach the server after a reload', async ({p
     await page.getByTestId('main-learn').click();
     let answers = 0;
     while (answers < 20) {
-        await expect(page.getByTestId('card').or(page.getByTestId('keep-going'))).toBeVisible();
-        if (await page.getByTestId('keep-going').isVisible()) {
-            await page.getByTestId('keep-going').click();
+        await expect(page.getByTestId('card').or(page.getByTestId('add-more'))).toBeVisible();
+        if (await page.getByTestId('add-more').isVisible()) {
+            await addMoreWords(page);
             continue;
         }
         const step = await page.getByTestId('card').getAttribute('data-step');
@@ -83,9 +88,9 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     }, term);
     await page.reload();
     await page.getByTestId('main-learn').click();
-    await expect(page.getByTestId('card').or(page.getByTestId('keep-going'))).toBeVisible();
-    if (await page.getByTestId('keep-going').isVisible()) {
-        await page.getByTestId('keep-going').click();
+    await expect(page.getByTestId('card').or(page.getByTestId('add-more'))).toBeVisible();
+    if (await page.getByTestId('add-more').isVisible()) {
+        await addMoreWords(page);
     }
     await expect(page.getByTestId('card')).toContainText(term);
     await page.getByTestId('card-reveal').click();
@@ -101,9 +106,8 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     await expect.poll(learned).toBe(30 * 60);
 
     await page.getByTestId('main-review').click();
-    await expect(page.getByTestId('done-no-review')).toContainText(/Next review: in (29|30) min/);
+    await expect(page.getByTestId('done-no-review')).toContainText(/Words for review will show up in (29|30) minutes/);
     await page.clock.fastForward('31:00');
-    await page.getByTestId('review-more').click();
     await expect(page.getByTestId('card')).toContainText(term);
     await removeCategory(page, id);
 });
@@ -128,9 +132,9 @@ function settled(page) {
 
 async function openLearn(page) {
     await page.getByTestId('main-learn').click();
-    await expect(page.getByTestId('card').or(page.getByTestId('keep-going'))).toBeVisible();
-    if (await page.getByTestId('keep-going').isVisible()) {
-        await page.getByTestId('keep-going').click();
+    await expect(page.getByTestId('card').or(page.getByTestId('add-more'))).toBeVisible();
+    if (await page.getByTestId('add-more').isVisible()) {
+        await addMoreWords(page);
     }
 }
 
@@ -150,7 +154,7 @@ test('an empty review keeps the tabs, Learn new keeps its session, back goes to 
     await page.getByTestId('segment-review').click();
     await expect(page.getByTestId('done-no-review')).toBeVisible();
     await expect(page.getByTestId('segment-learn')).toBeVisible();
-    await expect(page.getByTestId('study-undo')).toBeVisible();
+    await expect(page.getByTestId('study-undo')).toHaveCount(0);
     await page.getByTestId('segment-learn').click();
     await expect(page.getByTestId('study-undo')).toBeEnabled();
     await page.getByTestId('study-undo').click();

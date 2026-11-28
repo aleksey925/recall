@@ -150,9 +150,22 @@ screens by these numbers.
 - The right side keeps one line, as in the reference app: the centers of Undo
   and the card actions button are 24px from the right edge of the card, and the
   right edge of Listen is on the right edge of the card actions button.
-- Daily goal reached, No new words left and Nothing to review (25, 26) stand in
-  place of the card, under the tabs, the counter and Undo, so the last answer
-  can still be undone.
+- Daily goal reached, No new words left and Nothing to review (25, 26) follow
+  the reference app. Each is a card right under the tabs, with no counter and
+  no bar; Undo stands in its top right corner, where the card actions button
+  is, only while there is something to undo. On top a Twemoji icon, at the
+  bottom a pill button and a text button under it.
+- Daily goal reached: 🎯, "Nice job!", "Today you've learned N new words"; Add
+  more new words and Review words. Add more new words opens a sheet with a
+  stepper (5 at the start, at least 1), Cancel and Continue. Continue lets that
+  many more new words in, in Learn new and in Mixed mode, while the study
+  screen is open. The bar over the card then has a step for each of them too:
+  10 learned plus 4 added is 14 steps, 10 of them filled.
+- No new words left: 📚; Choose categories and Review words.
+- Nothing to review: ⏰ (the `clock` category icon), "Words for review will
+  show up in 26 minutes" (or "No words to review yet"), and how reviews work;
+  Learn new words and Come back later, which leaves the study screen. When a
+  review comes due on this screen, its card shows by itself.
 - No new words left looks again when the local data change, so the words of
   categories chosen in Choose categories come at once.
 - The Review tab shows the number of words due in a blue badge after its name,

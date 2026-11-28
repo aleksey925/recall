@@ -4,14 +4,14 @@ import {
   ArrowUUpLeft,
   ClipboardText,
   ClockCountdown,
-  Coffee,
-  Confetti,
   Copy,
   DotsThree,
   Eye,
   Keyboard,
+  Minus,
   PencilSimple,
   Play,
+  Plus,
   SquaresFour,
   Trash,
 } from '@phosphor-icons/react';
@@ -26,7 +26,8 @@ import { categoriesOf, categoryNames } from '../learn/categories';
 import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
 import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
-import { daysUntil } from '../learn/day';
+import targetIcon from '../icons/emoji/target.svg';
+import { iconUrl } from '../icons/icons';
 import { langLabel, langName } from '../langs';
 import type { LocalState } from '../offline/copy';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
@@ -34,7 +35,7 @@ import { norm } from '../search/norm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
-import { MenuSheet } from '../shell/Sheet';
+import { MenuSheet, Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -94,7 +95,7 @@ export class Deck {
   shown = 0;
   reviewed = 0;
   sinceNew = 0;
-  keepGoing = false;
+  limit = 0;
   answered = new Set<string>();
   later = new Set<number>();
   again: { item: Item; at: number }[] = [];
@@ -112,7 +113,7 @@ export class Deck {
       const first = this.reviews(state)[0];
       return first === undefined ? (this.again[0]?.item ?? 'no-review') : reviewItem(first);
     }
-    const goal = learnedToday(state) >= state.settings.daily_goal && !this.keepGoing;
+    const goal = learnedToday(state) >= this.target(state);
     if (mode === 'learn' && goal) {
       return this.again[0]?.item ?? 'goal';
     }
@@ -133,6 +134,10 @@ export class Deck {
       return reviewItem(reviews[0]);
     }
     return this.again[0]?.item ?? (goal ? 'goal' : 'no-review');
+  }
+
+  target(state: LocalState): number {
+    return Math.max(state.settings.daily_goal, this.limit);
   }
 
   answer(item: Item, good: boolean): Action | null {
@@ -217,6 +222,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const [current, setCurrent] = useState<Item | Done | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [addMore, setAddMore] = useState(false);
   const [copyOf, setCopyOf] = useState<number | null>(null);
   const [serial, setSerial] = useState(0);
   const [pressed, setPressed] = useState<boolean | null>(null);
@@ -373,6 +379,8 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
 
   const reviewTotal = useMemo(() => dueCards(state).length, [state]);
   const learned = useMemo(() => learnedToday(state), [state]);
+  const target = deck.target(state);
+  const goalSteps = Math.min(target, 20);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
@@ -401,45 +409,48 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
           </button>
         </div>
       </div>
-      <div className={st.progressRow}>
-        <span data-testid="study-count">
-          {activeKind === 'new'
-            ? `${learned} new ${learned === 1 ? 'word' : 'words'} learned`
-            : `${deck.reviewed} ${deck.reviewed === 1 ? 'word' : 'words'} reviewed`}
-        </span>
-        <button
-          type="button"
-          className={st.undo}
-          aria-label="Undo"
-          disabled={deck.history.length === 0}
-          onClick={() => void undo()}
-          data-testid="study-undo"
-        >
-          <ArrowUUpLeft size={24} />
-        </button>
-      </div>
-      {activeKind === 'new' ? (
-        <div className={st.goalBar}>
-          {Array.from({ length: Math.min(state.settings.daily_goal, 20) }, (_, i) => (
-            <span key={i} className={i < Math.round((learned / state.settings.daily_goal) * Math.min(state.settings.daily_goal, 20)) ? `${st.goalStep} ${st.goalDone}` : st.goalStep} />
-          ))}
-        </div>
-      ) : (
-        <div className={st.reviewBar}>
-          <span style={{ transform: `scaleX(${deck.progress(reviewTotal)})` }} />
-        </div>
+      {typeof current !== 'string' && (
+        <>
+          <div className={st.progressRow}>
+            <span data-testid="study-count">
+              {activeKind === 'new'
+                ? `${learned} new ${learned === 1 ? 'word' : 'words'} learned`
+                : `${deck.reviewed} ${deck.reviewed === 1 ? 'word' : 'words'} reviewed`}
+            </span>
+            <button
+              type="button"
+              className={st.undo}
+              aria-label="Undo"
+              disabled={deck.history.length === 0}
+              onClick={() => void undo()}
+              data-testid="study-undo"
+            >
+              <ArrowUUpLeft size={24} />
+            </button>
+          </div>
+          {activeKind === 'new' ? (
+            <div className={st.goalBar}>
+              {Array.from({ length: goalSteps }, (_, i) => (
+                <span key={i} className={i < Math.round((learned / target) * goalSteps) ? `${st.goalStep} ${st.goalDone}` : st.goalStep} />
+              ))}
+            </div>
+          ) : (
+            <div className={st.reviewBar}>
+              <span style={{ transform: `scaleX(${deck.progress(reviewTotal)})` }} />
+            </div>
+          )}
+        </>
       )}
       <div className={st.stage}>
         {typeof current === 'string' && (
           <Finished
             done={current}
             learned={learned}
-            onKeepGoing={() => {
-              deck.keepGoing = true;
-              advance();
-            }}
+            canUndo={deck.history.length > 0}
+            onUndo={() => void undo()}
+            onAddMore={() => setAddMore(true)}
             onReview={() => advance()}
-            onDone={back}
+            onBack={back}
           />
         )}
         {item !== null && word !== undefined && category !== undefined && (
@@ -508,6 +519,15 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         )}
       </MenuSheet>
       <CopySheet wordId={copyOf} onClose={() => setCopyOf(null)} />
+      <AddMoreSheet
+        open={addMore}
+        onClose={() => setAddMore(false)}
+        onContinue={(count) => {
+          deck.limit = learned + count;
+          setAddMore(false);
+          advance();
+        }}
+      />
     </div>
   );
 }
@@ -685,74 +705,117 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
 interface FinishedProps {
   done: Done;
   learned: number;
-  onKeepGoing: () => void;
+  canUndo: boolean;
+  onUndo: () => void;
+  onAddMore: () => void;
   onReview: () => void;
-  onDone: () => void;
+  onBack: () => void;
 }
 
-function Finished({ done, learned, onKeepGoing, onReview, onDone }: FinishedProps) {
+function Finished({ done, learned, canUndo, onUndo, onAddMore, onReview, onBack }: FinishedProps) {
   const state = useLocal();
   const navigate = useNavigate();
   useDueTick(state);
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
-  const later = upcoming !== null && daysUntil(upcoming.at) > 0;
+  const toTab = (tab: 'learn' | 'review') => navigate(`/study/${tab}`, { replace: true });
+
+  useEffect(() => {
+    if (done === 'no-review' && reviews > 0) {
+      onReview();
+    }
+  }, [done, reviews]);
+
   return (
     <div className={st.finished} data-testid={`done-${done}`}>
-      <div className={st.finishedBody}>
-        <div className={st.finishedIcon}>{done === 'no-review' ? <Coffee size={36} /> : <Confetti size={36} />}</div>
-        {done === 'goal' && (
-          <>
-            <h1>Daily goal reached</h1>
-            <p>
-              {learned} new {learned === 1 ? 'word' : 'words'} today. They come back for review soon.
-            </p>
-          </>
-        )}
-        {done === 'no-new' && (
-          <>
-            <h1>No new words left</h1>
-            <p>
-              Add categories to learn in <a href="/choose" onClick={(e) => { e.preventDefault(); navigate('/choose'); }}>Choose categories</a>.
-            </p>
-          </>
-        )}
-        {done === 'no-review' && (
-          <>
-            <h1>Nothing to review</h1>
-            <p>
-              All caught up.
-              {upcoming !== null &&
-                ` Next review: ${whenText(upcoming.at)}${later ? `, ${upcoming.count} ${upcoming.count === 1 ? 'word' : 'words'}` : ''}.`}
-            </p>
-          </>
-        )}
-      </div>
+      {canUndo && (
+        <button type="button" className={`${st.undo} ${st.finishedUndo}`} aria-label="Undo" onClick={onUndo} data-testid="study-undo">
+          <ArrowUUpLeft size={24} />
+        </button>
+      )}
+      <img className={st.finishedIcon} src={{ goal: targetIcon, 'no-new': iconUrl('books'), 'no-review': iconUrl('clock') }[done]} alt="" />
+      {done === 'goal' && (
+        <div className={st.finishedCenter}>
+          <h1>Nice job!</h1>
+          <p>Today you&apos;ve learned</p>
+          <strong>
+            {learned} new {learned === 1 ? 'word' : 'words'}
+          </strong>
+        </div>
+      )}
+      {done === 'no-new' && (
+        <div className={st.finishedText}>
+          <h2>No new words left</h2>
+          <p>All the words of the chosen categories are in learning. Choose more categories to learn new words.</p>
+        </div>
+      )}
+      {done === 'no-review' && (
+        <div className={st.finishedText}>
+          <h2>{upcoming === null ? 'No words to review yet' : `Words for review will show up ${whenText(upcoming)}`}</h2>
+          <p>Learned words are queued for review. Time intervals between the reviews increase, starting from 30 minutes.</p>
+          <p>Words that you remember well appear less often. Difficult words appear more often.</p>
+          <p>
+            Once you have reviewed a word successfully after a long enough interval, it becomes “Mastered” (see the{' '}
+            <em>Interval to become “Mastered”</em> setting).
+          </p>
+        </div>
+      )}
       <div className={st.finishedActions}>
         {done === 'goal' && (
-          <button type="button" className={st.primary} onClick={onKeepGoing} data-testid="keep-going">
-            Keep going
+          <button type="button" className={st.primary} onClick={onAddMore} data-testid="add-more">
+            Add more new words
           </button>
         )}
-        {reviews > 0 && (
-          <button
-            type="button"
-            className={st.secondary}
-            onClick={done === 'no-review' ? onReview : () => navigate('/study/review', { replace: true })}
-            data-testid="review-more"
-          >
-            Review words · {reviews}
+        {done === 'no-new' && (
+          <button type="button" className={st.primary} onClick={() => navigate('/choose')} data-testid="choose-more">
+            Choose categories
           </button>
         )}
-        {done === 'no-review' && (
-          <button type="button" className={st.primary} onClick={() => navigate('/study/learn', { replace: true })}>
-            Learn new words
+        {done === 'no-review' ? (
+          <>
+            <button type="button" className={st.primary} onClick={() => toTab('learn')} data-testid="learn-more">
+              Learn new words
+            </button>
+            <button type="button" className={st.link} onClick={onBack} data-testid="come-back-later">
+              Come back later
+            </button>
+          </>
+        ) : (
+          <button type="button" className={st.link} onClick={() => toTab('review')} data-testid="review-more">
+            Review words
           </button>
         )}
-        <button type="button" className={st.secondary} onClick={onDone} data-testid="done">
-          Done
-        </button>
       </div>
     </div>
+  );
+}
+
+const addMoreStart = 5;
+
+function AddMoreSheet({ open, onClose, onContinue }: { open: boolean; onClose: () => void; onContinue: (count: number) => void }) {
+  const [count, setCount] = useState(addMoreStart);
+  return (
+    <Sheet open={open} onClose={onClose} testId="add-more-sheet">
+      <div className={st.stepperRow}>
+        <span>Add more new words</span>
+        <span className={st.stepper}>
+          <button type="button" aria-label="Fewer" disabled={count <= 1} onClick={() => setCount((n) => n - 1)} data-testid="add-more-minus">
+            <Minus size={20} />
+          </button>
+          <span data-testid="add-more-count">{count}</span>
+          <button type="button" aria-label="More" onClick={() => setCount((n) => n + 1)} data-testid="add-more-plus">
+            <Plus size={20} />
+          </button>
+        </span>
+      </div>
+      <div className={st.sheetActions}>
+        <button type="button" className={st.link} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className={st.primary} onClick={() => onContinue(count)} data-testid="add-more-continue">
+          Continue
+        </button>
+      </div>
+    </Sheet>
   );
 }

@@ -94,6 +94,7 @@
       "assets/wave.svg",
       "assets/weather.svg",
       "assets/wine.svg",
+      "assets/target.svg",
       "assets/inter-cyrillic-ext-wght-normal.woff2",
       "assets/inter-cyrillic-wght-normal.woff2",
       "assets/inter-greek-ext-wght-normal.woff2",
@@ -130,6 +131,10 @@
   "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2": {
     "file": "assets/inter-vietnamese-wght-normal.woff2",
     "src": "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2"
+  },
+  "src/icons/emoji/target.svg": {
+    "file": "assets/target.svg",
+    "src": "src/icons/emoji/target.svg"
   },
   "src/icons/svg/abc.svg": {
     "file": "assets/abc.svg",
