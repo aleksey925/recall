@@ -86,3 +86,21 @@ test('an import started from a category returns to it and back leads to the voca
     await page.getByTestId('back').click();
     await expect(page).toHaveURL(/\/vocabulary$/);
 });
+
+test('after a reload on the preview the import starts over and close leaves it', async ({page}, info) => {
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('import').click();
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`Reload ${info.project.name}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`reload ${info.project.name}`))});
+    await expect(page.getByTestId('import-preview')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('import-pick')).toBeVisible();
+    await page.getByRole('button', {name: 'Close'}).click();
+
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});

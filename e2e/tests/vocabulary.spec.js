@@ -126,8 +126,8 @@ test('a failed undo shows why', async ({page, context}, info) => {
 
 test('without a voice for the language the listen buttons are disabled', async ({page}, info) => {
     await page.addInitScript(() => {
-        if (window.speechSynthesis !== undefined) {
-            Object.defineProperty(window.speechSynthesis, 'getVoices', {value: () => []});
+        if (window.SpeechSynthesis !== undefined) {
+            SpeechSynthesis.prototype.getVoices = () => [];
         }
     });
     await signIn(page);
@@ -137,4 +137,18 @@ test('without a voice for the language the listen buttons are disabled', async (
     await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeDisabled();
     await page.getByTestId('word-row').click();
     await expect(page.getByTestId('word-sheet').getByRole('button', {name: 'Listen'})).toBeDisabled();
+});
+
+test('with a voice for the language the listen buttons work', async ({page}, info) => {
+    await page.addInitScript(() => {
+        if (window.SpeechSynthesis !== undefined) {
+            const voice = {lang: 'el-GR', localService: true, name: 'Greek', voiceURI: 'greek', default: true};
+            SpeechSynthesis.prototype.getVoices = () => [voice];
+        }
+    });
+    await signIn(page, 'bob');
+    await createCategory(page, `Voiced ${info.project.name}`);
+    await addWord(page, 'μιλάω', 'говорить');
+
+    await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeEnabled();
 });

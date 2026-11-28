@@ -8,13 +8,18 @@ export function useVoices(langs: readonly string[]): ReadonlySet<string> {
   useEffect(() => {
     let alive = true;
     const wanted = key === '' ? [] : key.split(',');
-    void Promise.all(wanted.map(async (lang) => ((await speech.canSpeak(lang)) ? lang : null))).then((res) => {
-      if (alive) {
-        setReady(new Set(res.filter((lang): lang is string => lang !== null)));
-      }
-    });
+    const check = () =>
+      void Promise.all(wanted.map(async (lang) => ((await speech.canSpeak(lang)) ? lang : null))).then((res) => {
+        if (alive) {
+          setReady(new Set(res.filter((lang): lang is string => lang !== null)));
+        }
+      });
+    check();
+    const synth = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
+    synth?.addEventListener('voiceschanged', check);
     return () => {
       alive = false;
+      synth?.removeEventListener('voiceschanged', check);
     };
   }, [key]);
   return ready;

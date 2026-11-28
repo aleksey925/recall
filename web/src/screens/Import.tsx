@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Copy, FileText, UploadSimple, X } from '@phosphor-icons/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
@@ -21,6 +21,8 @@ import s from './import.module.css';
 
 type Filter = 'all' | 'new' | 'dup' | 'error';
 type Step = 'pick' | 'preview' | 'rules';
+
+const stepDepth: Record<Step, number> = { pick: 0, preview: 1, rules: 2 };
 
 const rules: readonly { value: Rule; label: string; text: string }[] = [
   { value: 'skip', label: 'Skip', text: 'Keep the existing word as is. The file row is ignored.' },
@@ -53,7 +55,10 @@ export function Import() {
   const [file, setFile] = useState<File | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const location = useLocation();
-  const [startIdx] = useState(historyIndex);
+  const entryStep = (location.state as { step?: Step } | null)?.step ?? 'pick';
+  const [startIdx] = useState(() => historyIndex() - stepDepth[entryStep]);
+  const mounted = useRef(false);
+  const rewound = useRef(false);
   const [picker, setPicker] = useState(false);
   const [newSheet, setNewSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,11 +71,30 @@ export function Import() {
 
   const category = categoryId === undefined ? undefined : state.categories.get(categoryId);
   const close = useBack('/vocabulary');
-  const step: Step = plan === null ? 'pick' : ((location.state as { step?: Step } | null)?.step ?? 'pick');
-  const openStep = (next: Step) => void navigate(location.pathname + location.search, { state: { step: next } });
+  const step: Step = plan === null ? 'pick' : entryStep;
   const stepBack = () => void navigate(-1);
+  const openStep = (next: Step) => {
+    if (mounted.current) {
+      const at = historyIndex() - startIdx;
+      void navigate(location.pathname + location.search, { state: { step: next }, replace: at >= stepDepth[next] });
+    }
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    if (!rewound.current && historyIndex() > startIdx) {
+      rewound.current = true;
+      void navigate(startIdx - historyIndex());
+    }
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const leave = async (target: number) => {
+    if (!mounted.current) {
+      return;
+    }
     const depth = historyIndex() - startIdx;
     if (depth > 0) {
       await navigate(-depth);
