@@ -16,6 +16,7 @@
   font-size: 14px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
+  margin-bottom: 2px;
 }
 
 .chips {
@@ -46,4 +47,41 @@
   text-align: center;
   color: var(--recall-textSecondary);
   font-size: 13px;
+}
+
+.logo {
+  height: 40px;
+  margin: 0 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  color: var(--recall-logo);
+}
+
+.bars {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.bars rect:nth-child(1) {
+  fill: var(--recall-logoBar1);
+}
+
+.bars rect:nth-child(2) {
+  fill: var(--recall-logoBar2);
+}
+
+.bars rect:nth-child(3) {
+  fill: var(--recall-logoBar3);
+}
+
+.bars rect:nth-child(4) {
+  fill: var(--recall-logo);
 }

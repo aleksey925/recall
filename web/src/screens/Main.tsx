@@ -5,7 +5,7 @@ import { dueCards, learnedToday } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
 import { langLabel } from '../langs';
 import { useLocal, useSyncState } from '../offline/hooks';
-import { Group, Row, Title } from '../shell/List';
+import { Group, Row } from '../shell/List';
 import ui from '../shell/ui.module.css';
 
 import s from './main.module.css';
@@ -32,7 +32,15 @@ export function Main() {
 
   return (
     <>
-      <Title>recall</Title>
+      <h1 className={s.logo} aria-label="Recall">
+        <svg className={s.bars} viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="1.5" y="2.05" width="17" height="3" rx="1.5" />
+          <rect x="1.5" y="6.35" width="17" height="3" rx="1.5" />
+          <rect x="1.5" y="10.65" width="17" height="3" rx="1.5" />
+          <rect x="1.5" y="14.95" width="17" height="3" rx="1.5" />
+        </svg>
+        Recall
+      </h1>
       <div className={s.main} data-testid="main">
       {!sync.online && (
         <div className={s.banner} data-testid="offline-banner">

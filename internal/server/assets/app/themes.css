@@ -33,6 +33,10 @@
   --recall-sheetBackdrop: #D1D1D6;
   --recall-pressed: #0000001A;
   --recall-shadow: 0 8px 24px #0000001F;
+  --recall-logo: #1C1C1E;
+  --recall-logoBar1: #D1D1D6;
+  --recall-logoBar2: #AEAEB2;
+  --recall-logoBar3: #7C7C80;
   --recall-loginBg: #000000;
   --recall-loginText: #FFFFFF;
   --recall-loginMark1: #1F1F1F;
@@ -81,6 +85,10 @@
   --recall-sheetBackdrop: #000000;
   --recall-pressed: #FFFFFF1F;
   --recall-shadow: 0 8px 24px #00000080;
+  --recall-logo: #E6E6E8;
+  --recall-logoBar1: #3A3A40;
+  --recall-logoBar2: #62626A;
+  --recall-logoBar3: #9A9AA2;
   --recall-loginBg: #000000;
   --recall-loginText: #FFFFFF;
   --recall-loginMark1: #1F1F1F;
@@ -130,6 +138,10 @@
     --recall-sheetBackdrop: #000000;
     --recall-pressed: #FFFFFF1F;
     --recall-shadow: 0 8px 24px #00000080;
+    --recall-logo: #E6E6E8;
+    --recall-logoBar1: #3A3A40;
+    --recall-logoBar2: #62626A;
+    --recall-logoBar3: #9A9AA2;
     --recall-loginBg: #000000;
     --recall-loginText: #FFFFFF;
     --recall-loginMark1: #1F1F1F;

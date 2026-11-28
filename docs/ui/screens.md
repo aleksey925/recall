@@ -45,6 +45,11 @@ screens by these numbers.
   are the `login*` tokens, the same in the light and the dark theme. The four
   lines of "Recall" on top are text in Inter 800 from the app font files, not a
   picture; only the last line is read by a screen reader.
+- The main screen has a logo instead of a large title: a row 40px high on top
+  with the bars mark 20px and "Recall" in Inter 800 22px, 9px apart, in the
+  middle. The colors are the tokens `logo` and `logoBar1` to `logoBar3`. The
+  logo is not a button. The label "Spaced repetition" is 20px below it and 12px
+  above the card.
 
 - The content of a screen starts at `safe-area-inset-top + 4px` (`.content` and
   `.full` in `web/src/shell/shell.module.css`), and a screen adds no top margin
