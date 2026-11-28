@@ -21,6 +21,9 @@ lives on the server, and several devices of one person must come to one state.
   (`GET /api/offline/snapshot?since=`).
 - Vocabulary edits (words, categories, import) go only online, as separate
   requests.
+- A new version of the IndexedDB layout rebuilds the copy from the server and
+  keeps the queue, so a browser with an older copy opens the app without
+  clearing its data.
 
 ## Rejected options
 

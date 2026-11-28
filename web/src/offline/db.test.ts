@@ -2,7 +2,9 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { addToQueue, applySnapshot, checkSchema, type CopyDB, openCopy, readAll, removeCopy, removeFromQueue } from './db';
+import { openDB } from 'idb';
+
+import { addToQueue, applySnapshot, checkSchema, type CopyDB, dbName, openCopy, readAll, removeCopy, removeFromQueue } from './db';
 import { card, category, snapshot, study, word } from './testdata';
 
 let db: CopyDB | undefined;
@@ -185,5 +187,34 @@ describe('checkSchema', () => {
     // act & assert
     expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
     expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
+  });
+});
+
+describe('openCopy', () => {
+  test('a copy of an older layout is rebuilt and keeps its queue', async () => {
+    // arrange
+    user++;
+    const name = dbName(`user${user}`);
+    const queued = { id: 'a1', action: 'got' as const, word_id: 10, direction: 'fwd' as const, at: 5 };
+    const old = await openDB(name, 2, {
+      upgrade(db) {
+        db.createObjectStore('meta');
+        db.createObjectStore('words', { keyPath: 'id' }).createIndex('categories', 'categories', { multiEntry: true });
+        db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
+      },
+    });
+    await old.put('meta', 7, 'rev');
+    await old.put('words', word(10, 1));
+    await old.add('queue', queued);
+    old.close();
+
+    // act
+    db = await openCopy(`user${user}`);
+
+    // assert
+    const rows = await readAll(db);
+    expect(rows.rev).toBeNull();
+    expect(rows.words).toEqual([]);
+    expect(rows.queue.map(({ seq: _seq, ...action }) => action)).toEqual([queued]);
   });
 });

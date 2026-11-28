@@ -3,7 +3,7 @@ import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openD
 import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { isDeleted } from '../api/types';
 
-export const schemaVersion = 1;
+export const schemaVersion = 3;
 
 export type QueuedAction = Action & { seq?: number };
 
@@ -40,13 +40,18 @@ export function dbName(user: string): string {
 export function openCopy(user: string): Promise<CopyDB> {
   return openDB<CopySchema>(dbName(user), schemaVersion, {
     upgrade(db) {
+      for (const name of [...db.objectStoreNames].filter((store) => store !== 'queue')) {
+        db.deleteObjectStore(name);
+      }
       db.createObjectStore('meta');
       db.createObjectStore('settings');
       db.createObjectStore('categories', { keyPath: 'id' });
       db.createObjectStore('words', { keyPath: 'id' });
       db.createObjectStore('study_set', { keyPath: 'category_id' });
       db.createObjectStore('cards', { keyPath: ['word_id', 'direction'] }).createIndex('word_id', 'word_id');
-      db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
+      if (!db.objectStoreNames.contains('queue')) {
+        db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
+      }
     },
   });
 }
