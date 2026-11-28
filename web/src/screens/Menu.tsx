@@ -113,6 +113,9 @@ export function Menu() {
           <div className={m.aboutName}>Recall</div>
           <div className={m.aboutBuild}>Build {version()}</div>
           <p className={m.aboutText}>Flashcards with spaced repetition for words of any language.</p>
+          <p className={m.aboutCredit}>
+            Category icons: <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noreferrer">Twemoji</a>, CC-BY 4.0
+          </p>
         </div>
       </Sheet>
     </>

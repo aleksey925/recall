@@ -16,11 +16,20 @@
 }
 
 .aboutBuild,
-.aboutText {
+.aboutText,
+.aboutCredit {
   font-size: 14px;
   color: var(--recall-textSecondary);
 }
 
 .aboutText {
   margin: 12px 0 0;
+}
+
+.aboutCredit {
+  margin: 8px 0 0;
+}
+
+.aboutCredit a {
+  color: var(--recall-accent);
 }

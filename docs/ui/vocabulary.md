@@ -42,11 +42,12 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 - Icons: a search by keyword, "Suggested" by the words of the name while it is
   typed (a word of 4 letters or more also matches the start of a keyword), and
   the icons in groups, 6 in a row. A new category starts with `notebook`.
-- The icons are Fluent Emoji Flat (MIT, `web/src/icons/LICENSE`), the files in
-  `web/src/icons/svg/`. The list with groups and keywords is
-  `internal/icons/icons.json`, read by Go and the frontend. The server checks
-  that an icon is known, and gives a built-in category the icon whose keyword
-  matches the earliest word of its name (Animals - elephant), or none.
+- The icons are Twemoji (CC-BY 4.0, `web/src/icons/LICENSE`; the credit is in
+  Menu > About), the files in `web/src/icons/svg/`. The list with groups and
+  keywords is `internal/icons/icons.json`, read by Go and the frontend. The
+  server checks that an icon is known, and gives a built-in category the icon
+  whose keyword matches the earliest word of its name (Animals - elephant), or
+  none.
 
 ## Category (09)
 

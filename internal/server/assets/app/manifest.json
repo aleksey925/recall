@@ -12,6 +12,7 @@
       "assets/airplane.svg",
       "assets/apple.svg",
       "assets/backpack.svg",
+      "assets/bandage.svg",
       "assets/beach.svg",
       "assets/bed.svg",
       "assets/beetle.svg",
@@ -46,11 +47,9 @@
       "assets/family.svg",
       "assets/fish.svg",
       "assets/flower.svg",
-      "assets/footprints.svg",
       "assets/gear.svg",
       "assets/gift.svg",
       "assets/globe.svg",
-      "assets/graduation.svg",
       "assets/guitar.svg",
       "assets/handshake.svg",
       "assets/heart.svg",
@@ -80,11 +79,12 @@
       "assets/ruler.svg",
       "assets/school.svg",
       "assets/seedling.svg",
+      "assets/shoe.svg",
       "assets/smile.svg",
       "assets/soccer.svg",
       "assets/speech.svg",
       "assets/star.svg",
-      "assets/stethoscope.svg",
+      "assets/student.svg",
       "assets/sunflower.svg",
       "assets/theater.svg",
       "assets/tooth.svg",
@@ -146,6 +146,10 @@
   "src/icons/svg/backpack.svg": {
     "file": "assets/backpack.svg",
     "src": "src/icons/svg/backpack.svg"
+  },
+  "src/icons/svg/bandage.svg": {
+    "file": "assets/bandage.svg",
+    "src": "src/icons/svg/bandage.svg"
   },
   "src/icons/svg/beach.svg": {
     "file": "assets/beach.svg",
@@ -283,10 +287,6 @@
     "file": "assets/flower.svg",
     "src": "src/icons/svg/flower.svg"
   },
-  "src/icons/svg/footprints.svg": {
-    "file": "assets/footprints.svg",
-    "src": "src/icons/svg/footprints.svg"
-  },
   "src/icons/svg/gear.svg": {
     "file": "assets/gear.svg",
     "src": "src/icons/svg/gear.svg"
@@ -298,10 +298,6 @@
   "src/icons/svg/globe.svg": {
     "file": "assets/globe.svg",
     "src": "src/icons/svg/globe.svg"
-  },
-  "src/icons/svg/graduation.svg": {
-    "file": "assets/graduation.svg",
-    "src": "src/icons/svg/graduation.svg"
   },
   "src/icons/svg/guitar.svg": {
     "file": "assets/guitar.svg",
@@ -419,6 +415,10 @@
     "file": "assets/seedling.svg",
     "src": "src/icons/svg/seedling.svg"
   },
+  "src/icons/svg/shoe.svg": {
+    "file": "assets/shoe.svg",
+    "src": "src/icons/svg/shoe.svg"
+  },
   "src/icons/svg/smile.svg": {
     "file": "assets/smile.svg",
     "src": "src/icons/svg/smile.svg"
@@ -435,9 +435,9 @@
     "file": "assets/star.svg",
     "src": "src/icons/svg/star.svg"
   },
-  "src/icons/svg/stethoscope.svg": {
-    "file": "assets/stethoscope.svg",
-    "src": "src/icons/svg/stethoscope.svg"
+  "src/icons/svg/student.svg": {
+    "file": "assets/student.svg",
+    "src": "src/icons/svg/student.svg"
   },
   "src/icons/svg/sunflower.svg": {
     "file": "assets/sunflower.svg",
