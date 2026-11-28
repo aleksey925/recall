@@ -2,6 +2,7 @@ package srs
 
 import (
 	"encoding/json"
+	"flag"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -12,7 +13,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const actionsPath = "../../testdata/actions.json"
+const (
+	actionsPath  = "../../testdata/actions.json"
+	fixturePath  = "../../testdata/srs.json"
+	fixtureStart = int64(1767225600)
+)
+
+var update = flag.Bool("update", false, "rewrite the fixtures in testdata from this implementation")
 
 type fixtureWorld struct {
 	words      []int64
@@ -28,9 +35,8 @@ func (w fixtureWorld) Prev(refID string) (Change, bool) {
 }
 
 type fixtureRules struct {
-	User           string `json:"user"`
-	MasteredDays   int    `json:"mastered_days"`
-	ReviewBothWays bool   `json:"review_both_ways"`
+	MasteredDays   int  `json:"mastered_days"`
+	ReviewBothWays bool `json:"review_both_ways"`
 }
 
 type fixtureCase struct {
@@ -59,7 +65,7 @@ func runCase(c fixtureCase) caseResult {
 		state.Study[s.CategoryID] = s
 	}
 	world := fixtureWorld{words: c.Words, categories: c.Categories, changes: map[string]Change{}}
-	rules := Rules{User: c.Rules.User, MasteredDays: c.Rules.MasteredDays, ReviewBothWays: c.Rules.ReviewBothWays}
+	rules := Rules{MasteredDays: c.Rules.MasteredDays, ReviewBothWays: c.Rules.ReviewBothWays}
 	res := caseResult{Results: []string{}, Cards: []Card{}, Study: []Study{}}
 	for _, a := range c.Actions {
 		change, ok := Apply(state, a, rules, world)
@@ -87,19 +93,18 @@ func generateSchedule() []fixtureCase {
 	rng := rand.New(rand.NewPCG(5, 2026))
 	res := make([]fixtureCase, 0, 48)
 	for i := range 48 {
-		rules := fixtureRules{User: []string{"alice", "bob"}[i%2], MasteredDays: []int{30, 60}[i%3%2], ReviewBothWays: i%4 != 3}
+		rules := fixtureRules{MasteredDays: []int{30, 60}[i%3%2], ReviewBothWays: i%4 != 3}
 		word := int64(100 + i)
-		at := fixtureStart + rng.Int64N(200*secondsInDay)
+		at := fixtureStart + rng.Int64N(200*secondsPerDay)
 		c := fixtureCase{Name: "chain " + string(rune('A'+i%26)) + string(rune('0'+i/26)), Rules: rules, Words: []int64{word}}
 		state := NewState()
 		add := func(a Action) {
 			a.ID = "a" + string(rune('a'+len(c.Actions)/26)) + string(rune('a'+len(c.Actions)%26))
 			c.Actions = append(c.Actions, a)
-			Apply(state, a, Rules(rules),
-				fixtureWorld{words: c.Words})
+			Apply(state, a, Rules(rules), fixtureWorld{words: c.Words})
 		}
 		add(Action{Action: ActGot, WordID: new(word), Direction: new(Forward), At: at})
-		for range 6 + rng.IntN(12) {
+		for range 6 + rng.IntN(14) {
 			var due []Card
 			for _, card := range state.Cards {
 				if card.State == StateReview && card.DueAt != nil {
@@ -111,9 +116,9 @@ func generateSchedule() []fixtureCase {
 			}
 			slices.SortFunc(due, func(a, b Card) int { return int(*a.DueAt - *b.DueAt) })
 			card := due[0]
-			at = max(at+60, *card.DueAt+rng.Int64N(4*secondsInDay)-secondsInDay)
+			at = max(at+60, *card.DueAt+rng.Int64N(2*secondsPerDay))
 			kind := ActGot
-			if rng.Float64() < 0.25 {
+			if rng.Float64() < 0.2 {
 				kind = ActMissed
 			}
 			add(Action{Action: kind, WordID: new(word), Direction: new(card.Direction), At: at})
@@ -124,26 +129,26 @@ func generateSchedule() []fixtureCase {
 }
 
 type scheduleFixture struct {
-	Chains   []fixtureChain `json:"chains"`
-	Schedule []fixtureCase  `json:"schedule"`
+	Schedule []fixtureCase `json:"schedule"`
 }
 
-func TestScheduleFixture(t *testing.T) {
-	data, err := os.ReadFile(fixturePath)
-	require.NoError(t, err)
+func TestFixture(t *testing.T) {
 	var fx scheduleFixture
-	require.NoError(t, json.Unmarshal(data, &fx))
 	if *update {
 		fx.Schedule = generateSchedule()
 		for i := range fx.Schedule {
 			fx.Schedule[i].Expect = new(runCase(fx.Schedule[i]))
 		}
-		out, marshalErr := json.MarshalIndent(fx, "", "  ")
-		require.NoError(t, marshalErr)
+		out, err := json.MarshalIndent(fx, "", "  ")
+		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(fixturePath, append(out, '\n'), 0o644))
 	}
-	require.GreaterOrEqual(t, len(fx.Schedule), 40)
-	for _, c := range fx.Schedule {
+	data, err := os.ReadFile(fixturePath)
+	require.NoError(t, err)
+	var stored scheduleFixture
+	require.NoError(t, json.Unmarshal(data, &stored))
+	require.GreaterOrEqual(t, len(stored.Schedule), 40)
+	for _, c := range stored.Schedule {
 		require.NotNil(t, c.Expect, c.Name)
 		assert.Equal(t, *c.Expect, runCase(c), c.Name)
 	}
@@ -169,41 +174,4 @@ func TestActionsFixture(t *testing.T) {
 			assert.Equal(t, *c.Expect, runCase(c))
 		})
 	}
-}
-
-func TestFuzz(t *testing.T) {
-	tests := []struct {
-		name          string
-		interval      int
-		lowest, upper int
-	}{
-		{name: "short intervals stay", interval: 2, lowest: 2, upper: 2},
-		{name: "three days move by one", interval: 3, lowest: 2, upper: 4},
-		{name: "forty days move by two", interval: 40, lowest: 38, upper: 42},
-		{name: "two hundred days move by ten", interval: 200, lowest: 190, upper: 210},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			seen := map[int]bool{}
-			for i := range 500 {
-				// act
-				got := Fuzz(tt.interval, FuzzSeed("alice", int64(i), Forward, i%7), 36500)
-
-				// assert
-				assert.GreaterOrEqual(t, got, tt.lowest)
-				assert.LessOrEqual(t, got, tt.upper)
-				seen[got] = true
-			}
-			assert.Len(t, seen, tt.upper-tt.lowest+1)
-		})
-	}
-}
-
-func TestFuzzIsStable(t *testing.T) {
-	// act
-	first := Fuzz(40, "alice:7:fwd:3", 36500)
-	second := Fuzz(40, "alice:7:fwd:3", 36500)
-
-	// assert
-	assert.Equal(t, first, second)
 }

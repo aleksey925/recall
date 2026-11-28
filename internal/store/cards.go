@@ -20,41 +20,35 @@ const (
 )
 
 type Card struct {
-	WordID     int64    `json:"word_id"`
-	Direction  string   `json:"direction"`
-	State      string   `json:"state"`
-	Priority   int64    `json:"priority"`
-	DueAt      *int64   `json:"due_at"`
-	Stability  *float64 `json:"stability"`
-	Difficulty *float64 `json:"difficulty"`
-	Reps       int      `json:"reps"`
-	Lapses     int      `json:"lapses"`
-	LastReview *int64   `json:"last_review"`
-	UpdatedAt  int64    `json:"updated_at"`
-	Rev        int64    `json:"rev"`
-	DeletedAt  *int64   `json:"-"`
+	WordID     int64   `json:"word_id"`
+	Direction  string  `json:"direction"`
+	State      string  `json:"state"`
+	Priority   int64   `json:"priority"`
+	DueAt      *int64  `json:"due_at"`
+	Ease       float64 `json:"ease"`
+	Reps       int     `json:"reps"`
+	Lapses     int     `json:"lapses"`
+	LastReview *int64  `json:"last_review"`
+	LearnedAt  *int64  `json:"learned_at"`
+	UpdatedAt  int64   `json:"updated_at"`
+	Rev        int64   `json:"rev"`
+	DeletedAt  *int64  `json:"-"`
 }
 
-const cardColumns = "word_id, direction, state, priority, due_at, stability, difficulty, reps, lapses, last_review, " +
+const cardColumns = "word_id, direction, state, priority, due_at, ease, reps, lapses, last_review, learned_at, " +
 	"updated_at, deleted_at, rev"
 
 func scanCard(row scanner) (Card, error) {
 	var c Card
-	var dueAt, lastReview, deletedAt sql.NullInt64
-	var stability, difficulty sql.NullFloat64
-	if err := row.Scan(&c.WordID, &c.Direction, &c.State, &c.Priority, &dueAt, &stability, &difficulty,
-		&c.Reps, &c.Lapses, &lastReview, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
+	var dueAt, lastReview, learnedAt, deletedAt sql.NullInt64
+	if err := row.Scan(&c.WordID, &c.Direction, &c.State, &c.Priority, &dueAt, &c.Ease,
+		&c.Reps, &c.Lapses, &lastReview, &learnedAt, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
 		return Card{}, err
 	}
 	c.DueAt = nullInt(dueAt)
 	c.LastReview = nullInt(lastReview)
+	c.LearnedAt = nullInt(learnedAt)
 	c.DeletedAt = nullInt(deletedAt)
-	if stability.Valid {
-		c.Stability = &stability.Float64
-	}
-	if difficulty.Valid {
-		c.Difficulty = &difficulty.Float64
-	}
 	return c, nil
 }
 
@@ -71,14 +65,14 @@ func (tx *Tx) Card(user string, wordID int64, direction string) (Card, error) {
 }
 
 func (tx *Tx) PutCard(user string, c Card) error {
-	if _, err := tx.exec(`INSERT INTO cards (user_name, word_id, direction, state, priority, due_at, stability, difficulty,
-		reps, lapses, last_review, updated_at, deleted_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	if _, err := tx.exec(`INSERT INTO cards (user_name, word_id, direction, state, priority, due_at, ease,
+		reps, lapses, last_review, learned_at, updated_at, deleted_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (user_name, word_id, direction) DO UPDATE SET state = excluded.state, priority = excluded.priority,
-		due_at = excluded.due_at, stability = excluded.stability, difficulty = excluded.difficulty, reps = excluded.reps,
-		lapses = excluded.lapses, last_review = excluded.last_review, updated_at = excluded.updated_at,
+		due_at = excluded.due_at, ease = excluded.ease, reps = excluded.reps,
+		lapses = excluded.lapses, last_review = excluded.last_review, learned_at = excluded.learned_at, updated_at = excluded.updated_at,
 		deleted_at = excluded.deleted_at, rev = excluded.rev`,
-		user, c.WordID, c.Direction, c.State, c.Priority, c.DueAt, c.Stability, c.Difficulty, c.Reps, c.Lapses,
-		c.LastReview, tx.now, c.DeletedAt, tx.rev); err != nil {
+		user, c.WordID, c.Direction, c.State, c.Priority, c.DueAt, c.Ease, c.Reps, c.Lapses,
+		c.LastReview, c.LearnedAt, tx.now, c.DeletedAt, tx.rev); err != nil {
 		return fmt.Errorf("put card: %w", err)
 	}
 	return nil

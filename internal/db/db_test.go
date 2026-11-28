@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -138,7 +139,7 @@ func TestReopenChangesNothing(t *testing.T) {
 	for _, entry := range entries {
 		names = append(names, entry.Name())
 	}
-	assert.NotContains(t, names, "recall.db.pre-2")
+	assert.NotContains(t, names, fmt.Sprintf("recall.db.pre-%d", version+1))
 }
 
 func TestMigrationCopiesTheDatabaseFirst(t *testing.T) {
@@ -155,7 +156,7 @@ func TestMigrationCopiesTheDatabaseFirst(t *testing.T) {
 	// assert
 	require.NoError(t, err)
 	assert.Equal(t, next.version, userVersion(t, d))
-	_, statErr := os.Stat(d.Path() + ".pre-2")
+	_, statErr := os.Stat(fmt.Sprintf("%s.pre-%d", d.Path(), next.version))
 	require.NoError(t, statErr)
 }
 

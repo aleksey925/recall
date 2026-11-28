@@ -2,6 +2,7 @@ import { ClockCounterClockwise, Lightbulb, PencilSimple, PlusCircle, WifiSlash }
 import { useMemo } from 'react';
 
 import { dueCards, learnedToday } from '../learn/queue';
+import { useDueTick } from '../learn/useDueTick';
 import { useToday } from '../learn/useToday';
 import { langLabel } from '../langs';
 import { useLocal, useSyncState } from '../offline/hooks';
@@ -15,7 +16,8 @@ export function Main() {
   const sync = useSyncState();
   const today = useToday();
   const learned = useMemo(() => learnedToday(state), [state, today]);
-  const review = useMemo(() => dueCards(state).length, [state, today]);
+  const tick = useDueTick(state);
+  const review = useMemo(() => dueCards(state).length, [state, today, tick]);
   const byLang = useMemo(() => {
     const counts = new Map<string, number>();
     for (const id of state.study.keys()) {

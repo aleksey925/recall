@@ -2,7 +2,7 @@ import type { Card, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import type { LocalState } from '../offline/copy';
 
-import { dayEnd, dayStart } from './day';
+import { dayEnd, dayStart, daysUntil } from './day';
 
 export const mixedReviewsPerNew = 3;
 
@@ -46,11 +46,9 @@ export function learnedToday(state: LocalState, now: Date = new Date()): number 
   for (const card of state.cards.values()) {
     if (
       card.direction === 'fwd' &&
-      card.reps === 0 &&
-      card.lapses === 0 &&
       (card.state === 'review' || card.state === 'mastered') &&
-      card.last_review !== null &&
-      card.last_review >= start
+      card.learned_at !== null &&
+      card.learned_at >= start
     ) {
       n++;
     }
@@ -64,8 +62,8 @@ function inStudy(state: LocalState, card: Card): boolean {
 }
 
 export function dueCards(state: LocalState, now: Date = new Date()): Card[] {
-  const end = dayEnd(now).getTime() / 1000;
-  return [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at < end && inStudy(state, c));
+  const current = now.getTime() / 1000;
+  return [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at <= current && inStudy(state, c));
 }
 
 export function seededRandom(seed: number): () => number {
@@ -109,18 +107,30 @@ export function orderReview(cards: Card[], seed: number): Card[] {
 }
 
 export interface NextReview {
-  days: number;
+  at: number;
   count: number;
 }
 
 export function nextReview(state: LocalState, now: Date = new Date()): NextReview | null {
-  const end = dayEnd(now).getTime() / 1000;
-  const future = [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at >= end && inStudy(state, c));
+  const current = now.getTime() / 1000;
+  const future = [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at > current && inStudy(state, c));
   if (future.length === 0) {
     return null;
   }
   const first = Math.min(...future.map((c) => c.due_at as number));
-  const days = Math.floor((first - end) / 86400) + 1;
-  const dayFrom = end + (days - 1) * 86400;
-  return { days, count: future.filter((c) => (c.due_at as number) >= dayFrom && (c.due_at as number) < dayFrom + 86400).length };
+  const from = dayStart(new Date(first * 1000)).getTime() / 1000;
+  const to = dayEnd(new Date(first * 1000)).getTime() / 1000;
+  return { at: first, count: future.filter((c) => (c.due_at as number) >= from && (c.due_at as number) < to).length };
+}
+
+export function whenText(at: number, now: Date = new Date()): string {
+  const left = at - now.getTime() / 1000;
+  if (left < 3600) {
+    return `in ${Math.max(1, Math.ceil(left / 60))} min`;
+  }
+  const days = daysUntil(at, now);
+  if (days === 0) {
+    return `in ${Math.round(left / 3600)} h`;
+  }
+  return days === 1 ? 'tomorrow' : `in ${days} days`;
 }

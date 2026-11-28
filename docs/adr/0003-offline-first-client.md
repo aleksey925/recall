@@ -15,9 +15,9 @@ lives on the server, and several devices of one person must come to one state.
   copy.
 - Answers and other learning actions change the copy at once and go into a
   queue; the queue goes to the server in batches (`POST /api/actions`).
-- The server applies the actions with its own FSRS from its own current state
-  and returns the changed rows; the client writes them over its own. If they
-  differ, the server wins.
+- The server applies the actions with its own scheduler from its own current
+  state and returns the changed rows; the client writes them over its own. If
+  they differ, the server wins.
 - The copy is updated with a delta by the global counter `rev`
   (`GET /api/offline/snapshot?since=`).
 - Vocabulary edits (words, categories, import) go only online, as separate
@@ -33,7 +33,7 @@ lives on the server, and several devices of one person must come to one state.
 
 ## Consequences
 
-- FSRS and applying actions exist in two copies (Go and TS) with shared
-  fixtures.
+- The scheduler and applying actions exist in two copies (Go and TS) with
+  shared fixtures.
 - An action with an old `at` from another device is applied on top of the
   current state: a small inaccuracy is accepted.

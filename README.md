@@ -9,10 +9,10 @@
 Flashcards with spaced repetition for words of any language, on your phone.
 
 Recall helps you learn words with cards in both directions: from the language
-you learn to your own and back. It plans each review with FSRS, the scheduler
-built into Anki, so easy words come back rarely and hard ones often. It is made
-for a phone first, works without a network, and keeps all words of a few people
-on one small server of yours.
+you learn to your own and back. A new word comes back for review in 30 minutes,
+then in 3 hours, a day and 5 days; after that the gaps grow faster for easy
+words and slower for hard ones. It is made for a phone first, works without a
+network, and keeps all words of a few people on one small server of yours.
 
 It ships as one static binary or a Docker image, with one SQLite file for all
 data.

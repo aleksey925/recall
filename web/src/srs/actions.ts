@@ -7,7 +7,7 @@ export function applyAction(progress: Progress, action: Action, state: LocalStat
   return apply(
     progress,
     action,
-    { user: state.user, masteredDays: state.settings.mastered_days, reviewBothWays: state.settings.review_both_ways },
+    { masteredDays: state.settings.mastered_days, reviewBothWays: state.settings.review_both_ways },
     {
       wordExists: (id) => {
         const word = state.words.get(id);

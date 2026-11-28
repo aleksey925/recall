@@ -47,7 +47,7 @@ test('twenty answers without network reach the server after a reload', async ({p
 
     const server = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
     const local = await localCards(page, user);
-    const pick = (c) => ({due_at: c.due_at, state: c.state, stability: c.stability, difficulty: c.difficulty, reps: c.reps});
+    const pick = (c) => ({due_at: c.due_at, state: c.state, ease: c.ease, reps: c.reps, learned_at: c.learned_at});
     const serverCards = Object.fromEntries(server.cards.map((c) => [key(c), pick(c)]));
     const localMap = Object.fromEntries(local.map((c) => [key(c), pick(c)]));
     expect(localMap).toEqual(serverCards);
@@ -65,4 +65,43 @@ test('a review shows the reverse card after the forward one was got', async ({pa
     await page.getByTestId('study-undo').isDisabled();
     await page.getByTestId('study-back').click();
     await expect(page.getByTestId('main-review')).toContainText('Words to review:');
+});
+
+test('a word learned now comes back for review in 30 minutes', async ({page}, info) => {
+    await page.clock.install();
+    await signIn(page);
+    const term = `νερό ${info.project.name}`;
+    await seedCategory(page, `Steps ${info.project.name}`, [[term, 'вода']]);
+    await page.evaluate(async (term) => {
+        const me = await (await fetch('/api/me')).json();
+        const snap = await (await fetch('/api/offline/snapshot')).json();
+        const id = snap.words.find((w) => w.term === term).id;
+        const action = {id: crypto.randomUUID(), action: 'start', word_id: id, at: Math.floor(Date.now() / 1000)};
+        await fetch('/api/actions', {
+            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions: [action]}),
+        });
+    }, term);
+    await page.reload();
+    await page.getByTestId('main-learn').click();
+    await expect(page.getByTestId('card').or(page.getByTestId('keep-going'))).toBeVisible();
+    if (await page.getByTestId('keep-going').isVisible()) {
+        await page.getByTestId('keep-going').click();
+    }
+    await expect(page.getByTestId('card')).toContainText(term);
+    await page.getByTestId('card-reveal').click();
+    await page.getByTestId('answer-got').click();
+    await page.getByTestId('study-back').click();
+
+    const learned = async () => {
+        const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
+        const id = snap.words.find((w) => w.term === term).id;
+        const card = snap.cards.find((c) => c.word_id === id && c.direction === 'fwd');
+        return card === undefined ? null : card.due_at - card.learned_at;
+    };
+    await expect.poll(learned).toBe(30 * 60);
+
+    const toReview = async () => Number(/Words to review: (\d+)/.exec(await page.getByTestId('main-review').innerText())?.[1]);
+    const before = await toReview();
+    await page.clock.fastForward('31:00');
+    await expect.poll(toReview).toBeGreaterThan(before);
 });

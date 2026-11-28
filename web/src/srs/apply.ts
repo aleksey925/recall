@@ -1,10 +1,7 @@
 import type { Action, Card, Direction, StudyEntry } from '../api/types';
 import { cardKey } from '../api/types';
 
-import { Again, defaultParams, elapsedDays, first, Good, type Grade, next } from './fsrs';
-import { fuzz, fuzzSeed } from './schedule';
-
-const secondsPerDay = 86400;
+import { easeDown, easeMax, easeMin, easeStart, easeUp, interval, secondsPerDay, steps } from './steps';
 
 export interface Progress {
   cards: Map<string, Card>;
@@ -30,7 +27,6 @@ export interface Change {
 }
 
 export interface Rules {
-  user: string;
   masteredDays: number;
   reviewBothWays: boolean;
 }
@@ -48,11 +44,11 @@ function emptyCard(wordId: number, direction: Direction, at: number): Card {
     state: 'queued',
     priority: 0,
     due_at: null,
-    stability: null,
-    difficulty: null,
+    ease: easeStart,
     reps: 0,
     lapses: 0,
     last_review: null,
+    learned_at: null,
     updated_at: at,
     rev: 0,
   };
@@ -70,8 +66,8 @@ export function sameCard(a: Card | undefined, b: Card | null): boolean {
     a.reps === b.reps &&
     a.lapses === b.lapses &&
     a.due_at === b.due_at &&
-    a.stability === b.stability &&
-    a.difficulty === b.difficulty &&
+    a.ease === b.ease &&
+    a.learned_at === b.learned_at &&
     a.last_review === b.last_review
   );
 }
@@ -113,58 +109,40 @@ class Applier {
     this.change.study.push({ category_id: categoryId, before, after });
   }
 
-  schedule(c: Card, grade: Grade): number {
-    const step =
-      c.stability === null || c.difficulty === null
-        ? first(defaultParams, grade)
-        : next(
-            defaultParams,
-            { stability: c.stability, difficulty: c.difficulty },
-            c.last_review === null ? 0 : elapsedDays(c.last_review, this.at),
-            grade,
-          );
-    const seed = fuzzSeed(this.rules.user, c.word_id, c.direction, c.reps);
-    c.stability = step.memory.stability;
-    c.difficulty = step.memory.difficulty;
-    c.last_review = this.at;
-    c.due_at = this.at + fuzz(step.interval, seed, defaultParams.maximum_interval) * secondsPerDay;
-    c.state = 'review';
-    c.updated_at = this.at;
-    return step.interval;
-  }
-
-  master(c: Card, interval: number): void {
-    if (interval >= this.rules.masteredDays) {
-      c.state = 'mastered';
-      c.due_at = null;
-    }
-  }
-
   answer(wordId: number, direction: Direction, got: boolean): boolean {
     const existing = this.card(wordId, direction);
     const learning = existing === undefined || existing.state === 'queued' || existing.state === 'paused';
+    const at = this.at;
     if (learning && got && direction === 'fwd') {
-      const c = emptyCard(wordId, direction, this.at);
-      this.master(c, this.schedule(c, Good));
-      this.setCard(wordId, direction, c);
+      this.setCard(wordId, direction, { ...emptyCard(wordId, direction, at), state: 'review', due_at: at + steps[0], last_review: at, learned_at: at });
       return true;
     }
     if (existing === undefined || existing.state !== 'review') {
       return false;
     }
-    const c = { ...existing };
+    const c = { ...existing, last_review: at, updated_at: at };
     if (!got) {
-      this.schedule(c, Again);
+      c.reps = 0;
       c.lapses++;
+      c.ease = Math.max(easeMin, c.ease - easeDown);
+      c.due_at = at + steps[0];
       this.setCard(wordId, direction, c);
       return true;
     }
-    const interval = this.schedule(c, Good);
+    const limit = this.rules.masteredDays * secondsPerDay;
+    const last = existing.last_review;
+    const elapsed = last === null ? 0 : Math.max(0, at - last);
+    const mastered = last !== null && existing.due_at !== null && existing.due_at - last >= limit;
     c.reps++;
-    this.master(c, interval);
+    c.ease = Math.min(easeMax, c.ease + easeUp);
+    c.due_at = at + Math.min(interval(c.reps, elapsed, c.ease), limit);
+    if (mastered) {
+      c.state = 'mastered';
+      c.due_at = null;
+    }
     this.setCard(wordId, direction, c);
     if (direction === 'fwd' && this.rules.reviewBothWays && this.card(wordId, 'rev') === undefined) {
-      this.setCard(wordId, 'rev', { ...emptyCard(wordId, 'rev', this.at), state: 'review', due_at: this.at + secondsPerDay });
+      this.setCard(wordId, 'rev', { ...emptyCard(wordId, 'rev', at), state: 'review', due_at: at + secondsPerDay });
     }
     return true;
   }

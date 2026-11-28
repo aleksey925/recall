@@ -76,9 +76,8 @@ func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) 
 	})
 }
 
-func review(stability float64, due int64) Card {
-	difficulty := 5.0
-	return Card{State: StateReview, Stability: &stability, Difficulty: &difficulty, DueAt: &due, Reps: 1}
+func review(ease float64, due int64) Card {
+	return Card{State: StateReview, Ease: ease, DueAt: &due, Reps: 1}
 }
 
 func putCard(t *testing.T, s *Store, user string, wordID int64, direction string) {

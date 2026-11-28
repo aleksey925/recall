@@ -157,7 +157,7 @@ export async function getMeta(db: CopyDB, key: string): Promise<unknown> {
   return db.get('meta', key);
 }
 
-export const dataVersion = 1;
+export const dataVersion = 2;
 
 export async function wipeData(db: CopyDB): Promise<void> {
   const tx = db.transaction(['meta', ...dataStores] as const, 'readwrite');

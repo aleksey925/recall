@@ -29,16 +29,16 @@ const (
 )
 
 type Card struct {
-	WordID     int64    `json:"word_id"`
-	Direction  string   `json:"direction"`
-	State      string   `json:"state"`
-	Priority   int64    `json:"priority"`
-	DueAt      *int64   `json:"due_at"`
-	Stability  *float64 `json:"stability"`
-	Difficulty *float64 `json:"difficulty"`
-	Reps       int      `json:"reps"`
-	Lapses     int      `json:"lapses"`
-	LastReview *int64   `json:"last_review"`
+	WordID     int64   `json:"word_id"`
+	Direction  string  `json:"direction"`
+	State      string  `json:"state"`
+	Priority   int64   `json:"priority"`
+	DueAt      *int64  `json:"due_at"`
+	Ease       float64 `json:"ease"`
+	Reps       int     `json:"reps"`
+	Lapses     int     `json:"lapses"`
+	LastReview *int64  `json:"last_review"`
+	LearnedAt  *int64  `json:"learned_at"`
 }
 
 type Study struct {
@@ -75,7 +75,6 @@ type Change struct {
 }
 
 type Rules struct {
-	User           string
 	MasteredDays   int
 	ReviewBothWays bool
 }
@@ -172,65 +171,48 @@ func (ap *applier) runOnWord(a Action) bool {
 	return false
 }
 
-func (ap *applier) schedule(c *Card, grade Grade, at int64) int {
-	var mem Memory
-	var ivl int
-	if c.Stability == nil || c.Difficulty == nil {
-		mem, ivl = DefaultParams.First(grade)
-	} else {
-		elapsed := 0
-		if c.LastReview != nil {
-			elapsed = ElapsedDays(*c.LastReview, at)
-		}
-		mem, ivl = DefaultParams.Next(Memory{Stability: *c.Stability, Difficulty: *c.Difficulty}, elapsed, grade)
-	}
-	seed := FuzzSeed(ap.rules.User, c.WordID, c.Direction, c.Reps)
-	c.Stability, c.Difficulty, c.LastReview = new(mem.Stability), new(mem.Difficulty), new(at)
-	c.DueAt = new(at + int64(Fuzz(ivl, seed, DefaultParams.MaximumInterval))*secondsPerDay)
-	c.State = StateReview
-	return ivl
-}
-
 func (ap *applier) answer(wordID int64, direction string, got bool, at int64) bool {
 	c, exists := ap.card(wordID, direction)
 	learning := !exists || c.State == StateQueued || c.State == StatePaused
 	switch {
 	case learning && got && direction == Forward:
-		c = Card{WordID: wordID, Direction: direction}
-		ivl := ap.schedule(&c, Good, at)
-		ap.master(&c, ivl)
+		c = Card{WordID: wordID, Direction: direction, State: StateReview, Ease: easeStart, LearnedAt: new(at)}
+		c.LastReview, c.DueAt = new(at), new(at+steps[0])
 		ap.setCard(wordID, direction, &c)
 		return true
 	case !exists || c.State != StateReview:
 		return false
 	case !got:
-		ap.schedule(&c, Again, at)
-		c.Lapses++
+		c.Reps, c.Lapses, c.Ease = 0, c.Lapses+1, max(easeMin, c.Ease-easeDown)
+		c.LastReview, c.DueAt = new(at), new(at+steps[0])
 		ap.setCard(wordID, direction, &c)
 		return true
 	}
-	ivl := ap.schedule(&c, Good, at)
-	c.Reps++
-	ap.master(&c, ivl)
+	limit := int64(ap.rules.MasteredDays) * secondsPerDay
+	var elapsed int64
+	mastered := false
+	if c.LastReview != nil {
+		elapsed = max(0, at-*c.LastReview)
+		mastered = c.DueAt != nil && *c.DueAt-*c.LastReview >= limit
+	}
+	c.Reps, c.Ease = c.Reps+1, min(easeMax, c.Ease+easeUp)
+	c.LastReview, c.DueAt = new(at), new(at+min(interval(c.Reps, elapsed, c.Ease), limit))
+	if mastered {
+		c.State, c.DueAt = StateMastered, nil
+	}
 	ap.setCard(wordID, direction, &c)
 	if _, hasReverse := ap.card(wordID, Reverse); direction == Forward && ap.rules.ReviewBothWays && !hasReverse {
-		ap.setCard(wordID, Reverse, &Card{WordID: wordID, Direction: Reverse, State: StateReview, DueAt: new(at + secondsPerDay)})
+		rev := Card{WordID: wordID, Direction: Reverse, State: StateReview, Ease: easeStart, DueAt: new(at + secondsPerDay)}
+		ap.setCard(wordID, Reverse, &rev)
 	}
 	return true
-}
-
-func (ap *applier) master(c *Card, ivl int) {
-	if ivl >= ap.rules.MasteredDays {
-		c.State = StateMastered
-		c.DueAt = nil
-	}
 }
 
 func (ap *applier) known(wordID int64) bool {
 	for _, direction := range []string{Forward, Reverse} {
 		c, exists := ap.card(wordID, direction)
 		if !exists {
-			c = Card{WordID: wordID, Direction: direction}
+			c = Card{WordID: wordID, Direction: direction, Ease: easeStart}
 		}
 		c.State, c.DueAt = StateKnown, nil
 		ap.setCard(wordID, direction, &c)
@@ -255,7 +237,7 @@ func (ap *applier) queue(wordID int64, start bool, at int64) bool {
 		return false
 	}
 	if !exists {
-		c = Card{WordID: wordID, Direction: Forward}
+		c = Card{WordID: wordID, Direction: Forward, Ease: easeStart}
 	}
 	if start {
 		c.State, c.Priority = StateQueued, at
@@ -314,7 +296,7 @@ func sameCard(cur Card, exists bool, want *Card) bool {
 	}
 	return cur.WordID == want.WordID && cur.Direction == want.Direction && cur.State == want.State &&
 		cur.Priority == want.Priority && cur.Reps == want.Reps && cur.Lapses == want.Lapses &&
-		eqPtr(cur.DueAt, want.DueAt) && eqPtr(cur.Stability, want.Stability) && eqPtr(cur.Difficulty, want.Difficulty) &&
+		cur.Ease == want.Ease && eqPtr(cur.DueAt, want.DueAt) && eqPtr(cur.LearnedAt, want.LearnedAt) &&
 		eqPtr(cur.LastReview, want.LastReview)
 }
 

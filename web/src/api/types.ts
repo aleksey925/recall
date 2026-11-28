@@ -58,11 +58,11 @@ export interface Card {
   state: CardState;
   priority: number;
   due_at: number | null;
-  stability: number | null;
-  difficulty: number | null;
+  ease: number;
   reps: number;
   lapses: number;
   last_review: number | null;
+  learned_at: number | null;
   updated_at: number;
   rev: number;
 }

@@ -6,11 +6,10 @@ import type { Action, Card, StudyEntry } from '../api/types';
 import { cardKey } from '../api/types';
 
 import { apply, type Change, type Progress } from './apply';
-import { fuzz, fuzzSeed } from './schedule';
 
 interface FixtureCase {
   name: string;
-  rules: { user: string; mastered_days: number; review_both_ways: boolean };
+  rules: { mastered_days: number; review_both_ways: boolean };
   words: number[];
   categories?: number[] | null;
   cards: Omit<Card, 'updated_at' | 'rev'>[] | null;
@@ -25,9 +24,8 @@ function run(c: FixtureCase) {
     progress.cards.set(cardKey(card.word_id, card.direction), {
       ...card,
       due_at: card.due_at ?? null,
-      stability: card.stability ?? null,
-      difficulty: card.difficulty ?? null,
       last_review: card.last_review ?? null,
+      learned_at: card.learned_at ?? null,
       updated_at: 0,
       rev: 0,
     });
@@ -41,7 +39,7 @@ function run(c: FixtureCase) {
     categoryReadable: (id: number) => (c.categories ?? []).includes(id),
     prev: (id: string) => changes.get(id),
   };
-  const rules = { user: c.rules.user, masteredDays: c.rules.mastered_days, reviewBothWays: c.rules.review_both_ways };
+  const rules = { masteredDays: c.rules.mastered_days, reviewBothWays: c.rules.review_both_ways };
   const results = c.actions.map((action) => {
     const change = apply(progress, action, rules, world);
     if (change === null) {
@@ -71,23 +69,5 @@ describe('apply', () => {
   test.each((srs.schedule as unknown as FixtureCase[]).map((c) => [c.name, c] as const))('schedule %s matches Go', (_, c) => {
     // act & assert
     expect(run(c)).toEqual(c.expect);
-  });
-});
-
-describe('fuzz', () => {
-  test.each([
-    [2, 2, 2],
-    [3, 2, 4],
-    [40, 38, 42],
-    [200, 190, 210],
-  ])('interval %i stays within %i..%i', (interval, low, high) => {
-    for (let i = 0; i < 300; i++) {
-      // act
-      const got = fuzz(interval, fuzzSeed('alice', i, 'fwd', i % 7), 36500);
-
-      // assert
-      expect(got).toBeGreaterThanOrEqual(low);
-      expect(got).toBeLessThanOrEqual(high);
-    }
   });
 });

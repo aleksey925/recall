@@ -22,7 +22,9 @@ import { imageURL, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { act, undoAction } from '../learn/act';
-import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview } from '../learn/queue';
+import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
+import { useDueTick } from '../learn/useDueTick';
+import { dayEnd } from '../learn/day';
 import { langLabel, langName } from '../langs';
 import type { LocalState } from '../offline/copy';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
@@ -550,9 +552,10 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
   const navigate = useNavigate();
   const back = useBack('/');
   useSwipeAction(back);
+  useDueTick(state);
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
-  const when = upcoming === null ? '' : upcoming.days === 1 ? 'tomorrow' : `in ${upcoming.days} days`;
+  const later = upcoming !== null && upcoming.at >= dayEnd().getTime() / 1000;
   return (
     <div className={st.finished} data-testid={`done-${done}`}>
       <button type="button" className={st.round} aria-label="Back" onClick={back}>
@@ -564,7 +567,7 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
           <>
             <h1>Daily goal reached</h1>
             <p>
-              {learned} new {learned === 1 ? 'word' : 'words'} today. They come back for review tomorrow.
+              {learned} new {learned === 1 ? 'word' : 'words'} today. They come back for review in 30 minutes.
             </p>
           </>
         )}
@@ -579,7 +582,11 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
         {done === 'no-review' && (
           <>
             <h1>Nothing to review</h1>
-            <p>All caught up.{upcoming === null ? '' : ` Next review: ${when}, ${upcoming.count} ${upcoming.count === 1 ? 'word' : 'words'}.`}</p>
+            <p>
+              All caught up.
+              {upcoming !== null &&
+                ` Next review: ${whenText(upcoming.at)}${later ? `, ${upcoming.count} ${upcoming.count === 1 ? 'word' : 'words'}` : ''}.`}
+            </p>
           </>
         )}
       </div>

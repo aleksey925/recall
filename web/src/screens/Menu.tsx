@@ -112,7 +112,7 @@ export function Menu() {
         <div className={m.about}>
           <div className={m.aboutName}>recall</div>
           <div className={m.aboutBuild}>Build {version()}</div>
-          <p className={m.aboutText}>Flashcards with spaced repetition (FSRS) for words of any language.</p>
+          <p className={m.aboutText}>Flashcards with spaced repetition for words of any language.</p>
         </div>
       </Sheet>
     </>

@@ -2,7 +2,6 @@
   {
     "name": "got on a new word learns it",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -31,12 +30,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 3.173,
-          "difficulty": 5.2824,
+          "due_at": 1767227400,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -45,7 +44,6 @@
   {
     "name": "got on a queued word learns it",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -60,11 +58,11 @@
         "state": "queued",
         "priority": 5,
         "due_at": null,
-        "stability": null,
-        "difficulty": null,
+        "ease": 2.5,
         "reps": 0,
         "lapses": 0,
-        "last_review": null
+        "last_review": null,
+        "learned_at": null
       }
     ],
     "study": [],
@@ -87,12 +85,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 3.173,
-          "difficulty": 5.2824,
+          "due_at": 1767227400,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -101,7 +99,6 @@
   {
     "name": "missed on a new word changes nothing",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -131,7 +128,6 @@
   {
     "name": "first got in review creates the reverse card",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -168,12 +164,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1768521600,
-          "stability": 10.739,
-          "difficulty": 5.2729,
+          "due_at": 1767495600,
+          "ease": 2.75,
           "reps": 1,
           "lapses": 0,
-          "last_review": 1767484800
+          "last_review": 1767484800,
+          "learned_at": 1767225600
         },
         {
           "word_id": 1,
@@ -181,11 +177,11 @@
           "state": "review",
           "priority": 0,
           "due_at": 1767571200,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         }
       ],
       "study": []
@@ -194,7 +190,6 @@
   {
     "name": "no reverse card when reviewing one way",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": false
     },
@@ -231,12 +226,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1768521600,
-          "stability": 10.739,
-          "difficulty": 5.2729,
+          "due_at": 1767495600,
+          "ease": 2.75,
           "reps": 1,
           "lapses": 0,
-          "last_review": 1767484800
+          "last_review": 1767484800,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -245,7 +240,6 @@
   {
     "name": "missed in review keeps the card in review",
     "rules": {
-      "user": "bob",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -282,12 +276,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 1.0556,
-          "difficulty": 6.7969,
+          "due_at": 1767486600,
+          "ease": 2,
           "reps": 0,
           "lapses": 1,
-          "last_review": 1767484800
+          "last_review": 1767484800,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -296,7 +290,6 @@
   {
     "name": "a long interval makes the card mastered",
     "rules": {
-      "user": "alice",
       "mastered_days": 30,
       "review_both_ways": false
     },
@@ -311,11 +304,11 @@
         "state": "review",
         "priority": 0,
         "due_at": 1767225600,
-        "stability": 40,
-        "difficulty": 4,
+        "ease": 3,
         "reps": 4,
         "lapses": 0,
-        "last_review": 1763769600
+        "last_review": 1763769600,
+        "learned_at": null
       }
     ],
     "study": [],
@@ -347,11 +340,11 @@
           "state": "mastered",
           "priority": 0,
           "due_at": null,
-          "stability": 130.8039,
-          "difficulty": 3.9964,
+          "ease": 3.25,
           "reps": 5,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": null
         }
       ],
       "study": []
@@ -360,7 +353,6 @@
   {
     "name": "missed never makes a card mastered",
     "rules": {
-      "user": "alice",
       "mastered_days": 30,
       "review_both_ways": false
     },
@@ -375,11 +367,11 @@
         "state": "review",
         "priority": 0,
         "due_at": 1767225600,
-        "stability": 400,
-        "difficulty": 2,
+        "ease": 3.5,
         "reps": 9,
         "lapses": 0,
-        "last_review": 1763769600
+        "last_review": 1763769600,
+        "learned_at": null
       }
     ],
     "study": [],
@@ -402,12 +394,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1768089600,
-          "stability": 9.0345,
-          "difficulty": 4.59,
-          "reps": 9,
+          "due_at": 1767227400,
+          "ease": 3,
+          "reps": 0,
           "lapses": 1,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": null
         }
       ],
       "study": []
@@ -416,7 +408,6 @@
   {
     "name": "known marks both cards",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -453,11 +444,11 @@
           "state": "known",
           "priority": 0,
           "due_at": null,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         },
         {
           "word_id": 1,
@@ -465,11 +456,11 @@
           "state": "known",
           "priority": 0,
           "due_at": null,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         }
       ],
       "study": []
@@ -478,7 +469,6 @@
   {
     "name": "reset drops the cards and then has nothing to drop",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -522,7 +512,6 @@
   {
     "name": "start queues a new word with the time as priority",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -566,11 +555,11 @@
           "state": "queued",
           "priority": 1767225700,
           "due_at": null,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         },
         {
           "word_id": 2,
@@ -578,11 +567,11 @@
           "state": "queued",
           "priority": 1767225800,
           "due_at": null,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         }
       ],
       "study": []
@@ -591,7 +580,6 @@
   {
     "name": "start and pause leave a learned word alone",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -634,12 +622,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 3.173,
-          "difficulty": 5.2824,
+          "due_at": 1767227400,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -648,7 +636,6 @@
   {
     "name": "actions on a missing word are skipped",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -700,7 +687,6 @@
   {
     "name": "study set add and remove",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -768,7 +754,6 @@
   {
     "name": "undo restores the rows before the action",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -812,12 +797,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 3.173,
-          "difficulty": 5.2824,
+          "due_at": 1767227400,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": 1767225600
         }
       ],
       "study": []
@@ -826,7 +811,6 @@
   {
     "name": "undo after the rows changed again is skipped",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -878,12 +862,12 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767744000,
-          "stability": 1.7766,
-          "difficulty": 6.7905,
-          "reps": 1,
+          "due_at": 1767573000,
+          "ease": 2.25,
+          "reps": 0,
           "lapses": 1,
-          "last_review": 1767571200
+          "last_review": 1767571200,
+          "learned_at": 1767225600
         },
         {
           "word_id": 1,
@@ -891,11 +875,11 @@
           "state": "review",
           "priority": 0,
           "due_at": 1767571200,
-          "stability": null,
-          "difficulty": null,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": null
+          "last_review": null,
+          "learned_at": null
         }
       ],
       "study": []
@@ -904,7 +888,6 @@
   {
     "name": "undo of a study change and of an unknown action",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -947,7 +930,6 @@
   {
     "name": "undo of known brings the review card back",
     "rules": {
-      "user": "alice",
       "mastered_days": 60,
       "review_both_ways": true
     },
@@ -990,12 +972,292 @@
           "direction": "fwd",
           "state": "review",
           "priority": 0,
-          "due_at": 1767571200,
-          "stability": 3.173,
-          "difficulty": 5.2824,
+          "due_at": 1767227400,
+          "ease": 2.5,
           "reps": 0,
           "lapses": 0,
-          "last_review": 1767225600
+          "last_review": 1767225600,
+          "learned_at": 1767225600
+        }
+      ],
+      "study": []
+    }
+  },
+  {
+    "name": "a learned word walks the steps: 30 minutes, 3 hours, 1 day, 5 days, then the time since the last review times the ease",
+    "rules": {
+      "mastered_days": 60,
+      "review_both_ways": false
+    },
+    "words": [
+      1
+    ],
+    "categories": null,
+    "cards": [],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      },
+      {
+        "id": "a2",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767227400
+      },
+      {
+        "id": "a3",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767238200
+      },
+      {
+        "id": "a4",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767324600
+      },
+      {
+        "id": "a5",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767756600
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied",
+        "applied",
+        "applied",
+        "applied",
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1769268600,
+          "ease": 3.5,
+          "reps": 4,
+          "lapses": 0,
+          "last_review": 1767756600,
+          "learned_at": 1767225600
+        }
+      ],
+      "study": []
+    }
+  },
+  {
+    "name": "missed sends the card back to the first step and lowers the ease",
+    "rules": {
+      "mastered_days": 60,
+      "review_both_ways": false
+    },
+    "words": [
+      1
+    ],
+    "categories": null,
+    "cards": [
+      {
+        "word_id": 1,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 3,
+        "reps": 5,
+        "lapses": 0,
+        "last_review": 1765497600,
+        "learned_at": null
+      }
+    ],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "missed",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      },
+      {
+        "id": "a2",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767227400
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied",
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767238200,
+          "ease": 2.75,
+          "reps": 1,
+          "lapses": 1,
+          "last_review": 1767227400,
+          "learned_at": null
+        }
+      ],
+      "study": []
+    }
+  },
+  {
+    "name": "the interval stops at the mastered days",
+    "rules": {
+      "mastered_days": 30,
+      "review_both_ways": false
+    },
+    "words": [
+      1
+    ],
+    "categories": null,
+    "cards": [
+      {
+        "word_id": 1,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 3.5,
+        "reps": 6,
+        "lapses": 0,
+        "last_review": 1765497600,
+        "learned_at": null
+      }
+    ],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "got",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1769817600,
+          "ease": 3.75,
+          "reps": 7,
+          "lapses": 0,
+          "last_review": 1767225600,
+          "learned_at": null
+        }
+      ],
+      "study": []
+    }
+  },
+  {
+    "name": "the ease stays between 1.25 and 4",
+    "rules": {
+      "mastered_days": 60,
+      "review_both_ways": false
+    },
+    "words": [
+      1,
+      2
+    ],
+    "categories": null,
+    "cards": [
+      {
+        "word_id": 1,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 1.25,
+        "reps": 5,
+        "lapses": 0,
+        "last_review": 1767139200,
+        "learned_at": null
+      },
+      {
+        "word_id": 2,
+        "direction": "fwd",
+        "state": "review",
+        "priority": 0,
+        "due_at": 1767225600,
+        "ease": 4,
+        "reps": 5,
+        "lapses": 0,
+        "last_review": 1767139200,
+        "learned_at": null
+      }
+    ],
+    "study": [],
+    "actions": [
+      {
+        "id": "a1",
+        "action": "missed",
+        "word_id": 1,
+        "direction": "fwd",
+        "at": 1767225600
+      },
+      {
+        "id": "a2",
+        "action": "got",
+        "word_id": 2,
+        "direction": "fwd",
+        "at": 1767225600
+      }
+    ],
+    "expect": {
+      "results": [
+        "applied",
+        "applied"
+      ],
+      "cards": [
+        {
+          "word_id": 1,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767227400,
+          "ease": 1.25,
+          "reps": 0,
+          "lapses": 1,
+          "last_review": 1767225600,
+          "learned_at": null
+        },
+        {
+          "word_id": 2,
+          "direction": "fwd",
+          "state": "review",
+          "priority": 0,
+          "due_at": 1767571200,
+          "ease": 4,
+          "reps": 6,
+          "lapses": 0,
+          "last_review": 1767225600,
+          "learned_at": null
         }
       ],
       "study": []

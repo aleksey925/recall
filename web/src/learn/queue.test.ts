@@ -7,7 +7,7 @@ import { card, category, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
 import { dayStart } from './day';
-import { dueCards, learnedToday, newWords, nextReview, orderReview } from './queue';
+import { dueCards, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
 
 function copyWith(patch: Parameters<typeof snapshot>[0]) {
   const copy = new LocalCopy('alice', applyAction);
@@ -41,27 +41,28 @@ describe('newWords', () => {
 });
 
 describe('learnedToday', () => {
-  test('counts first answers on new words since 04:00', () => {
+  test('counts forward cards learned since 04:00 that are still in review or mastered', () => {
     // arrange
     const start = dayStart(now).getTime() / 1000;
     const state = copyWith({
       categories: [category(1)],
-      words: [word(1, 1), word(2, 1), word(3, 1), word(4, 1)],
+      words: [word(1, 1), word(2, 1), word(3, 1), word(4, 1), word(5, 1)],
       cards: [
-        card(1, { reps: 0, last_review: start + 10 }),
-        card(2, { reps: 0, last_review: start - 10 }),
-        card(3, { reps: 1, last_review: start + 10 }),
-        card(4, { reps: 0, lapses: 1, last_review: start + 10 }),
+        card(1, { reps: 2, lapses: 1, learned_at: start + 10 }),
+        card(2, { state: 'mastered', learned_at: start + 20 }),
+        card(3, { learned_at: start - 10 }),
+        card(4, { state: 'known', learned_at: start + 10 }),
+        card(5, { direction: 'rev', learned_at: start + 10 }),
       ],
     });
 
     // act & assert
-    expect(learnedToday(state, now)).toBe(1);
+    expect(learnedToday(state, now)).toBe(2);
   });
 });
 
 describe('dueCards', () => {
-  test('takes due cards of the study set and skips reverse cards when reviewing one way', () => {
+  test('takes cards due by now from the study set and skips reverse cards when reviewing one way', () => {
     // arrange
     const base = {
       categories: [category(1), category(2)],
@@ -69,8 +70,8 @@ describe('dueCards', () => {
       study_set: [study(1)],
       cards: [
         card(1, { due_at: at(-48) }),
-        card(1, { direction: 'rev', due_at: at(5) }),
-        card(2, { due_at: at(48) }),
+        card(1, { direction: 'rev', due_at: at(0) }),
+        card(2, { due_at: at(1) }),
         card(3, { due_at: at(-1) }),
       ] as Card[],
     };
@@ -86,17 +87,30 @@ describe('dueCards', () => {
     expect(oneWay).toEqual(['1:fwd']);
   });
 
-  test('the next review names the first day with due cards', () => {
+  test('the next review is the first card due after now, with the cards due on its day', () => {
     // arrange
     const state = copyWith({
       categories: [category(1)],
-      words: [word(1, 1), word(2, 1)],
+      words: [word(1, 1), word(2, 1), word(3, 1)],
       study_set: [study(1)],
-      cards: [card(1, { due_at: at(30) }), card(2, { due_at: at(31) })],
+      cards: [card(1, { due_at: at(30) }), card(2, { due_at: at(31) }), card(3, { due_at: at(60) })],
     });
 
     // act & assert
-    expect(nextReview(state, now)).toEqual({ days: 1, count: 2 });
+    expect(nextReview(state, now)).toEqual({ at: at(30), count: 2 });
+  });
+});
+
+describe('whenText', () => {
+  test.each([
+    ['a few seconds', 20, 'in 1 min'],
+    ['25 minutes', 25 * 60, 'in 25 min'],
+    ['3 hours', 3 * 3600, 'in 3 h'],
+    ['after 04:00 tomorrow', 17 * 3600, 'tomorrow'],
+    ['in two days', 41 * 3600, 'in 2 days'],
+  ])('%s', (_, left, want) => {
+    // act & assert
+    expect(whenText(Math.floor(now.getTime() / 1000) + left, now)).toBe(want);
   });
 });
 

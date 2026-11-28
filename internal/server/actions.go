@@ -49,7 +49,7 @@ func (wb *Web) apiActions(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		rules := srs.Rules{User: user, MasteredDays: settings.MasteredDays, ReviewBothWays: settings.ReviewBothWays}
+		rules := srs.Rules{MasteredDays: settings.MasteredDays, ReviewBothWays: settings.ReviewBothWays}
 		results := make([]actionResult, 0, len(req.Actions))
 		for _, a := range req.Actions {
 			res, applyErr := applyAction(tx, user, rules, a)
@@ -142,7 +142,7 @@ func loadState(tx *store.Tx, user string, a srs.Action, world txWorld) (*srs.Sta
 		for _, c := range cards {
 			state.Cards[srs.CardKey(c.WordID, c.Direction)] = srs.Card{
 				WordID: c.WordID, Direction: c.Direction, State: c.State, Priority: c.Priority, DueAt: c.DueAt,
-				Stability: c.Stability, Difficulty: c.Difficulty, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview,
+				Ease: c.Ease, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview, LearnedAt: c.LearnedAt,
 			}
 		}
 	}
@@ -167,7 +167,7 @@ func saveChange(tx *store.Tx, user string, change srs.Change) error {
 			c := ch.After
 			err = tx.PutCard(user, store.Card{
 				WordID: c.WordID, Direction: c.Direction, State: c.State, Priority: c.Priority, DueAt: c.DueAt,
-				Stability: c.Stability, Difficulty: c.Difficulty, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview,
+				Ease: c.Ease, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview, LearnedAt: c.LearnedAt,
 			})
 		}
 		if err != nil {
