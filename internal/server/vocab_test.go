@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -317,4 +318,26 @@ func TestBobCannotUseAlicesUndo(t *testing.T) {
 
 	// assert
 	assert.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+func TestDeletingASharedCategoryHasNoUndo(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	a := ts.login(alice)
+	b := ts.login(bob)
+	c := ts.mkCategory(a, "Verbs")
+	ts.mkWord(a, c, "μπορώ")
+	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", c), `{"shared":true}`)
+	ts.call(b, http.MethodPost, "/api/actions", `{"actions":[{"id":"s1","action":"study_add","category_id":`+
+		strconv.FormatInt(c, 10)+`,"at":`+strconv.FormatInt(time.Now().Unix(), 10)+`}]}`)
+
+	// act
+	rec := ts.call(a, http.MethodDelete, idPath("/api/categories/{id}", c), "")
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Empty(t, decode[writeResponse](t, rec).UndoID)
+	bobs := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, b.apply))
+	require.Len(t, bobs["categories"], 1)
+	assert.Equal(t, "Verbs", bobs["categories"].([]any)[0].(map[string]any)["name"])
 }

@@ -162,8 +162,8 @@ func TestDeleteCategoryCascades(t *testing.T) {
 	assert.Equal(t, Removed{
 		CategoryID: c.ID,
 		Words:      []int64{w1.ID, w2.ID},
-		Cards:      []CardKey{{User: alice, WordID: w1.ID, Direction: Forward}, {User: bob, WordID: w2.ID, Direction: Forward}},
-		Study:      []StudyMember{{User: alice, AddedAt: testNow.Unix()}, {User: bob, AddedAt: 100}},
+		Cards:      []CardKey{{User: alice, WordID: w1.ID, Direction: Forward}},
+		Study:      []StudyMember{{User: alice, AddedAt: testNow.Unix()}},
 	}, removed)
 	err := txErr(s, func(tx *Tx) error { _, readErr := tx.ReadableCategory(alice, c.ID); return readErr })
 	require.ErrorIs(t, err, ErrNotFound)
@@ -212,7 +212,7 @@ func TestLearnersCountsOtherPeople(t *testing.T) {
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 1) }))
 	putCard(t, s, bob, w.ID, Forward)
-	putCard(t, s, "carol", w.ID, Forward)
+	putCard(t, s, carol, w.ID, Forward)
 	putCard(t, s, alice, w.ID, Forward)
 
 	// act
@@ -263,4 +263,49 @@ func TestFreeNameCountsUp(t *testing.T) {
 
 	// assert
 	assert.Equal(t, "Verbs (3)", name)
+}
+
+func TestStopSharingGivesLearnersCopiesWithProgress(t *testing.T) {
+	for _, how := range []string{"unshare", "delete"} {
+		t.Run(how, func(t *testing.T) {
+			// arrange
+			s, _ := newStore(t)
+			c := mkShared(t, s, alice, "Verbs", "el")
+			w := mkWord(t, s, alice, c.ID, "μπορώ")
+			mkWord(t, s, alice, c.ID, "θέλω")
+			require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 50) }))
+			putCard(t, s, bob, w.ID, Forward)
+			putCard(t, s, carol, w.ID, Forward)
+			mkCategory(t, s, carol, "Verbs", "el")
+			shared := false
+
+			// act
+			require.NoError(t, txErr(s, func(tx *Tx) error {
+				if how == "delete" {
+					_, err := tx.DeleteCategory(alice, c.ID)
+					return err
+				}
+				_, err := tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: &shared})
+				return err
+			}))
+
+			// assert
+			bobs := snapshot(t, s, bob, -1)
+			require.Len(t, bobs.Categories, 1)
+			copied := bobs.Categories[0]
+			assert.Equal(t, "Verbs", copied.Name)
+			assert.Equal(t, &c.ID, copied.CopiedFrom)
+			assert.Len(t, bobs.Words, 2)
+			require.Len(t, bobs.Cards, 1)
+			assert.Equal(t, 3.0, *bobs.Cards[0].Stability)
+			require.Len(t, bobs.StudySet, 1)
+			assert.Equal(t, StudyEntry{CategoryID: copied.ID, AddedAt: 50, Rev: bobs.StudySet[0].Rev}, bobs.StudySet[0].StudyEntry)
+			carols := snapshot(t, s, carol, -1)
+			names := []string{}
+			for _, row := range carols.Categories {
+				names = append(names, row.Name)
+			}
+			assert.ElementsMatch(t, []string{"Verbs", "Verbs (2)"}, names)
+		})
+	}
 }

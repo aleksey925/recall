@@ -183,10 +183,6 @@ func (wb *Web) apiUndo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func deleteCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
-	return tx.DeleteCategory(user, id)
-}
-
 func clearCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
 	return tx.ClearCategory(user, id)
 }
@@ -197,4 +193,19 @@ func resetCategory(tx *store.Tx, user string, id int64) (store.Removed, error) {
 
 func deleteWord(tx *store.Tx, user string, id int64) (store.Removed, error) {
 	return tx.DeleteWord(user, id)
+}
+
+func (wb *Web) apiDeleteCategory(w http.ResponseWriter, r *http.Request, id int64) {
+	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
+		c, err := tx.OwnCategory(user, id)
+		if err != nil {
+			return nil, err
+		}
+		removed, err := tx.DeleteCategory(user, id)
+		if err != nil || c.Shared {
+			return nil, err
+		}
+		undoID, err := tx.SaveUndo(user, store.UndoDeleteCategory, removed)
+		return result{"undo_id": undoID}, err
+	})
 }

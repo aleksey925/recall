@@ -219,6 +219,11 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 	if patch.Shared != nil {
 		shared = *patch.Shared
 	}
+	if c.Shared && !shared {
+		if copyErr := tx.giveCopies(user, c); copyErr != nil {
+			return Category{}, copyErr
+		}
+	}
 	if name != c.Name || lang != c.Lang {
 		taken, takenErr := tx.nameTaken(user, lang, name, id)
 		if takenErr != nil {
@@ -263,8 +268,14 @@ type Removed struct {
 }
 
 func (tx *Tx) DeleteCategory(user string, id int64) (Removed, error) {
-	if _, err := tx.OwnCategory(user, id); err != nil {
+	c, err := tx.OwnCategory(user, id)
+	if err != nil {
 		return Removed{}, err
+	}
+	if c.Shared {
+		if copyErr := tx.giveCopies(user, c); copyErr != nil {
+			return Removed{}, copyErr
+		}
 	}
 	res, err := tx.removeWords("category_id = ?", id)
 	if err != nil {
@@ -480,4 +491,38 @@ func (tx *Tx) changeLang(c Category, to string) (string, error) {
 		return "", ErrLangLocked
 	}
 	return lang, nil
+}
+
+func (tx *Tx) learnerNames(owner string, id int64) ([]string, error) {
+	rows, err := tx.query(`SELECT user_name FROM study_set WHERE category_id = ?1 AND removed = 0 AND user_name != ?2
+		UNION
+		SELECT c.user_name FROM cards c JOIN words w ON w.id = c.word_id
+		WHERE w.category_id = ?1 AND w.deleted_at IS NULL AND c.deleted_at IS NULL AND c.user_name != ?2
+		ORDER BY 1`, id, owner)
+	if err != nil {
+		return nil, err
+	}
+	var res []string
+	for rows.Next() {
+		var name string
+		if err = rows.Scan(&name); err != nil {
+			_ = rows.Close()
+			return nil, fmt.Errorf("scan learner: %w", err)
+		}
+		res = append(res, name)
+	}
+	return res, closeRows(rows)
+}
+
+func (tx *Tx) giveCopies(owner string, src Category) error {
+	learners, err := tx.learnerNames(owner, src.ID)
+	if err != nil {
+		return err
+	}
+	for _, learner := range learners {
+		if _, err = tx.copyCategoryFor(learner, src); err != nil {
+			return fmt.Errorf("copy for %s: %w", learner, err)
+		}
+	}
+	return nil
 }

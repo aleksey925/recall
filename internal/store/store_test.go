@@ -16,6 +16,7 @@ import (
 const (
 	alice = "alice"
 	bob   = "bob"
+	carol = "carol"
 )
 
 var testNow = time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)

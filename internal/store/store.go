@@ -18,7 +18,6 @@ var (
 	ErrNameTaken    = errors.New("name taken")
 	ErrLangLocked   = errors.New("language of a category with words cannot change")
 	ErrLangMismatch = errors.New("languages differ")
-	ErrHasShared    = errors.New("the user has shared categories")
 )
 
 type ValidationError struct {

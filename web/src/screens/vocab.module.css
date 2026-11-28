@@ -94,3 +94,9 @@
 .share {
   color: var(--recall-accent);
 }
+
+.readOnly {
+  font-size: 15px;
+  color: var(--recall-textSecondary);
+  line-height: 1.35;
+}

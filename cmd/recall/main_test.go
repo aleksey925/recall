@@ -210,7 +210,7 @@ func TestPurgeUserCommand(t *testing.T) {
 		wantText string
 	}{
 		{name: "private categories only", wantCode: 0, wantText: "erased"},
-		{name: "a shared category", shared: true, wantCode: 1, wantText: "shares categories"},
+		{name: "a shared category", shared: true, wantCode: 0, wantText: "erased"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

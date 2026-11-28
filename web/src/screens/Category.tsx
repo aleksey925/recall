@@ -53,7 +53,7 @@ export function CategoryScreen() {
   return <OwnCategory id={id} />;
 }
 
-export function WordList({ words, lang }: { words: Word[]; lang: string }) {
+export function WordList({ words, lang, label }: { words: Word[]; lang: string; label?: string }) {
   const state = useLocal();
   const [order, setOrder] = useState<Order>(() => recall(orderKey, 'newest') as Order);
   const [open, setOpen] = useState<number | null>(null);
@@ -71,7 +71,7 @@ export function WordList({ words, lang }: { words: Word[]; lang: string }) {
   }, [words, order, state.cards, state.settings]);
   return (
     <>
-      <div className={v.sectionLabel}>Words · {words.length}</div>
+      <div className={v.sectionLabel}>{label ?? `Words · ${words.length}`}</div>
       <Group>
         <Row
           icon={<SortAscending size={24} />}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -54,12 +53,8 @@ func runPurgeUser(opts *purgeUserOptions, out io.Writer) error {
 		return err
 	}
 	defer func() { _ = d.Close(ctx) }()
-	err = store.New(d).PurgeUser(ctx, opts.Args.Name)
-	if errors.Is(err, store.ErrHasShared) {
-		return errors.New("the user shares categories with others; giving their learners copies is not supported yet")
-	}
-	if err != nil {
-		return err
+	if purgeErr := store.New(d).PurgeUser(ctx, opts.Args.Name); purgeErr != nil {
+		return purgeErr
 	}
 	_, _ = fmt.Fprintf(out, "erased every word, category and answer of %s\n", opts.Args.Name)
 	return nil

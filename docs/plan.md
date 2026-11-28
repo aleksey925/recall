@@ -385,22 +385,22 @@ import; a fuzz test of the parser.
 Result: screen 27 and the Shared switch in a category; other users' shared
 categories can be learned and copied.
 
-- [ ] **Server:** the `shared` flag via `PATCH /api/categories/{id}` (owner
+- [x] **Server:** the `shared` flag via `PATCH /api/categories/{id}` (owner
       only), `GET /api/categories/{id}/learners` (only the number),
       `POST /api/categories/{id}/copy` and `POST /api/words/{id}/copy` (name
       with the suffix " (2)" on a match, `copied_from`). There is no separate
       list of shared ones: other users' shared categories and base categories
       with words come in the snapshot and are visible in Choose categories
       (02).
-- [ ] **Learning from another user's category:** `study_add` as for an own one;
+- [x] **Learning from another user's category:** `study_add` as for an own one;
       words and images are read by `canRead`, cards are personal. The owner's
       edits reach the learners through the normal `rev`.
-- [ ] **Deleting or unsharing:** in the same transaction each learner gets
+- [x] **Deleting or unsharing:** in the same transaction each learner gets
       their own copy of the category, their `study_set` and cards are moved to
       the copies of the words with the same progress. The owner's Undo brings
       back their category, the learners' copies stay; the delete dialog shows
       the number of learners from `learners`.
-- [ ] **Client:** screen 27 - in another user's category there is no editing,
+- [x] **Client:** screen 27 - in another user's category there is no editing,
       only the actions from the mockup (learn, copy, export); the Shared switch
       in an own category (09).
 

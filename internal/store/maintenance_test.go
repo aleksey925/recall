@@ -66,14 +66,22 @@ func TestPurgeUser(t *testing.T) {
 	assert.Len(t, snapshot(t, s, bob, -1).Categories, 1)
 }
 
-func TestPurgeUserRefusesSharedCategories(t *testing.T) {
+func TestPurgeUserGivesLearnersCopies(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	isolationFixture(t, s)
+	f := isolationFixture(t, s)
+	putCard(t, s, bob, f.sharedWd.ID, Forward)
 
 	// act
 	err := s.PurgeUser(context.Background(), alice)
 
 	// assert
-	require.ErrorIs(t, err, ErrHasShared)
+	require.NoError(t, err)
+	snap := snapshot(t, s, bob, -1)
+	names := map[string]bool{}
+	for _, c := range snap.Categories {
+		names[c.Name] = c.OwnedBy(bob)
+	}
+	assert.Equal(t, map[string]bool{"Bobs": true, "Shared": true}, names)
+	require.Len(t, snap.Cards, 1)
 }
