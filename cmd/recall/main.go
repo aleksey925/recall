@@ -1,0 +1,210 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime/debug"
+	"syscall"
+	"time"
+
+	"github.com/fatih/color"
+	"github.com/go-pkgz/lgr"
+	"github.com/jessevdk/go-flags"
+
+	"github.com/aleksey925/recall/internal/server"
+)
+
+var revision = "0.0.0"
+
+const (
+	serveCommand     = "serve"
+	hashCommand      = "hash"
+	backupCommand    = "backup"
+	purgeUserCommand = "purge-user"
+)
+
+type dataOptions struct {
+	DataDir string `long:"data-dir" env:"DATA_DIR" default:"/data" description:"directory of recall.db, the session key and the backups"`
+}
+
+type serveOptions struct {
+	Listen string `long:"listen" env:"LISTEN" default:":7373" description:"address to listen on"`
+	dataOptions
+
+	Auth struct {
+		Users      []string      `long:"users" env:"USERS" env-delim:"," description:"name:bcrypt-hash pairs"`
+		UsersFile  string        `long:"users-file" env:"USERS_FILE" description:"file of name:bcrypt-hash pairs, one per line"`
+		SecretFile string        `long:"secret-file" env:"SECRET_FILE" description:"session signing key, created on the first start (default: <data-dir>/session.key)"`
+		Secure     string        `long:"secure" env:"SECURE" default:"auto" choice:"auto" choice:"always" choice:"never" description:"Secure flag of the session cookie"`
+		SessionTTL time.Duration `long:"session-ttl" env:"SESSION_TTL" default:"720h" description:"session lifetime"`
+	} `group:"auth" namespace:"auth" env-namespace:"AUTH"`
+
+	Library struct {
+		Dir string `long:"dir" env:"DIR" description:"extra CSV files of built-in categories, <lang>/<name>.csv"`
+	} `group:"library" namespace:"library" env-namespace:"LIBRARY"`
+
+	Backup struct {
+		Every time.Duration `long:"every" env:"EVERY" default:"24h" description:"how often to back up the database, 0 disables it"`
+		Keep  int           `long:"keep" env:"KEEP" default:"7" description:"how many backups to keep"`
+	} `group:"backup" namespace:"backup" env-namespace:"BACKUP"`
+}
+
+type hashOptions struct {
+	Args struct {
+		Password string `positional-arg-name:"PASSWORD" description:"the password, read from standard input when absent"`
+	} `positional-args:"yes"`
+}
+
+type backupOptions struct {
+	dataOptions
+	To string `long:"to" required:"yes" description:"file to write the copy of the database to"`
+}
+
+type purgeUserOptions struct {
+	dataOptions
+	Args struct {
+		Name string `positional-arg-name:"NAME" required:"yes" description:"the user whose data is erased"`
+	} `positional-args:"yes"`
+}
+
+type commands struct {
+	Version bool `short:"v" long:"version" description:"show version and exit"`
+
+	Serve     serveOptions     `command:"serve" description:"run the web app"`
+	Hash      hashOptions      `command:"hash" description:"print a bcrypt hash of a password for --auth.users"`
+	Backup    backupOptions    `command:"backup" description:"copy the database while the server runs"`
+	PurgeUser purgeUserOptions `command:"purge-user" description:"erase every word, category and answer of a user"`
+}
+
+var errNotImplemented = errors.New("not implemented yet")
+
+func main() {
+	os.Exit(runCommand(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+func runCommand(args []string, in io.Reader, out, errOut io.Writer) int {
+	cmds, name, err := parseCommands(args)
+	if err != nil {
+		var flagsErr *flags.Error
+		if errors.As(err, &flagsErr) && flagsErr.Type == flags.ErrHelp {
+			_, _ = fmt.Fprintln(out, flagsErr.Message)
+			return 0
+		}
+		_, _ = fmt.Fprintf(errOut, "recall: %v\n", err)
+		return 1
+	}
+	if cmds.Version {
+		_, _ = fmt.Fprintf(out, "recall %s\n", versionInfo())
+		return 0
+	}
+
+	switch name {
+	case serveCommand:
+		return runServe(&cmds.Serve)
+	case hashCommand:
+		hash, hashErr := genHash(cmds.Hash.Args.Password, in)
+		if hashErr != nil {
+			_, _ = fmt.Fprintf(errOut, "recall %s: %v\n", name, hashErr)
+			return 1
+		}
+		_, _ = fmt.Fprintln(out, hash)
+		return 0
+	case backupCommand, purgeUserCommand:
+		_, _ = fmt.Fprintf(errOut, "recall %s: %v\n", name, errNotImplemented)
+		return 1
+	}
+	_, _ = fmt.Fprintln(errOut, "recall: a command is required: serve, hash, backup, purge-user; see recall --help")
+	return 1
+}
+
+func parseCommands(args []string) (*commands, string, error) {
+	var cmds commands
+	p := flags.NewParser(&cmds, flags.HelpFlag)
+	p.SubcommandsOptional = true
+	rest, err := p.ParseArgs(args)
+	name := ""
+	if p.Active != nil {
+		name = p.Active.Name
+	}
+	if err != nil {
+		return nil, name, fmt.Errorf("parse flags: %w", err)
+	}
+	if len(rest) > 0 {
+		return nil, "", fmt.Errorf("parse flags: unknown command or argument %q", rest[0])
+	}
+	if name == serveCommand && cmds.Serve.Auth.SecretFile == "" {
+		cmds.Serve.Auth.SecretFile = filepath.Join(cmds.Serve.DataDir, "session.key")
+	}
+	return &cmds, name, nil
+}
+
+func runServe(opts *serveOptions) int {
+	setupLog()
+	log.Printf("[INFO] recall %s", versionInfo())
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	if err := run(ctx, opts); err != nil {
+		log.Printf("[ERROR] recall failed: %v", err)
+		return 1
+	}
+	return 0
+}
+
+func run(ctx context.Context, opts *serveOptions) error {
+	srv := &server.Web{
+		ListenAddr: opts.Listen,
+		Version:    versionInfo(),
+	}
+
+	workers, stopWorkers := context.WithCancel(ctx)
+	done := startWorkers(workers)
+	runErr := srv.Run(ctx)
+	stopWorkers()
+	for _, ch := range done {
+		<-ch
+	}
+
+	if runErr != nil {
+		return fmt.Errorf("run server: %w", runErr)
+	}
+	return nil
+}
+
+func startWorkers(_ context.Context) []<-chan struct{} {
+	return nil
+}
+
+func versionInfo() string {
+	if revision != "0.0.0" {
+		return revision
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return revision
+}
+
+func setupLog(secrets ...string) {
+	logOpts := []lgr.Option{lgr.Msec, lgr.LevelBraces}
+	colorizer := lgr.Mapper{
+		ErrorFunc:  func(s string) string { return color.New(color.FgHiRed).Sprint(s) },
+		WarnFunc:   func(s string) string { return color.New(color.FgRed).Sprint(s) },
+		InfoFunc:   func(s string) string { return color.New(color.FgYellow).Sprint(s) },
+		DebugFunc:  func(s string) string { return color.New(color.FgWhite).Sprint(s) },
+		CallerFunc: func(s string) string { return color.New(color.FgBlue).Sprint(s) },
+		TimeFunc:   func(s string) string { return color.New(color.FgCyan).Sprint(s) },
+	}
+	logOpts = append(logOpts, lgr.Map(colorizer))
+	if len(secrets) > 0 {
+		logOpts = append(logOpts, lgr.Secret(secrets...))
+	}
+	lgr.SetupStdLogger(logOpts...)
+	lgr.Setup(logOpts...)
+}

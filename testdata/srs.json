@@ -1,0 +1,5269 @@
+{
+  "chains": [
+    {
+      "steps": [
+        {
+          "at": 1780758338,
+          "grade": "again"
+        },
+        {
+          "at": 1787750259,
+          "grade": "again"
+        },
+        {
+          "at": 1795266675,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 0.4026,
+          "difficulty": 8.0828,
+          "interval": 1
+        },
+        {
+          "stability": 0.4026,
+          "difficulty": 8.6798,
+          "interval": 1
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1790662103,
+          "grade": "good"
+        },
+        {
+          "at": 1796283794,
+          "grade": "again"
+        },
+        {
+          "at": 1798765937,
+          "grade": "good"
+        },
+        {
+          "at": 1799043770,
+          "grade": "good"
+        },
+        {
+          "at": 1801410468,
+          "grade": "good"
+        },
+        {
+          "at": 1804924029,
+          "grade": "good"
+        },
+        {
+          "at": 1808772327,
+          "grade": "good"
+        },
+        {
+          "at": 1812085794,
+          "grade": "good"
+        },
+        {
+          "at": 1818516420,
+          "grade": "good"
+        },
+        {
+          "at": 1825803211,
+          "grade": "good"
+        },
+        {
+          "at": 1830586192,
+          "grade": "good"
+        },
+        {
+          "at": 1832924345,
+          "grade": "again"
+        },
+        {
+          "at": 1834920762,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 33.0989,
+          "difficulty": 6.7805,
+          "interval": 33
+        },
+        {
+          "stability": 37.7281,
+          "difficulty": 6.7641,
+          "interval": 38
+        },
+        {
+          "stability": 76.1835,
+          "difficulty": 6.7478,
+          "interval": 76
+        },
+        {
+          "stability": 129.8519,
+          "difficulty": 6.7316,
+          "interval": 130
+        },
+        {
+          "stability": 186.6017,
+          "difficulty": 6.7155,
+          "interval": 187
+        },
+        {
+          "stability": 234.4323,
+          "difficulty": 6.6994,
+          "interval": 234
+        },
+        {
+          "stability": 324.2863,
+          "difficulty": 6.6834,
+          "interval": 324
+        },
+        {
+          "stability": 423.4006,
+          "difficulty": 6.6675,
+          "interval": 423
+        },
+        {
+          "stability": 487.4234,
+          "difficulty": 6.6517,
+          "interval": 487
+        },
+        {
+          "stability": 8.3914,
+          "difficulty": 7.7176,
+          "interval": 8
+        },
+        {
+          "stability": 33.5763,
+          "difficulty": 7.6969,
+          "interval": 34
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1786273437,
+          "grade": "good"
+        },
+        {
+          "at": 1793876314,
+          "grade": "again"
+        },
+        {
+          "at": 1797675114,
+          "grade": "good"
+        },
+        {
+          "at": 1799981414,
+          "grade": "good"
+        },
+        {
+          "at": 1800556328,
+          "grade": "good"
+        },
+        {
+          "at": 1803186315,
+          "grade": "good"
+        },
+        {
+          "at": 1809149131,
+          "grade": "good"
+        },
+        {
+          "at": 1816706480,
+          "grade": "good"
+        },
+        {
+          "at": 1823705559,
+          "grade": "again"
+        },
+        {
+          "at": 1826775716,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 40.4183,
+          "difficulty": 6.7805,
+          "interval": 40
+        },
+        {
+          "stability": 77.2839,
+          "difficulty": 6.7641,
+          "interval": 77
+        },
+        {
+          "stability": 85.6973,
+          "difficulty": 6.7478,
+          "interval": 86
+        },
+        {
+          "stability": 126.1509,
+          "difficulty": 6.7316,
+          "interval": 126
+        },
+        {
+          "stability": 213.454,
+          "difficulty": 6.7155,
+          "interval": 213
+        },
+        {
+          "stability": 318.8095,
+          "difficulty": 6.6994,
+          "interval": 319
+        },
+        {
+          "stability": 7.5795,
+          "difficulty": 7.7496,
+          "interval": 8
+        },
+        {
+          "stability": 40.9546,
+          "difficulty": 7.7288,
+          "interval": 41
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1772173228,
+          "grade": "again"
+        },
+        {
+          "at": 1778624814,
+          "grade": "good"
+        },
+        {
+          "at": 1785862378,
+          "grade": "good"
+        },
+        {
+          "at": 1788782723,
+          "grade": "good"
+        },
+        {
+          "at": 1794685847,
+          "grade": "again"
+        },
+        {
+          "at": 1797929509,
+          "grade": "good"
+        },
+        {
+          "at": 1800546926,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.4319,
+          "difficulty": 7.1766,
+          "interval": 11
+        },
+        {
+          "stability": 86.7059,
+          "difficulty": 7.1584,
+          "interval": 87
+        },
+        {
+          "stability": 126.7174,
+          "difficulty": 7.1403,
+          "interval": 127
+        },
+        {
+          "stability": 5.7026,
+          "difficulty": 8.0461,
+          "interval": 6
+        },
+        {
+          "stability": 35.1485,
+          "difficulty": 8.0239,
+          "interval": 35
+        },
+        {
+          "stability": 3.558,
+          "difficulty": 8.6402,
+          "interval": 4
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1783320728,
+          "grade": "good"
+        },
+        {
+          "at": 1786558304,
+          "grade": "good"
+        },
+        {
+          "at": 1789930392,
+          "grade": "good"
+        },
+        {
+          "at": 1793412110,
+          "grade": "good"
+        },
+        {
+          "at": 1799262995,
+          "grade": "again"
+        },
+        {
+          "at": 1802575834,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 50.2981,
+          "difficulty": 5.2729,
+          "interval": 50
+        },
+        {
+          "stability": 122.4184,
+          "difficulty": 5.2635,
+          "interval": 122
+        },
+        {
+          "stability": 192.3358,
+          "difficulty": 5.2541,
+          "interval": 192
+        },
+        {
+          "stability": 6.6167,
+          "difficulty": 6.7779,
+          "interval": 7
+        },
+        {
+          "stability": 2.8482,
+          "difficulty": 7.8024,
+          "interval": 3
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1788814248,
+          "grade": "again"
+        },
+        {
+          "at": 1793179325,
+          "grade": "good"
+        },
+        {
+          "at": 1800010790,
+          "grade": "good"
+        },
+        {
+          "at": 1806151927,
+          "grade": "again"
+        },
+        {
+          "at": 1810127017,
+          "grade": "good"
+        },
+        {
+          "at": 1813114864,
+          "grade": "good"
+        },
+        {
+          "at": 1813475089,
+          "grade": "again"
+        },
+        {
+          "at": 1816585859,
+          "grade": "again"
+        },
+        {
+          "at": 1822304449,
+          "grade": "good"
+        },
+        {
+          "at": 1825999782,
+          "grade": "good"
+        },
+        {
+          "at": 1828644372,
+          "grade": "good"
+        },
+        {
+          "at": 1835287282,
+          "grade": "good"
+        },
+        {
+          "at": 1836616840,
+          "grade": "good"
+        },
+        {
+          "at": 1839898824,
+          "grade": "again"
+        },
+        {
+          "at": 1841334164,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 10.8282,
+          "difficulty": 7.1766,
+          "interval": 11
+        },
+        {
+          "stability": 82.7967,
+          "difficulty": 7.1584,
+          "interval": 83
+        },
+        {
+          "stability": 5.1635,
+          "difficulty": 8.0583,
+          "interval": 5
+        },
+        {
+          "stability": 37.4946,
+          "difficulty": 8.0361,
+          "interval": 37
+        },
+        {
+          "stability": 70.7405,
+          "difficulty": 8.014,
+          "interval": 71
+        },
+        {
+          "stability": 3.9822,
+          "difficulty": 8.6335,
+          "interval": 4
+        },
+        {
+          "stability": 2.4937,
+          "difficulty": 9.0501,
+          "interval": 2
+        },
+        {
+          "stability": 20.819,
+          "difficulty": 9.0233,
+          "interval": 21
+        },
+        {
+          "stability": 47.2545,
+          "difficulty": 8.9966,
+          "interval": 47
+        },
+        {
+          "stability": 67.0959,
+          "difficulty": 8.97,
+          "interval": 67
+        },
+        {
+          "stability": 113.5182,
+          "difficulty": 8.9436,
+          "interval": 114
+        },
+        {
+          "stability": 123.2114,
+          "difficulty": 8.9173,
+          "interval": 123
+        },
+        {
+          "stability": 5.2119,
+          "difficulty": 9.2409,
+          "interval": 5
+        },
+        {
+          "stability": 14.8893,
+          "difficulty": 9.2132,
+          "interval": 15
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1775053656,
+          "grade": "good"
+        },
+        {
+          "at": 1782008721,
+          "grade": "good"
+        },
+        {
+          "at": 1786920838,
+          "grade": "again"
+        },
+        {
+          "at": 1789757523,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 68.4904,
+          "difficulty": 5.2729,
+          "interval": 68
+        },
+        {
+          "stability": 4.906,
+          "difficulty": 6.7905,
+          "interval": 5
+        },
+        {
+          "stability": 41.7795,
+          "difficulty": 6.7741,
+          "interval": 42
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1778044406,
+          "grade": "good"
+        },
+        {
+          "at": 1782113785,
+          "grade": "again"
+        },
+        {
+          "at": 1784907494,
+          "grade": "good"
+        },
+        {
+          "at": 1790105704,
+          "grade": "good"
+        },
+        {
+          "at": 1797127369,
+          "grade": "good"
+        },
+        {
+          "at": 1804500564,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 2.8138,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 33.5903,
+          "difficulty": 6.7805,
+          "interval": 34
+        },
+        {
+          "stability": 111.3375,
+          "difficulty": 6.7641,
+          "interval": 111
+        },
+        {
+          "stability": 212.6162,
+          "difficulty": 6.7478,
+          "interval": 213
+        },
+        {
+          "stability": 314.9088,
+          "difficulty": 6.7316,
+          "interval": 315
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1776073282,
+          "grade": "good"
+        },
+        {
+          "at": 1781665214,
+          "grade": "good"
+        },
+        {
+          "at": 1789020690,
+          "grade": "good"
+        },
+        {
+          "at": 1795002681,
+          "grade": "good"
+        },
+        {
+          "at": 1798076263,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 63.2727,
+          "difficulty": 5.2729,
+          "interval": 63
+        },
+        {
+          "stability": 207.7751,
+          "difficulty": 5.2635,
+          "interval": 208
+        },
+        {
+          "stability": 320.9454,
+          "difficulty": 5.2541,
+          "interval": 321
+        },
+        {
+          "stability": 7.5256,
+          "difficulty": 6.7779,
+          "interval": 8
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1782450489,
+          "grade": "good"
+        },
+        {
+          "at": 1786635322,
+          "grade": "good"
+        },
+        {
+          "at": 1791154645,
+          "grade": "again"
+        },
+        {
+          "at": 1798194558,
+          "grade": "again"
+        },
+        {
+          "at": 1805687188,
+          "grade": "good"
+        },
+        {
+          "at": 1809738617,
+          "grade": "good"
+        },
+        {
+          "at": 1816783754,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 56.4484,
+          "difficulty": 5.2729,
+          "interval": 56
+        },
+        {
+          "stability": 4.6257,
+          "difficulty": 6.7905,
+          "interval": 5
+        },
+        {
+          "stability": 3.7177,
+          "difficulty": 7.8109,
+          "interval": 4
+        },
+        {
+          "stability": 44.3223,
+          "difficulty": 7.7898,
+          "interval": 44
+        },
+        {
+          "stability": 91.4497,
+          "difficulty": 7.7688,
+          "interval": 91
+        },
+        {
+          "stability": 169.2574,
+          "difficulty": 7.7479,
+          "interval": 169
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1776172273,
+          "grade": "again"
+        },
+        {
+          "at": 1781880449,
+          "grade": "good"
+        },
+        {
+          "at": 1784232763,
+          "grade": "good"
+        },
+        {
+          "at": 1791374676,
+          "grade": "good"
+        },
+        {
+          "at": 1792269483,
+          "grade": "good"
+        },
+        {
+          "at": 1795333388,
+          "grade": "again"
+        },
+        {
+          "at": 1796804093,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.2649,
+          "difficulty": 7.1766,
+          "interval": 11
+        },
+        {
+          "stability": 45.4846,
+          "difficulty": 7.1584,
+          "interval": 45
+        },
+        {
+          "stability": 138.6488,
+          "difficulty": 7.1403,
+          "interval": 139
+        },
+        {
+          "stability": 150.5735,
+          "difficulty": 7.1223,
+          "interval": 151
+        },
+        {
+          "stability": 5.6747,
+          "difficulty": 8.034,
+          "interval": 6
+        },
+        {
+          "stability": 22.9382,
+          "difficulty": 8.0119,
+          "interval": 23
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1791567650,
+          "grade": "again"
+        },
+        {
+          "at": 1792223965,
+          "grade": "good"
+        },
+        {
+          "at": 1796814358,
+          "grade": "good"
+        },
+        {
+          "at": 1802002607,
+          "grade": "good"
+        },
+        {
+          "at": 1809197128,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 6.5137,
+          "difficulty": 7.1766,
+          "interval": 7
+        },
+        {
+          "stability": 55.5205,
+          "difficulty": 7.1584,
+          "interval": 56
+        },
+        {
+          "stability": 126.8267,
+          "difficulty": 7.1403,
+          "interval": 127
+        },
+        {
+          "stability": 220.6495,
+          "difficulty": 7.1223,
+          "interval": 221
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1795992023,
+          "grade": "good"
+        },
+        {
+          "at": 1797305722,
+          "grade": "again"
+        },
+        {
+          "at": 1799648444,
+          "grade": "good"
+        },
+        {
+          "at": 1800586085,
+          "grade": "good"
+        },
+        {
+          "at": 1803952010,
+          "grade": "good"
+        },
+        {
+          "at": 1807769667,
+          "grade": "again"
+        },
+        {
+          "at": 1812691165,
+          "grade": "again"
+        },
+        {
+          "at": 1820252354,
+          "grade": "good"
+        },
+        {
+          "at": 1821341849,
+          "grade": "good"
+        },
+        {
+          "at": 1825944966,
+          "grade": "good"
+        },
+        {
+          "at": 1830804806,
+          "grade": "good"
+        },
+        {
+          "at": 1835676669,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 1.7238,
+          "difficulty": 6.7969,
+          "interval": 2
+        },
+        {
+          "stability": 24.9604,
+          "difficulty": 6.7805,
+          "interval": 25
+        },
+        {
+          "stability": 40.3749,
+          "difficulty": 6.7641,
+          "interval": 40
+        },
+        {
+          "stability": 92.8285,
+          "difficulty": 6.7478,
+          "interval": 93
+        },
+        {
+          "stability": 5.0101,
+          "difficulty": 7.7822,
+          "interval": 5
+        },
+        {
+          "stability": 3.1834,
+          "difficulty": 8.4777,
+          "interval": 3
+        },
+        {
+          "stability": 32.9017,
+          "difficulty": 8.4535,
+          "interval": 33
+        },
+        {
+          "stability": 43.7461,
+          "difficulty": 8.4294,
+          "interval": 44
+        },
+        {
+          "stability": 86.5516,
+          "difficulty": 8.4055,
+          "interval": 87
+        },
+        {
+          "stability": 131.1211,
+          "difficulty": 8.3817,
+          "interval": 131
+        },
+        {
+          "stability": 174.9487,
+          "difficulty": 8.358,
+          "interval": 175
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1796282538,
+          "grade": "again"
+        },
+        {
+          "at": 1797075859,
+          "grade": "good"
+        },
+        {
+          "at": 1801784803,
+          "grade": "good"
+        },
+        {
+          "at": 1807046913,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 7.1545,
+          "difficulty": 7.1766,
+          "interval": 7
+        },
+        {
+          "stability": 58.1227,
+          "difficulty": 7.1584,
+          "interval": 58
+        },
+        {
+          "stability": 129.3844,
+          "difficulty": 7.1403,
+          "interval": 129
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1783229228,
+          "grade": "good"
+        },
+        {
+          "at": 1784330393,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 26.8733,
+          "difficulty": 5.2729,
+          "interval": 27
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1781716435,
+          "grade": "good"
+        },
+        {
+          "at": 1787016533,
+          "grade": "good"
+        },
+        {
+          "at": 1790248065,
+          "grade": "good"
+        },
+        {
+          "at": 1791437445,
+          "grade": "again"
+        },
+        {
+          "at": 1791650107,
+          "grade": "again"
+        },
+        {
+          "at": 1795550666,
+          "grade": "good"
+        },
+        {
+          "at": 1800615455,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 62.1383,
+          "difficulty": 5.2729,
+          "interval": 62
+        },
+        {
+          "stability": 130.1309,
+          "difficulty": 5.2635,
+          "interval": 130
+        },
+        {
+          "stability": 5.3666,
+          "difficulty": 6.7842,
+          "interval": 5
+        },
+        {
+          "stability": 1.2586,
+          "difficulty": 7.8067,
+          "interval": 1
+        },
+        {
+          "stability": 19.3637,
+          "difficulty": 7.7856,
+          "interval": 19
+        },
+        {
+          "stability": 74.5098,
+          "difficulty": 7.7646,
+          "interval": 75
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1795185573,
+          "grade": "good"
+        },
+        {
+          "at": 1795642258,
+          "grade": "good"
+        },
+        {
+          "at": 1798779391,
+          "grade": "again"
+        },
+        {
+          "at": 1804844367,
+          "grade": "good"
+        },
+        {
+          "at": 1812277516,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 15.0321,
+          "difficulty": 5.2729,
+          "interval": 15
+        },
+        {
+          "stability": 3.2382,
+          "difficulty": 6.7905,
+          "interval": 3
+        },
+        {
+          "stability": 49.5078,
+          "difficulty": 6.7741,
+          "interval": 50
+        },
+        {
+          "stability": 4.9239,
+          "difficulty": 7.7999,
+          "interval": 5
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1774753660,
+          "grade": "again"
+        },
+        {
+          "at": 1776140153,
+          "grade": "good"
+        },
+        {
+          "at": 1783466801,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 8.5554,
+          "difficulty": 7.1766,
+          "interval": 9
+        },
+        {
+          "stability": 77.6584,
+          "difficulty": 7.1584,
+          "interval": 78
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1781691907,
+          "grade": "good"
+        },
+        {
+          "at": 1789118983,
+          "grade": "good"
+        },
+        {
+          "at": 1794641491,
+          "grade": "good"
+        },
+        {
+          "at": 1800541644,
+          "grade": "good"
+        },
+        {
+          "at": 1805231950,
+          "grade": "good"
+        },
+        {
+          "at": 1812101129,
+          "grade": "good"
+        },
+        {
+          "at": 1814851009,
+          "grade": "again"
+        },
+        {
+          "at": 1819910026,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 69.8871,
+          "difficulty": 5.2729,
+          "interval": 70
+        },
+        {
+          "stability": 180.4661,
+          "difficulty": 5.2635,
+          "interval": 180
+        },
+        {
+          "stability": 293.3283,
+          "difficulty": 5.2541,
+          "interval": 293
+        },
+        {
+          "stability": 379.8881,
+          "difficulty": 5.2448,
+          "interval": 380
+        },
+        {
+          "stability": 502.5465,
+          "difficulty": 5.2355,
+          "interval": 503
+        },
+        {
+          "stability": 8.7226,
+          "difficulty": 6.7654,
+          "interval": 9
+        },
+        {
+          "stability": 71.0313,
+          "difficulty": 6.7491,
+          "interval": 71
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1775733413,
+          "grade": "good"
+        },
+        {
+          "at": 1778246482,
+          "grade": "good"
+        },
+        {
+          "at": 1779375417,
+          "grade": "good"
+        },
+        {
+          "at": 1782111355,
+          "grade": "good"
+        },
+        {
+          "at": 1787612624,
+          "grade": "good"
+        },
+        {
+          "at": 1787626245,
+          "grade": "good"
+        },
+        {
+          "at": 1793411934,
+          "grade": "good"
+        },
+        {
+          "at": 1797696763,
+          "grade": "good"
+        },
+        {
+          "at": 1800766804,
+          "grade": "good"
+        },
+        {
+          "at": 1807790386,
+          "grade": "good"
+        },
+        {
+          "at": 1812009798,
+          "grade": "good"
+        },
+        {
+          "at": 1812400234,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 44.6751,
+          "difficulty": 5.2729,
+          "interval": 45
+        },
+        {
+          "stability": 70.3591,
+          "difficulty": 5.2635,
+          "interval": 70
+        },
+        {
+          "stability": 127.5248,
+          "difficulty": 5.2541,
+          "interval": 128
+        },
+        {
+          "stability": 235.3017,
+          "difficulty": 5.2448,
+          "interval": 235
+        },
+        {
+          "stability": 235.3017,
+          "difficulty": 5.2355,
+          "interval": 236
+        },
+        {
+          "stability": 343.0937,
+          "difficulty": 5.2262,
+          "interval": 343
+        },
+        {
+          "stability": 420.9225,
+          "difficulty": 5.217,
+          "interval": 421
+        },
+        {
+          "stability": 475.634,
+          "difficulty": 5.2078,
+          "interval": 476
+        },
+        {
+          "stability": 599.3848,
+          "difficulty": 5.1987,
+          "interval": 599
+        },
+        {
+          "stability": 671.5751,
+          "difficulty": 5.1896,
+          "interval": 672
+        },
+        {
+          "stability": 677.5703,
+          "difficulty": 5.1806,
+          "interval": 678
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1774930900,
+          "grade": "good"
+        },
+        {
+          "at": 1778863167,
+          "grade": "again"
+        },
+        {
+          "at": 1785144554,
+          "grade": "good"
+        },
+        {
+          "at": 1792555155,
+          "grade": "good"
+        },
+        {
+          "at": 1793694673,
+          "grade": "good"
+        },
+        {
+          "at": 1800828989,
+          "grade": "again"
+        },
+        {
+          "at": 1807863431,
+          "grade": "good"
+        },
+        {
+          "at": 1810691537,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 2.7631,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 45.7663,
+          "difficulty": 6.7805,
+          "interval": 46
+        },
+        {
+          "stability": 151.2381,
+          "difficulty": 6.7641,
+          "interval": 151
+        },
+        {
+          "stability": 168.0492,
+          "difficulty": 6.7478,
+          "interval": 168
+        },
+        {
+          "stability": 6.3203,
+          "difficulty": 7.7822,
+          "interval": 6
+        },
+        {
+          "stability": 57.2759,
+          "difficulty": 7.7612,
+          "interval": 57
+        },
+        {
+          "stability": 4.1338,
+          "difficulty": 8.4636,
+          "interval": 4
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1777097387,
+          "grade": "good"
+        },
+        {
+          "at": 1784077232,
+          "grade": "again"
+        },
+        {
+          "at": 1787665480,
+          "grade": "again"
+        },
+        {
+          "at": 1788016305,
+          "grade": "good"
+        },
+        {
+          "at": 1793329789,
+          "grade": "again"
+        },
+        {
+          "at": 1797780931,
+          "grade": "good"
+        },
+        {
+          "at": 1803108596,
+          "grade": "good"
+        },
+        {
+          "at": 1810455636,
+          "grade": "good"
+        },
+        {
+          "at": 1810826024,
+          "grade": "good"
+        },
+        {
+          "at": 1813902649,
+          "grade": "good"
+        },
+        {
+          "at": 1817013902,
+          "grade": "good"
+        },
+        {
+          "at": 1817439190,
+          "grade": "good"
+        },
+        {
+          "at": 1823475670,
+          "grade": "good"
+        },
+        {
+          "at": 1828777694,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 2.5839,
+          "difficulty": 7.8152,
+          "interval": 3
+        },
+        {
+          "stability": 8.0136,
+          "difficulty": 7.7941,
+          "interval": 8
+        },
+        {
+          "stability": 3.5258,
+          "difficulty": 8.4857,
+          "interval": 4
+        },
+        {
+          "stability": 28.7199,
+          "difficulty": 8.4615,
+          "interval": 29
+        },
+        {
+          "stability": 75.727,
+          "difficulty": 8.4374,
+          "interval": 76
+        },
+        {
+          "stability": 140.3956,
+          "difficulty": 8.4134,
+          "interval": 140
+        },
+        {
+          "stability": 143.6035,
+          "difficulty": 8.3895,
+          "interval": 144
+        },
+        {
+          "stability": 171.1724,
+          "difficulty": 8.3657,
+          "interval": 171
+        },
+        {
+          "stability": 199.3,
+          "difficulty": 8.3421,
+          "interval": 199
+        },
+        {
+          "stability": 202.4646,
+          "difficulty": 8.3186,
+          "interval": 202
+        },
+        {
+          "stability": 255.476,
+          "difficulty": 8.2952,
+          "interval": 255
+        },
+        {
+          "stability": 301.9822,
+          "difficulty": 8.2719,
+          "interval": 302
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1792419898,
+          "grade": "good"
+        },
+        {
+          "at": 1799184939,
+          "grade": "again"
+        },
+        {
+          "at": 1799683611,
+          "grade": "good"
+        },
+        {
+          "at": 1803801207,
+          "grade": "again"
+        },
+        {
+          "at": 1811002860,
+          "grade": "again"
+        },
+        {
+          "at": 1815139846,
+          "grade": "good"
+        },
+        {
+          "at": 1816052143,
+          "grade": "good"
+        },
+        {
+          "at": 1818042493,
+          "grade": "good"
+        },
+        {
+          "at": 1819704818,
+          "grade": "good"
+        },
+        {
+          "at": 1821261996,
+          "grade": "good"
+        },
+        {
+          "at": 1826692217,
+          "grade": "good"
+        },
+        {
+          "at": 1829419444,
+          "grade": "again"
+        },
+        {
+          "at": 1836887973,
+          "grade": "good"
+        },
+        {
+          "at": 1843805917,
+          "grade": "again"
+        },
+        {
+          "at": 1850066104,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 11.8908,
+          "difficulty": 6.7805,
+          "interval": 12
+        },
+        {
+          "stability": 3.3543,
+          "difficulty": 7.8042,
+          "interval": 3
+        },
+        {
+          "stability": 3.3543,
+          "difficulty": 8.4925,
+          "interval": 3
+        },
+        {
+          "stability": 27.053,
+          "difficulty": 8.4683,
+          "interval": 27
+        },
+        {
+          "stability": 36.2445,
+          "difficulty": 8.4442,
+          "interval": 36
+        },
+        {
+          "stability": 56.2746,
+          "difficulty": 8.4202,
+          "interval": 56
+        },
+        {
+          "stability": 72.6401,
+          "difficulty": 8.3963,
+          "interval": 73
+        },
+        {
+          "stability": 87.9712,
+          "difficulty": 8.3725,
+          "interval": 88
+        },
+        {
+          "stability": 137.5447,
+          "difficulty": 8.3488,
+          "interval": 138
+        },
+        {
+          "stability": 5.3778,
+          "difficulty": 8.8586,
+          "interval": 5
+        },
+        {
+          "stability": 37.9212,
+          "difficulty": 8.8327,
+          "interval": 38
+        },
+        {
+          "stability": 4.5144,
+          "difficulty": 9.184,
+          "interval": 5
+        },
+        {
+          "stability": 28.1425,
+          "difficulty": 9.1566,
+          "interval": 28
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1777651242,
+          "grade": "good"
+        },
+        {
+          "at": 1784637823,
+          "grade": "again"
+        },
+        {
+          "at": 1790185216,
+          "grade": "again"
+        },
+        {
+          "at": 1796429684,
+          "grade": "good"
+        },
+        {
+          "at": 1798639681,
+          "grade": "good"
+        },
+        {
+          "at": 1804542141,
+          "grade": "again"
+        },
+        {
+          "at": 1810449067,
+          "grade": "good"
+        },
+        {
+          "at": 1810938624,
+          "grade": "again"
+        },
+        {
+          "at": 1816190331,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 3.101,
+          "difficulty": 7.8152,
+          "interval": 3
+        },
+        {
+          "stability": 37.7107,
+          "difficulty": 7.7941,
+          "interval": 38
+        },
+        {
+          "stability": 64.8104,
+          "difficulty": 7.7731,
+          "interval": 65
+        },
+        {
+          "stability": 4.8114,
+          "difficulty": 8.4716,
+          "interval": 5
+        },
+        {
+          "stability": 37.7758,
+          "difficulty": 8.4475,
+          "interval": 38
+        },
+        {
+          "stability": 3.1006,
+          "difficulty": 8.925,
+          "interval": 3
+        },
+        {
+          "stability": 2.9164,
+          "difficulty": 9.246,
+          "interval": 3
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1793699775,
+          "grade": "good"
+        },
+        {
+          "at": 1795546000,
+          "grade": "good"
+        },
+        {
+          "at": 1800527059,
+          "grade": "good"
+        },
+        {
+          "at": 1806028681,
+          "grade": "again"
+        },
+        {
+          "at": 1809443979,
+          "grade": "good"
+        },
+        {
+          "at": 1810371296,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 37.5986,
+          "difficulty": 5.2729,
+          "interval": 38
+        },
+        {
+          "stability": 139.0204,
+          "difficulty": 5.2635,
+          "interval": 139
+        },
+        {
+          "stability": 5.9966,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 49.9885,
+          "difficulty": 6.7678,
+          "interval": 50
+        },
+        {
+          "stability": 64.5415,
+          "difficulty": 6.7515,
+          "interval": 65
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1769906796,
+          "grade": "good"
+        },
+        {
+          "at": 1771186987,
+          "grade": "good"
+        },
+        {
+          "at": 1776906603,
+          "grade": "good"
+        },
+        {
+          "at": 1782951217,
+          "grade": "good"
+        },
+        {
+          "at": 1787741698,
+          "grade": "good"
+        },
+        {
+          "at": 1789529147,
+          "grade": "good"
+        },
+        {
+          "at": 1789561294,
+          "grade": "good"
+        },
+        {
+          "at": 1790628225,
+          "grade": "good"
+        },
+        {
+          "at": 1797035978,
+          "grade": "good"
+        },
+        {
+          "at": 1803333190,
+          "grade": "again"
+        },
+        {
+          "at": 1807228861,
+          "grade": "again"
+        },
+        {
+          "at": 1809642608,
+          "grade": "good"
+        },
+        {
+          "at": 1810394268,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 29.5982,
+          "difficulty": 5.2729,
+          "interval": 30
+        },
+        {
+          "stability": 142.8808,
+          "difficulty": 5.2635,
+          "interval": 143
+        },
+        {
+          "stability": 259.2821,
+          "difficulty": 5.2541,
+          "interval": 259
+        },
+        {
+          "stability": 348.4688,
+          "difficulty": 5.2448,
+          "interval": 348
+        },
+        {
+          "stability": 380.3851,
+          "difficulty": 5.2355,
+          "interval": 380
+        },
+        {
+          "stability": 380.3851,
+          "difficulty": 5.2262,
+          "interval": 381
+        },
+        {
+          "stability": 399.4539,
+          "difficulty": 5.217,
+          "interval": 399
+        },
+        {
+          "stability": 514.5091,
+          "difficulty": 5.2078,
+          "interval": 515
+        },
+        {
+          "stability": 8.9789,
+          "difficulty": 6.7468,
+          "interval": 9
+        },
+        {
+          "stability": 3.1869,
+          "difficulty": 7.7815,
+          "interval": 3
+        },
+        {
+          "stability": 25.6742,
+          "difficulty": 7.7605,
+          "interval": 26
+        },
+        {
+          "stability": 35.2029,
+          "difficulty": 7.7396,
+          "interval": 35
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1783909739,
+          "grade": "again"
+        },
+        {
+          "at": 1786443064,
+          "grade": "good"
+        },
+        {
+          "at": 1792863848,
+          "grade": "good"
+        },
+        {
+          "at": 1793459325,
+          "grade": "good"
+        },
+        {
+          "at": 1797624863,
+          "grade": "good"
+        },
+        {
+          "at": 1799667197,
+          "grade": "again"
+        },
+        {
+          "at": 1807227355,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 9.8372,
+          "difficulty": 7.1766,
+          "interval": 10
+        },
+        {
+          "stability": 77.1745,
+          "difficulty": 7.1584,
+          "interval": 77
+        },
+        {
+          "stability": 84.806,
+          "difficulty": 7.1403,
+          "interval": 85
+        },
+        {
+          "stability": 142.2684,
+          "difficulty": 7.1223,
+          "interval": 142
+        },
+        {
+          "stability": 5.4565,
+          "difficulty": 8.034,
+          "interval": 5
+        },
+        {
+          "stability": 51.053,
+          "difficulty": 8.0119,
+          "interval": 51
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1773082523,
+          "grade": "good"
+        },
+        {
+          "at": 1779565011,
+          "grade": "good"
+        },
+        {
+          "at": 1786134786,
+          "grade": "again"
+        },
+        {
+          "at": 1789813726,
+          "grade": "good"
+        },
+        {
+          "at": 1791820401,
+          "grade": "good"
+        },
+        {
+          "at": 1796510359,
+          "grade": "again"
+        },
+        {
+          "at": 1804282777,
+          "grade": "good"
+        },
+        {
+          "at": 1811408596,
+          "grade": "again"
+        },
+        {
+          "at": 1817287012,
+          "grade": "good"
+        },
+        {
+          "at": 1818008202,
+          "grade": "good"
+        },
+        {
+          "at": 1820024761,
+          "grade": "good"
+        },
+        {
+          "at": 1823732906,
+          "grade": "good"
+        },
+        {
+          "at": 1826573918,
+          "grade": "good"
+        },
+        {
+          "at": 1828663759,
+          "grade": "good"
+        },
+        {
+          "at": 1832280828,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 66.9925,
+          "difficulty": 5.2729,
+          "interval": 67
+        },
+        {
+          "stability": 5.1725,
+          "difficulty": 6.7905,
+          "interval": 5
+        },
+        {
+          "stability": 49.1603,
+          "difficulty": 6.7741,
+          "interval": 49
+        },
+        {
+          "stability": 81.6727,
+          "difficulty": 6.7578,
+          "interval": 82
+        },
+        {
+          "stability": 4.9609,
+          "difficulty": 7.7889,
+          "interval": 5
+        },
+        {
+          "stability": 52.6867,
+          "difficulty": 7.7679,
+          "interval": 53
+        },
+        {
+          "stability": 4.8344,
+          "difficulty": 8.4681,
+          "interval": 5
+        },
+        {
+          "stability": 37.9108,
+          "difficulty": 8.444,
+          "interval": 38
+        },
+        {
+          "stability": 45.1688,
+          "difficulty": 8.42,
+          "interval": 45
+        },
+        {
+          "stability": 65.1303,
+          "difficulty": 8.3961,
+          "interval": 65
+        },
+        {
+          "stability": 99.8431,
+          "difficulty": 8.3723,
+          "interval": 100
+        },
+        {
+          "stability": 126.1129,
+          "difficulty": 8.3486,
+          "interval": 126
+        },
+        {
+          "stability": 145.7304,
+          "difficulty": 8.325,
+          "interval": 146
+        },
+        {
+          "stability": 178.6269,
+          "difficulty": 8.3015,
+          "interval": 179
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1787251108,
+          "grade": "good"
+        },
+        {
+          "at": 1788735855,
+          "grade": "good"
+        },
+        {
+          "at": 1790736244,
+          "grade": "again"
+        },
+        {
+          "at": 1796692381,
+          "grade": "good"
+        },
+        {
+          "at": 1802028555,
+          "grade": "again"
+        },
+        {
+          "at": 1806102134,
+          "grade": "good"
+        },
+        {
+          "at": 1808934596,
+          "grade": "good"
+        },
+        {
+          "at": 1815203685,
+          "grade": "good"
+        },
+        {
+          "at": 1822197841,
+          "grade": "good"
+        },
+        {
+          "at": 1822299662,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 33.2872,
+          "difficulty": 5.2729,
+          "interval": 33
+        },
+        {
+          "stability": 3.5171,
+          "difficulty": 6.7905,
+          "interval": 4
+        },
+        {
+          "stability": 51.1586,
+          "difficulty": 6.7741,
+          "interval": 51
+        },
+        {
+          "stability": 4.548,
+          "difficulty": 7.7999,
+          "interval": 5
+        },
+        {
+          "stability": 38.6053,
+          "difficulty": 7.7789,
+          "interval": 39
+        },
+        {
+          "stability": 72.7643,
+          "difficulty": 7.7579,
+          "interval": 73
+        },
+        {
+          "stability": 143.3294,
+          "difficulty": 7.737,
+          "interval": 143
+        },
+        {
+          "stability": 219.4484,
+          "difficulty": 7.7162,
+          "interval": 219
+        },
+        {
+          "stability": 220.4164,
+          "difficulty": 7.6955,
+          "interval": 221
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1773422075,
+          "grade": "good"
+        },
+        {
+          "at": 1776979047,
+          "grade": "good"
+        },
+        {
+          "at": 1780128037,
+          "grade": "good"
+        },
+        {
+          "at": 1784439871,
+          "grade": "good"
+        },
+        {
+          "at": 1786025761,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 52.7128,
+          "difficulty": 5.2729,
+          "interval": 53
+        },
+        {
+          "stability": 119.5565,
+          "difficulty": 5.2635,
+          "interval": 120
+        },
+        {
+          "stability": 204.6663,
+          "difficulty": 5.2541,
+          "interval": 205
+        },
+        {
+          "stability": 235.1156,
+          "difficulty": 5.2448,
+          "interval": 235
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1769581482,
+          "grade": "good"
+        },
+        {
+          "at": 1775505574,
+          "grade": "good"
+        },
+        {
+          "at": 1777163247,
+          "grade": "good"
+        },
+        {
+          "at": 1784779845,
+          "grade": "good"
+        },
+        {
+          "at": 1788707624,
+          "grade": "good"
+        },
+        {
+          "at": 1791401034,
+          "grade": "good"
+        },
+        {
+          "at": 1794259764,
+          "grade": "good"
+        },
+        {
+          "at": 1796897137,
+          "grade": "good"
+        },
+        {
+          "at": 1800258575,
+          "grade": "good"
+        },
+        {
+          "at": 1803693133,
+          "grade": "good"
+        },
+        {
+          "at": 1806971773,
+          "grade": "good"
+        },
+        {
+          "at": 1814675595,
+          "grade": "good"
+        },
+        {
+          "at": 1816099493,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 64.7002,
+          "difficulty": 5.2729,
+          "interval": 65
+        },
+        {
+          "stability": 100.6065,
+          "difficulty": 5.2635,
+          "interval": 101
+        },
+        {
+          "stability": 249.1501,
+          "difficulty": 5.2541,
+          "interval": 249
+        },
+        {
+          "stability": 322.7295,
+          "difficulty": 5.2448,
+          "interval": 323
+        },
+        {
+          "stability": 372.4332,
+          "difficulty": 5.2355,
+          "interval": 372
+        },
+        {
+          "stability": 424.5763,
+          "difficulty": 5.2262,
+          "interval": 425
+        },
+        {
+          "stability": 471.4162,
+          "difficulty": 5.217,
+          "interval": 471
+        },
+        {
+          "stability": 530.0375,
+          "difficulty": 5.2078,
+          "interval": 530
+        },
+        {
+          "stability": 589.5092,
+          "difficulty": 5.1987,
+          "interval": 590
+        },
+        {
+          "stability": 645.3773,
+          "difficulty": 5.1896,
+          "interval": 645
+        },
+        {
+          "stability": 777.3891,
+          "difficulty": 5.1806,
+          "interval": 777
+        },
+        {
+          "stability": 800.9519,
+          "difficulty": 5.1716,
+          "interval": 801
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1795540647,
+          "grade": "again"
+        },
+        {
+          "at": 1802142917,
+          "grade": "good"
+        },
+        {
+          "at": 1805943550,
+          "grade": "again"
+        },
+        {
+          "at": 1806217510,
+          "grade": "again"
+        },
+        {
+          "at": 1807087105,
+          "grade": "good"
+        },
+        {
+          "at": 1809141651,
+          "grade": "again"
+        },
+        {
+          "at": 1810388642,
+          "grade": "good"
+        },
+        {
+          "at": 1815045282,
+          "grade": "good"
+        },
+        {
+          "at": 1819962012,
+          "grade": "again"
+        },
+        {
+          "at": 1824400964,
+          "grade": "good"
+        },
+        {
+          "at": 1825676584,
+          "grade": "good"
+        },
+        {
+          "at": 1832441806,
+          "grade": "good"
+        },
+        {
+          "at": 1832721026,
+          "grade": "good"
+        },
+        {
+          "at": 1839962890,
+          "grade": "good"
+        },
+        {
+          "at": 1840704013,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.4698,
+          "difficulty": 7.1766,
+          "interval": 11
+        },
+        {
+          "stability": 3.2051,
+          "difficulty": 8.0705,
+          "interval": 3
+        },
+        {
+          "stability": 1.0122,
+          "difficulty": 8.6715,
+          "interval": 1
+        },
+        {
+          "stability": 7.455,
+          "difficulty": 8.6464,
+          "interval": 7
+        },
+        {
+          "stability": 2.3159,
+          "difficulty": 9.0587,
+          "interval": 2
+        },
+        {
+          "stability": 10.6888,
+          "difficulty": 9.0319,
+          "interval": 11
+        },
+        {
+          "stability": 39.3922,
+          "difficulty": 9.0052,
+          "interval": 39
+        },
+        {
+          "stability": 4.1064,
+          "difficulty": 9.3,
+          "interval": 4
+        },
+        {
+          "stability": 22.2433,
+          "difficulty": 9.2721,
+          "interval": 22
+        },
+        {
+          "stability": 30.9849,
+          "difficulty": 9.2443,
+          "interval": 31
+        },
+        {
+          "stability": 70.8141,
+          "difficulty": 9.2166,
+          "interval": 71
+        },
+        {
+          "stability": 72.611,
+          "difficulty": 9.189,
+          "interval": 73
+        },
+        {
+          "stability": 117.3699,
+          "difficulty": 9.1616,
+          "interval": 117
+        },
+        {
+          "stability": 122.007,
+          "difficulty": 9.1343,
+          "interval": 122
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1770007446,
+          "grade": "good"
+        },
+        {
+          "at": 1770056483,
+          "grade": "good"
+        },
+        {
+          "at": 1774989880,
+          "grade": "good"
+        },
+        {
+          "at": 1778291211,
+          "grade": "again"
+        },
+        {
+          "at": 1779961492,
+          "grade": "good"
+        },
+        {
+          "at": 1781121490,
+          "grade": "good"
+        },
+        {
+          "at": 1786503988,
+          "grade": "again"
+        },
+        {
+          "at": 1788745350,
+          "grade": "good"
+        },
+        {
+          "at": 1794238707,
+          "grade": "good"
+        },
+        {
+          "at": 1798705679,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 5.2729,
+          "interval": 4
+        },
+        {
+          "stability": 60.6266,
+          "difficulty": 5.2635,
+          "interval": 61
+        },
+        {
+          "stability": 4.4834,
+          "difficulty": 6.7842,
+          "interval": 4
+        },
+        {
+          "stability": 30.1724,
+          "difficulty": 6.7678,
+          "interval": 30
+        },
+        {
+          "stability": 49.7576,
+          "difficulty": 6.7515,
+          "interval": 50
+        },
+        {
+          "stability": 4.541,
+          "difficulty": 7.7847,
+          "interval": 5
+        },
+        {
+          "stability": 28.1783,
+          "difficulty": 7.7637,
+          "interval": 28
+        },
+        {
+          "stability": 89.6106,
+          "difficulty": 7.7428,
+          "interval": 90
+        },
+        {
+          "stability": 4.971,
+          "difficulty": 8.4512,
+          "interval": 5
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1771870365,
+          "grade": "good"
+        },
+        {
+          "at": 1772496821,
+          "grade": "good"
+        },
+        {
+          "at": 1780204149,
+          "grade": "good"
+        },
+        {
+          "at": 1787232251,
+          "grade": "again"
+        },
+        {
+          "at": 1788289605,
+          "grade": "good"
+        },
+        {
+          "at": 1792405818,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 18.8582,
+          "difficulty": 5.2729,
+          "interval": 19
+        },
+        {
+          "stability": 152.0683,
+          "difficulty": 5.2635,
+          "interval": 152
+        },
+        {
+          "stability": 6.3176,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 25.0837,
+          "difficulty": 6.7678,
+          "interval": 25
+        },
+        {
+          "stability": 87.8322,
+          "difficulty": 6.7515,
+          "interval": 88
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1796045177,
+          "grade": "good"
+        },
+        {
+          "at": 1803386422,
+          "grade": "good"
+        },
+        {
+          "at": 1810802102,
+          "grade": "again"
+        },
+        {
+          "at": 1818527408,
+          "grade": "again"
+        },
+        {
+          "at": 1824998217,
+          "grade": "again"
+        },
+        {
+          "at": 1832592846,
+          "grade": "again"
+        },
+        {
+          "at": 1834692032,
+          "grade": "good"
+        },
+        {
+          "at": 1836735244,
+          "grade": "good"
+        },
+        {
+          "at": 1843669869,
+          "grade": "good"
+        },
+        {
+          "at": 1845789128,
+          "grade": "good"
+        },
+        {
+          "at": 1849442005,
+          "grade": "good"
+        },
+        {
+          "at": 1853971712,
+          "grade": "good"
+        },
+        {
+          "at": 1859266438,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 69.6153,
+          "difficulty": 5.2729,
+          "interval": 70
+        },
+        {
+          "stability": 5.3389,
+          "difficulty": 6.7905,
+          "interval": 5
+        },
+        {
+          "stability": 3.9716,
+          "difficulty": 7.8109,
+          "interval": 4
+        },
+        {
+          "stability": 3.4163,
+          "difficulty": 8.497,
+          "interval": 3
+        },
+        {
+          "stability": 3.4163,
+          "difficulty": 8.9583,
+          "interval": 3
+        },
+        {
+          "stability": 17.0188,
+          "difficulty": 8.9319,
+          "interval": 17
+        },
+        {
+          "stability": 33.518,
+          "difficulty": 8.9056,
+          "interval": 34
+        },
+        {
+          "stability": 82.3312,
+          "difficulty": 8.8795,
+          "interval": 82
+        },
+        {
+          "stability": 98.6527,
+          "difficulty": 8.8535,
+          "interval": 99
+        },
+        {
+          "stability": 126.534,
+          "difficulty": 8.8276,
+          "interval": 127
+        },
+        {
+          "stability": 160.5036,
+          "difficulty": 8.8018,
+          "interval": 161
+        },
+        {
+          "stability": 5.8847,
+          "difficulty": 9.1632,
+          "interval": 6
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1789396798,
+          "grade": "good"
+        },
+        {
+          "at": 1793287670,
+          "grade": "again"
+        },
+        {
+          "at": 1794018554,
+          "grade": "again"
+        },
+        {
+          "at": 1801495240,
+          "grade": "good"
+        },
+        {
+          "at": 1807461487,
+          "grade": "again"
+        },
+        {
+          "at": 1811224245,
+          "grade": "good"
+        },
+        {
+          "at": 1817417751,
+          "grade": "good"
+        },
+        {
+          "at": 1824397130,
+          "grade": "again"
+        },
+        {
+          "at": 1826631932,
+          "grade": "good"
+        },
+        {
+          "at": 1832076507,
+          "grade": "again"
+        },
+        {
+          "at": 1833768756,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 2.7631,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 1.2671,
+          "difficulty": 7.8152,
+          "interval": 1
+        },
+        {
+          "stability": 22.6715,
+          "difficulty": 7.7941,
+          "interval": 23
+        },
+        {
+          "stability": 4.104,
+          "difficulty": 8.4857,
+          "interval": 4
+        },
+        {
+          "stability": 28.7235,
+          "difficulty": 8.4615,
+          "interval": 29
+        },
+        {
+          "stability": 81.8218,
+          "difficulty": 8.4374,
+          "interval": 82
+        },
+        {
+          "stability": 5.169,
+          "difficulty": 8.9182,
+          "interval": 5
+        },
+        {
+          "stability": 20.9143,
+          "difficulty": 8.892,
+          "interval": 21
+        },
+        {
+          "stability": 3.8804,
+          "difficulty": 9.2239,
+          "interval": 4
+        },
+        {
+          "stability": 14.4022,
+          "difficulty": 9.1963,
+          "interval": 14
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1776282704,
+          "grade": "good"
+        },
+        {
+          "at": 1780283767,
+          "grade": "again"
+        },
+        {
+          "at": 1783152580,
+          "grade": "again"
+        },
+        {
+          "at": 1786682695,
+          "grade": "good"
+        },
+        {
+          "at": 1787837562,
+          "grade": "good"
+        },
+        {
+          "at": 1791939174,
+          "grade": "again"
+        },
+        {
+          "at": 1798064038,
+          "grade": "good"
+        },
+        {
+          "at": 1805146844,
+          "grade": "again"
+        },
+        {
+          "at": 1805289256,
+          "grade": "again"
+        },
+        {
+          "at": 1806122474,
+          "grade": "good"
+        },
+        {
+          "at": 1810839344,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 2.7886,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 2.2851,
+          "difficulty": 7.8152,
+          "interval": 2
+        },
+        {
+          "stability": 25.9559,
+          "difficulty": 7.7941,
+          "interval": 26
+        },
+        {
+          "stability": 40.9462,
+          "difficulty": 7.7731,
+          "interval": 41
+        },
+        {
+          "stability": 4.0406,
+          "difficulty": 8.4716,
+          "interval": 4
+        },
+        {
+          "stability": 34.9522,
+          "difficulty": 8.4475,
+          "interval": 35
+        },
+        {
+          "stability": 4.5087,
+          "difficulty": 8.925,
+          "interval": 5
+        },
+        {
+          "stability": 1.0606,
+          "difficulty": 9.246,
+          "interval": 1
+        },
+        {
+          "stability": 5.7148,
+          "difficulty": 9.2183,
+          "interval": 6
+        },
+        {
+          "stability": 27.8261,
+          "difficulty": 9.1907,
+          "interval": 28
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1794869534,
+          "grade": "again"
+        },
+        {
+          "at": 1801709874,
+          "grade": "good"
+        },
+        {
+          "at": 1807001592,
+          "grade": "good"
+        },
+        {
+          "at": 1813872793,
+          "grade": "good"
+        },
+        {
+          "at": 1818349989,
+          "grade": "good"
+        },
+        {
+          "at": 1819204988,
+          "grade": "good"
+        },
+        {
+          "at": 1822833738,
+          "grade": "good"
+        },
+        {
+          "at": 1825888824,
+          "grade": "good"
+        },
+        {
+          "at": 1830950938,
+          "grade": "again"
+        },
+        {
+          "at": 1838359234,
+          "grade": "good"
+        },
+        {
+          "at": 1844005078,
+          "grade": "again"
+        },
+        {
+          "at": 1850978229,
+          "grade": "again"
+        },
+        {
+          "at": 1854364832,
+          "grade": "good"
+        },
+        {
+          "at": 1856806744,
+          "grade": "good"
+        },
+        {
+          "at": 1861902394,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.5241,
+          "difficulty": 7.1766,
+          "interval": 12
+        },
+        {
+          "stability": 73.7443,
+          "difficulty": 7.1584,
+          "interval": 74
+        },
+        {
+          "stability": 164.5925,
+          "difficulty": 7.1403,
+          "interval": 165
+        },
+        {
+          "stability": 222.6007,
+          "difficulty": 7.1223,
+          "interval": 223
+        },
+        {
+          "stability": 232.8286,
+          "difficulty": 7.1044,
+          "interval": 233
+        },
+        {
+          "stability": 278.6716,
+          "difficulty": 7.0866,
+          "interval": 279
+        },
+        {
+          "stability": 317.3726,
+          "difficulty": 7.0688,
+          "interval": 317
+        },
+        {
+          "stability": 7.3913,
+          "difficulty": 7.998,
+          "interval": 7
+        },
+        {
+          "stability": 59.1421,
+          "difficulty": 7.976,
+          "interval": 59
+        },
+        {
+          "stability": 4.6641,
+          "difficulty": 8.608,
+          "interval": 5
+        },
+        {
+          "stability": 3.6098,
+          "difficulty": 9.0329,
+          "interval": 4
+        },
+        {
+          "stability": 21.087,
+          "difficulty": 9.0062,
+          "interval": 21
+        },
+        {
+          "stability": 40.0059,
+          "difficulty": 8.9796,
+          "interval": 40
+        },
+        {
+          "stability": 76.372,
+          "difficulty": 8.9531,
+          "interval": 76
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1770861056,
+          "grade": "good"
+        },
+        {
+          "at": 1771463123,
+          "grade": "good"
+        },
+        {
+          "at": 1775145732,
+          "grade": "good"
+        },
+        {
+          "at": 1775594940,
+          "grade": "good"
+        },
+        {
+          "at": 1782018021,
+          "grade": "good"
+        },
+        {
+          "at": 1783360033,
+          "grade": "good"
+        },
+        {
+          "at": 1785292218,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 16.9979,
+          "difficulty": 5.2729,
+          "interval": 17
+        },
+        {
+          "stability": 92.4415,
+          "difficulty": 5.2635,
+          "interval": 92
+        },
+        {
+          "stability": 101.7611,
+          "difficulty": 5.2541,
+          "interval": 102
+        },
+        {
+          "stability": 228.6279,
+          "difficulty": 5.2448,
+          "interval": 229
+        },
+        {
+          "stability": 253.7746,
+          "difficulty": 5.2355,
+          "interval": 254
+        },
+        {
+          "stability": 6.8737,
+          "difficulty": 6.7654,
+          "interval": 7
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1767767134,
+          "grade": "good"
+        },
+        {
+          "at": 1772595982,
+          "grade": "good"
+        },
+        {
+          "at": 1775212696,
+          "grade": "good"
+        },
+        {
+          "at": 1775510068,
+          "grade": "good"
+        },
+        {
+          "at": 1776162612,
+          "grade": "good"
+        },
+        {
+          "at": 1783794149,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 59.6834,
+          "difficulty": 5.2729,
+          "interval": 60
+        },
+        {
+          "stability": 115.6313,
+          "difficulty": 5.2635,
+          "interval": 116
+        },
+        {
+          "stability": 121.0936,
+          "difficulty": 5.2541,
+          "interval": 121
+        },
+        {
+          "stability": 133.7431,
+          "difficulty": 5.2448,
+          "interval": 134
+        },
+        {
+          "stability": 281.079,
+          "difficulty": 5.2355,
+          "interval": 281
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1767530935,
+          "grade": "good"
+        },
+        {
+          "at": 1775249979,
+          "grade": "good"
+        },
+        {
+          "at": 1782003715,
+          "grade": "good"
+        },
+        {
+          "at": 1788275004,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 70.9392,
+          "difficulty": 5.2729,
+          "interval": 71
+        },
+        {
+          "stability": 204.9044,
+          "difficulty": 5.2635,
+          "interval": 205
+        },
+        {
+          "stability": 6.778,
+          "difficulty": 6.7842,
+          "interval": 7
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1792946486,
+          "grade": "again"
+        },
+        {
+          "at": 1793836848,
+          "grade": "good"
+        },
+        {
+          "at": 1797339211,
+          "grade": "again"
+        },
+        {
+          "at": 1798834528,
+          "grade": "good"
+        },
+        {
+          "at": 1800297312,
+          "grade": "again"
+        },
+        {
+          "at": 1805571164,
+          "grade": "good"
+        },
+        {
+          "at": 1812165855,
+          "grade": "good"
+        },
+        {
+          "at": 1817540240,
+          "grade": "again"
+        },
+        {
+          "at": 1823075181,
+          "grade": "good"
+        },
+        {
+          "at": 1825754603,
+          "grade": "good"
+        },
+        {
+          "at": 1826313090,
+          "grade": "again"
+        },
+        {
+          "at": 1828587825,
+          "grade": "good"
+        },
+        {
+          "at": 1835429304,
+          "grade": "again"
+        },
+        {
+          "at": 1838635424,
+          "grade": "good"
+        },
+        {
+          "at": 1845821436,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 7.4196,
+          "difficulty": 7.1766,
+          "interval": 7
+        },
+        {
+          "stability": 2.9393,
+          "difficulty": 8.0705,
+          "interval": 3
+        },
+        {
+          "stability": 18.0948,
+          "difficulty": 8.0482,
+          "interval": 18
+        },
+        {
+          "stability": 2.6372,
+          "difficulty": 8.6565,
+          "interval": 3
+        },
+        {
+          "stability": 24.687,
+          "difficulty": 8.6315,
+          "interval": 25
+        },
+        {
+          "stability": 76.0705,
+          "difficulty": 8.6066,
+          "interval": 76
+        },
+        {
+          "stability": 4.8483,
+          "difficulty": 9.032,
+          "interval": 5
+        },
+        {
+          "stability": 29.8713,
+          "difficulty": 9.0053,
+          "interval": 30
+        },
+        {
+          "stability": 50.5562,
+          "difficulty": 8.9787,
+          "interval": 51
+        },
+        {
+          "stability": 3.4775,
+          "difficulty": 9.2822,
+          "interval": 3
+        },
+        {
+          "stability": 15.5403,
+          "difficulty": 9.2543,
+          "interval": 16
+        },
+        {
+          "stability": 4.1079,
+          "difficulty": 9.4675,
+          "interval": 4
+        },
+        {
+          "stability": 17.9615,
+          "difficulty": 9.4388,
+          "interval": 18
+        },
+        {
+          "stability": 52.2535,
+          "difficulty": 9.4102,
+          "interval": 52
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1775375753,
+          "grade": "good"
+        },
+        {
+          "at": 1775883056,
+          "grade": "good"
+        },
+        {
+          "at": 1782613792,
+          "grade": "good"
+        },
+        {
+          "at": 1789003928,
+          "grade": "good"
+        },
+        {
+          "at": 1795303097,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 15.0321,
+          "difficulty": 5.2729,
+          "interval": 15
+        },
+        {
+          "stability": 130.2895,
+          "difficulty": 5.2635,
+          "interval": 130
+        },
+        {
+          "stability": 253.769,
+          "difficulty": 5.2541,
+          "interval": 254
+        },
+        {
+          "stability": 369.8882,
+          "difficulty": 5.2448,
+          "interval": 370
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1772200680,
+          "grade": "good"
+        },
+        {
+          "at": 1773870716,
+          "grade": "again"
+        },
+        {
+          "at": 1775978624,
+          "grade": "again"
+        },
+        {
+          "at": 1780736266,
+          "grade": "good"
+        },
+        {
+          "at": 1783674432,
+          "grade": "good"
+        },
+        {
+          "at": 1790101651,
+          "grade": "good"
+        },
+        {
+          "at": 1791697619,
+          "grade": "good"
+        },
+        {
+          "at": 1796869425,
+          "grade": "good"
+        },
+        {
+          "at": 1797102301,
+          "grade": "good"
+        },
+        {
+          "at": 1801721549,
+          "grade": "good"
+        },
+        {
+          "at": 1804696730,
+          "grade": "good"
+        },
+        {
+          "at": 1807062109,
+          "grade": "again"
+        },
+        {
+          "at": 1811056328,
+          "grade": "good"
+        },
+        {
+          "at": 1817327810,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 1.9037,
+          "difficulty": 6.7969,
+          "interval": 2
+        },
+        {
+          "stability": 1.8022,
+          "difficulty": 7.8152,
+          "interval": 2
+        },
+        {
+          "stability": 25.3843,
+          "difficulty": 7.7941,
+          "interval": 25
+        },
+        {
+          "stability": 61.4752,
+          "difficulty": 7.7731,
+          "interval": 61
+        },
+        {
+          "stability": 133.5735,
+          "difficulty": 7.7522,
+          "interval": 134
+        },
+        {
+          "stability": 151.5862,
+          "difficulty": 7.7314,
+          "interval": 152
+        },
+        {
+          "stability": 208.4771,
+          "difficulty": 7.7107,
+          "interval": 208
+        },
+        {
+          "stability": 210.4272,
+          "difficulty": 7.6901,
+          "interval": 210
+        },
+        {
+          "stability": 260.9564,
+          "difficulty": 7.6696,
+          "interval": 261
+        },
+        {
+          "stability": 293.1851,
+          "difficulty": 7.6492,
+          "interval": 293
+        },
+        {
+          "stability": 6.9584,
+          "difficulty": 8.3882,
+          "interval": 7
+        },
+        {
+          "stability": 38.3409,
+          "difficulty": 8.3644,
+          "interval": 38
+        },
+        {
+          "stability": 95.2292,
+          "difficulty": 8.3408,
+          "interval": 95
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1793301407,
+          "grade": "again"
+        },
+        {
+          "at": 1794340985,
+          "grade": "good"
+        },
+        {
+          "at": 1795594031,
+          "grade": "good"
+        },
+        {
+          "at": 1802402571,
+          "grade": "again"
+        },
+        {
+          "at": 1807049163,
+          "grade": "good"
+        },
+        {
+          "at": 1811108123,
+          "grade": "again"
+        },
+        {
+          "at": 1813416672,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 7.8705,
+          "difficulty": 7.1766,
+          "interval": 8
+        },
+        {
+          "stability": 27.4259,
+          "difficulty": 7.1584,
+          "interval": 27
+        },
+        {
+          "stability": 4.414,
+          "difficulty": 8.0583,
+          "interval": 4
+        },
+        {
+          "stability": 37.3136,
+          "difficulty": 8.0361,
+          "interval": 37
+        },
+        {
+          "stability": 3.9275,
+          "difficulty": 8.6484,
+          "interval": 4
+        },
+        {
+          "stability": 21.0158,
+          "difficulty": 8.6235,
+          "interval": 21
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1786082186,
+          "grade": "again"
+        },
+        {
+          "at": 1786720672,
+          "grade": "again"
+        },
+        {
+          "at": 1789950705,
+          "grade": "again"
+        },
+        {
+          "at": 1796670709,
+          "grade": "good"
+        },
+        {
+          "at": 1798081061,
+          "grade": "good"
+        },
+        {
+          "at": 1804194393,
+          "grade": "good"
+        },
+        {
+          "at": 1809571180,
+          "grade": "good"
+        },
+        {
+          "at": 1812719990,
+          "grade": "good"
+        },
+        {
+          "at": 1813670021,
+          "grade": "again"
+        },
+        {
+          "at": 1814536474,
+          "grade": "good"
+        },
+        {
+          "at": 1816285114,
+          "grade": "good"
+        },
+        {
+          "at": 1822301413,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 0.4026,
+          "difficulty": 8.0828,
+          "interval": 1
+        },
+        {
+          "stability": 0.4026,
+          "difficulty": 8.6798,
+          "interval": 1
+        },
+        {
+          "stability": 7.1622,
+          "difficulty": 8.6547,
+          "interval": 7
+        },
+        {
+          "stability": 20.476,
+          "difficulty": 8.6297,
+          "interval": 20
+        },
+        {
+          "stability": 67.6402,
+          "difficulty": 8.6048,
+          "interval": 68
+        },
+        {
+          "stability": 113.2598,
+          "difficulty": 8.5801,
+          "interval": 113
+        },
+        {
+          "stability": 140.0781,
+          "difficulty": 8.5555,
+          "interval": 140
+        },
+        {
+          "stability": 5.1946,
+          "difficulty": 8.9976,
+          "interval": 5
+        },
+        {
+          "stability": 12.7803,
+          "difficulty": 8.971,
+          "interval": 13
+        },
+        {
+          "stability": 27.0527,
+          "difficulty": 8.9446,
+          "interval": 27
+        },
+        {
+          "stability": 4.123,
+          "difficulty": 9.2592,
+          "interval": 4
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1787530189,
+          "grade": "again"
+        },
+        {
+          "at": 1793853466,
+          "grade": "good"
+        },
+        {
+          "at": 1794946670,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.4124,
+          "difficulty": 7.1766,
+          "interval": 11
+        },
+        {
+          "stability": 28.6018,
+          "difficulty": 7.1584,
+          "interval": 29
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1787656328,
+          "grade": "good"
+        },
+        {
+          "at": 1791786942,
+          "grade": "good"
+        },
+        {
+          "at": 1798708929,
+          "grade": "good"
+        },
+        {
+          "at": 1801483685,
+          "grade": "good"
+        },
+        {
+          "at": 1801952111,
+          "grade": "good"
+        },
+        {
+          "at": 1805547388,
+          "grade": "again"
+        },
+        {
+          "at": 1811071397,
+          "grade": "good"
+        },
+        {
+          "at": 1813892970,
+          "grade": "good"
+        },
+        {
+          "at": 1818377750,
+          "grade": "again"
+        },
+        {
+          "at": 1825432375,
+          "grade": "good"
+        },
+        {
+          "at": 1832698483,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 55.9484,
+          "difficulty": 5.2729,
+          "interval": 56
+        },
+        {
+          "stability": 192.8208,
+          "difficulty": 5.2635,
+          "interval": 193
+        },
+        {
+          "stability": 246.7682,
+          "difficulty": 5.2541,
+          "interval": 247
+        },
+        {
+          "stability": 255.1046,
+          "difficulty": 5.2448,
+          "interval": 255
+        },
+        {
+          "stability": 7.0167,
+          "difficulty": 6.7716,
+          "interval": 7
+        },
+        {
+          "stability": 68.1644,
+          "difficulty": 6.7553,
+          "interval": 68
+        },
+        {
+          "stability": 111.8566,
+          "difficulty": 6.7391,
+          "interval": 112
+        },
+        {
+          "stability": 5.3695,
+          "difficulty": 7.7763,
+          "interval": 5
+        },
+        {
+          "stability": 53.0515,
+          "difficulty": 7.7554,
+          "interval": 53
+        },
+        {
+          "stability": 133.8107,
+          "difficulty": 7.7346,
+          "interval": 134
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1767908788,
+          "grade": "again"
+        },
+        {
+          "at": 1770242570,
+          "grade": "good"
+        },
+        {
+          "at": 1775649448,
+          "grade": "good"
+        },
+        {
+          "at": 1780602879,
+          "grade": "good"
+        },
+        {
+          "at": 1781078644,
+          "grade": "good"
+        },
+        {
+          "at": 1785993617,
+          "grade": "good"
+        },
+        {
+          "at": 1787178298,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 9.6938,
+          "difficulty": 7.1766,
+          "interval": 10
+        },
+        {
+          "stability": 69.9755,
+          "difficulty": 7.1584,
+          "interval": 70
+        },
+        {
+          "stability": 137.6759,
+          "difficulty": 7.1403,
+          "interval": 138
+        },
+        {
+          "stability": 143.6679,
+          "difficulty": 7.1223,
+          "interval": 144
+        },
+        {
+          "stability": 208.1355,
+          "difficulty": 7.1044,
+          "interval": 208
+        },
+        {
+          "stability": 223.0588,
+          "difficulty": 7.0866,
+          "interval": 223
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1772310024,
+          "grade": "good"
+        },
+        {
+          "at": 1777014302,
+          "grade": "good"
+        },
+        {
+          "at": 1784261382,
+          "grade": "good"
+        },
+        {
+          "at": 1787846044,
+          "grade": "again"
+        },
+        {
+          "at": 1790600581,
+          "grade": "good"
+        },
+        {
+          "at": 1793401539,
+          "grade": "good"
+        },
+        {
+          "at": 1795067059,
+          "grade": "good"
+        },
+        {
+          "at": 1801615856,
+          "grade": "good"
+        },
+        {
+          "at": 1809358016,
+          "grade": "again"
+        },
+        {
+          "at": 1817133112,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 59.2476,
+          "difficulty": 5.2729,
+          "interval": 59
+        },
+        {
+          "stability": 200.677,
+          "difficulty": 5.2635,
+          "interval": 201
+        },
+        {
+          "stability": 6.4903,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 45.1264,
+          "difficulty": 6.7678,
+          "interval": 45
+        },
+        {
+          "stability": 89.7322,
+          "difficulty": 6.7515,
+          "interval": 90
+        },
+        {
+          "stability": 115.5856,
+          "difficulty": 6.7353,
+          "interval": 116
+        },
+        {
+          "stability": 210.3589,
+          "difficulty": 6.7192,
+          "interval": 210
+        },
+        {
+          "stability": 6.7756,
+          "difficulty": 7.763,
+          "interval": 7
+        },
+        {
+          "stability": 61.9164,
+          "difficulty": 7.7421,
+          "interval": 62
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1791133353,
+          "grade": "good"
+        },
+        {
+          "at": 1795147511,
+          "grade": "good"
+        },
+        {
+          "at": 1798060033,
+          "grade": "good"
+        },
+        {
+          "at": 1803913715,
+          "grade": "again"
+        },
+        {
+          "at": 1808200621,
+          "grade": "again"
+        },
+        {
+          "at": 1814861185,
+          "grade": "again"
+        },
+        {
+          "at": 1821651288,
+          "grade": "good"
+        },
+        {
+          "at": 1827279797,
+          "grade": "good"
+        },
+        {
+          "at": 1832833426,
+          "grade": "again"
+        },
+        {
+          "at": 1838839547,
+          "grade": "again"
+        },
+        {
+          "at": 1842635407,
+          "grade": "good"
+        },
+        {
+          "at": 1847582801,
+          "grade": "again"
+        },
+        {
+          "at": 1850238470,
+          "grade": "good"
+        },
+        {
+          "at": 1853718523,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 55.4377,
+          "difficulty": 5.2729,
+          "interval": 55
+        },
+        {
+          "stability": 116.9114,
+          "difficulty": 5.2635,
+          "interval": 117
+        },
+        {
+          "stability": 5.7626,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 3.1168,
+          "difficulty": 7.8067,
+          "interval": 3
+        },
+        {
+          "stability": 3.1168,
+          "difficulty": 8.4941,
+          "interval": 3
+        },
+        {
+          "stability": 31.2226,
+          "difficulty": 8.4699,
+          "interval": 31
+        },
+        {
+          "stability": 80.8352,
+          "difficulty": 8.4458,
+          "interval": 81
+        },
+        {
+          "stability": 4.9549,
+          "difficulty": 8.9239,
+          "interval": 5
+        },
+        {
+          "stability": 3.4214,
+          "difficulty": 9.2453,
+          "interval": 3
+        },
+        {
+          "stability": 19.4538,
+          "difficulty": 9.2176,
+          "interval": 19
+        },
+        {
+          "stability": 3.6978,
+          "difficulty": 9.4428,
+          "interval": 4
+        },
+        {
+          "stability": 15.7997,
+          "difficulty": 9.4142,
+          "interval": 16
+        },
+        {
+          "stability": 35.7665,
+          "difficulty": 9.3857,
+          "interval": 36
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1783553842,
+          "grade": "good"
+        },
+        {
+          "at": 1789067584,
+          "grade": "good"
+        },
+        {
+          "at": 1791447617,
+          "grade": "good"
+        },
+        {
+          "at": 1798841585,
+          "grade": "good"
+        },
+        {
+          "at": 1800355929,
+          "grade": "good"
+        },
+        {
+          "at": 1801699542,
+          "grade": "good"
+        },
+        {
+          "at": 1804737566,
+          "grade": "good"
+        },
+        {
+          "at": 1806744323,
+          "grade": "good"
+        },
+        {
+          "at": 1809718726,
+          "grade": "good"
+        },
+        {
+          "at": 1814140555,
+          "grade": "good"
+        },
+        {
+          "at": 1817811382,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 62.9009,
+          "difficulty": 5.2729,
+          "interval": 63
+        },
+        {
+          "stability": 113.3395,
+          "difficulty": 5.2635,
+          "interval": 113
+        },
+        {
+          "stability": 256.629,
+          "difficulty": 5.2541,
+          "interval": 257
+        },
+        {
+          "stability": 284.6913,
+          "difficulty": 5.2448,
+          "interval": 285
+        },
+        {
+          "stability": 309.2256,
+          "difficulty": 5.2355,
+          "interval": 309
+        },
+        {
+          "stability": 365.6099,
+          "difficulty": 5.2262,
+          "interval": 366
+        },
+        {
+          "stability": 402.1988,
+          "difficulty": 5.217,
+          "interval": 402
+        },
+        {
+          "stability": 455.6277,
+          "difficulty": 5.2078,
+          "interval": 456
+        },
+        {
+          "stability": 534.4664,
+          "difficulty": 5.1987,
+          "interval": 534
+        },
+        {
+          "stability": 598.513,
+          "difficulty": 5.1896,
+          "interval": 599
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1772720732,
+          "grade": "good"
+        },
+        {
+          "at": 1774889426,
+          "grade": "good"
+        },
+        {
+          "at": 1779616245,
+          "grade": "good"
+        },
+        {
+          "at": 1786242075,
+          "grade": "again"
+        },
+        {
+          "at": 1789383108,
+          "grade": "good"
+        },
+        {
+          "at": 1793714694,
+          "grade": "good"
+        },
+        {
+          "at": 1798070891,
+          "grade": "again"
+        },
+        {
+          "at": 1799983039,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 41.3571,
+          "difficulty": 5.2729,
+          "interval": 41
+        },
+        {
+          "stability": 138.2837,
+          "difficulty": 5.2635,
+          "interval": 138
+        },
+        {
+          "stability": 6.1159,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 48.1702,
+          "difficulty": 6.7678,
+          "interval": 48
+        },
+        {
+          "stability": 115.036,
+          "difficulty": 6.7515,
+          "interval": 115
+        },
+        {
+          "stability": 5.4008,
+          "difficulty": 7.7847,
+          "interval": 5
+        },
+        {
+          "stability": 2.1644,
+          "difficulty": 8.4794,
+          "interval": 2
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1774621890,
+          "grade": "good"
+        },
+        {
+          "at": 1778580716,
+          "grade": "good"
+        },
+        {
+          "at": 1781739294,
+          "grade": "good"
+        },
+        {
+          "at": 1788897889,
+          "grade": "again"
+        },
+        {
+          "at": 1793048350,
+          "grade": "good"
+        },
+        {
+          "at": 1795794674,
+          "grade": "good"
+        },
+        {
+          "at": 1796838629,
+          "grade": "good"
+        },
+        {
+          "at": 1799357192,
+          "grade": "again"
+        },
+        {
+          "at": 1807110645,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 54.9162,
+          "difficulty": 5.2729,
+          "interval": 55
+        },
+        {
+          "stability": 121.6266,
+          "difficulty": 5.2635,
+          "interval": 122
+        },
+        {
+          "stability": 5.9813,
+          "difficulty": 6.7842,
+          "interval": 6
+        },
+        {
+          "stability": 55.7137,
+          "difficulty": 6.7678,
+          "interval": 56
+        },
+        {
+          "stability": 98.5401,
+          "difficulty": 6.7515,
+          "interval": 99
+        },
+        {
+          "stability": 114.8527,
+          "difficulty": 6.7353,
+          "interval": 115
+        },
+        {
+          "stability": 5.1707,
+          "difficulty": 7.7738,
+          "interval": 5
+        },
+        {
+          "stability": 54.0495,
+          "difficulty": 7.7529,
+          "interval": 54
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1774496468,
+          "grade": "good"
+        },
+        {
+          "at": 1781730932,
+          "grade": "again"
+        },
+        {
+          "at": 1784348184,
+          "grade": "again"
+        },
+        {
+          "at": 1791917479,
+          "grade": "again"
+        },
+        {
+          "at": 1796290140,
+          "grade": "again"
+        },
+        {
+          "at": 1802116797,
+          "grade": "good"
+        },
+        {
+          "at": 1802241217,
+          "grade": "good"
+        },
+        {
+          "at": 1805566633,
+          "grade": "good"
+        },
+        {
+          "at": 1811647564,
+          "grade": "good"
+        },
+        {
+          "at": 1812779297,
+          "grade": "good"
+        },
+        {
+          "at": 1815627776,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 3.173,
+          "difficulty": 6.7969,
+          "interval": 3
+        },
+        {
+          "stability": 2.258,
+          "difficulty": 7.8152,
+          "interval": 2
+        },
+        {
+          "stability": 2.258,
+          "difficulty": 8.4999,
+          "interval": 2
+        },
+        {
+          "stability": 2.258,
+          "difficulty": 8.9602,
+          "interval": 2
+        },
+        {
+          "stability": 20.5123,
+          "difficulty": 8.9338,
+          "interval": 21
+        },
+        {
+          "stability": 21.3161,
+          "difficulty": 8.9075,
+          "interval": 22
+        },
+        {
+          "stability": 47.1033,
+          "difficulty": 8.8814,
+          "interval": 47
+        },
+        {
+          "stability": 92.0843,
+          "difficulty": 8.8554,
+          "interval": 92
+        },
+        {
+          "stability": 101.0574,
+          "difficulty": 8.8295,
+          "interval": 101
+        },
+        {
+          "stability": 122.7345,
+          "difficulty": 8.8037,
+          "interval": 123
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1797977118,
+          "grade": "again"
+        },
+        {
+          "at": 1805527157,
+          "grade": "good"
+        },
+        {
+          "at": 1808286122,
+          "grade": "good"
+        },
+        {
+          "at": 1811067630,
+          "grade": "good"
+        },
+        {
+          "at": 1815300509,
+          "grade": "good"
+        },
+        {
+          "at": 1818738083,
+          "grade": "again"
+        },
+        {
+          "at": 1822413970,
+          "grade": "good"
+        },
+        {
+          "at": 1827393816,
+          "grade": "again"
+        },
+        {
+          "at": 1828997588,
+          "grade": "good"
+        },
+        {
+          "at": 1835145337,
+          "grade": "good"
+        },
+        {
+          "at": 1839903153,
+          "grade": "again"
+        },
+        {
+          "at": 1841343760,
+          "grade": "again"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 0.4026,
+          "difficulty": 7.1949,
+          "interval": 1
+        },
+        {
+          "stability": 11.6558,
+          "difficulty": 7.1766,
+          "interval": 12
+        },
+        {
+          "stability": 49.9321,
+          "difficulty": 7.1584,
+          "interval": 50
+        },
+        {
+          "stability": 90.2239,
+          "difficulty": 7.1403,
+          "interval": 90
+        },
+        {
+          "stability": 147.4717,
+          "difficulty": 7.1223,
+          "interval": 147
+        },
+        {
+          "stability": 5.6742,
+          "difficulty": 8.034,
+          "interval": 6
+        },
+        {
+          "stability": 37.5435,
+          "difficulty": 8.0119,
+          "interval": 38
+        },
+        {
+          "stability": 4.1412,
+          "difficulty": 8.6321,
+          "interval": 4
+        },
+        {
+          "stability": 17.835,
+          "difficulty": 8.6072,
+          "interval": 18
+        },
+        {
+          "stability": 64.9121,
+          "difficulty": 8.5824,
+          "interval": 65
+        },
+        {
+          "stability": 4.5766,
+          "difficulty": 9.0157,
+          "interval": 5
+        },
+        {
+          "stability": 1.8172,
+          "difficulty": 9.307,
+          "interval": 2
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1798642056,
+          "grade": "good"
+        },
+        {
+          "at": 1799987543,
+          "grade": "good"
+        },
+        {
+          "at": 1806670323,
+          "grade": "good"
+        },
+        {
+          "at": 1813184703,
+          "grade": "good"
+        },
+        {
+          "at": 1814259893,
+          "grade": "good"
+        },
+        {
+          "at": 1816922727,
+          "grade": "good"
+        },
+        {
+          "at": 1820510331,
+          "grade": "good"
+        },
+        {
+          "at": 1826494285,
+          "grade": "again"
+        },
+        {
+          "at": 1829915231,
+          "grade": "again"
+        },
+        {
+          "at": 1834987621,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 30.8773,
+          "difficulty": 5.2729,
+          "interval": 31
+        },
+        {
+          "stability": 159.443,
+          "difficulty": 5.2635,
+          "interval": 159
+        },
+        {
+          "stability": 284.4923,
+          "difficulty": 5.2541,
+          "interval": 284
+        },
+        {
+          "stability": 304.1134,
+          "difficulty": 5.2448,
+          "interval": 304
+        },
+        {
+          "stability": 352.5412,
+          "difficulty": 5.2355,
+          "interval": 353
+        },
+        {
+          "stability": 417.5442,
+          "difficulty": 5.2262,
+          "interval": 418
+        },
+        {
+          "stability": 8.3916,
+          "difficulty": 6.7591,
+          "interval": 8
+        },
+        {
+          "stability": 2.9773,
+          "difficulty": 7.7898,
+          "interval": 3
+        },
+        {
+          "stability": 34.4447,
+          "difficulty": 7.7688,
+          "interval": 34
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1786904278,
+          "grade": "good"
+        },
+        {
+          "at": 1793877930,
+          "grade": "good"
+        },
+        {
+          "at": 1801300642,
+          "grade": "good"
+        },
+        {
+          "at": 1803575388,
+          "grade": "again"
+        },
+        {
+          "at": 1807102954,
+          "grade": "good"
+        },
+        {
+          "at": 1814133763,
+          "grade": "again"
+        },
+        {
+          "at": 1816469746,
+          "grade": "good"
+        },
+        {
+          "at": 1818173669,
+          "grade": "again"
+        },
+        {
+          "at": 1818765616,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 68.4904,
+          "difficulty": 5.2729,
+          "interval": 68
+        },
+        {
+          "stability": 213.0618,
+          "difficulty": 5.2635,
+          "interval": 213
+        },
+        {
+          "stability": 6.5002,
+          "difficulty": 6.7842,
+          "interval": 7
+        },
+        {
+          "stability": 52.1351,
+          "difficulty": 6.7678,
+          "interval": 52
+        },
+        {
+          "stability": 4.8844,
+          "difficulty": 7.7956,
+          "interval": 5
+        },
+        {
+          "stability": 30.07,
+          "difficulty": 7.7746,
+          "interval": 30
+        },
+        {
+          "stability": 3.1802,
+          "difficulty": 8.4726,
+          "interval": 3
+        },
+        {
+          "stability": 9.292,
+          "difficulty": 8.4485,
+          "interval": 9
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1787702603,
+          "grade": "good"
+        },
+        {
+          "at": 1790645047,
+          "grade": "good"
+        },
+        {
+          "at": 1797856448,
+          "grade": "again"
+        },
+        {
+          "at": 1798927802,
+          "grade": "again"
+        },
+        {
+          "at": 1803877096,
+          "grade": "good"
+        },
+        {
+          "at": 1807109623,
+          "grade": "good"
+        },
+        {
+          "at": 1813345868,
+          "grade": "again"
+        },
+        {
+          "at": 1814537312,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 48.3263,
+          "difficulty": 5.2729,
+          "interval": 48
+        },
+        {
+          "stability": 4.9943,
+          "difficulty": 6.7905,
+          "interval": 5
+        },
+        {
+          "stability": 1.7307,
+          "difficulty": 7.8109,
+          "interval": 2
+        },
+        {
+          "stability": 25.0752,
+          "difficulty": 7.7898,
+          "interval": 25
+        },
+        {
+          "stability": 63.9516,
+          "difficulty": 7.7688,
+          "interval": 64
+        },
+        {
+          "stability": 4.8553,
+          "difficulty": 8.4687,
+          "interval": 5
+        },
+        {
+          "stability": 16.634,
+          "difficulty": 8.4446,
+          "interval": 17
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "at": 1775696546,
+          "grade": "good"
+        },
+        {
+          "at": 1778787124,
+          "grade": "again"
+        },
+        {
+          "at": 1779100487,
+          "grade": "good"
+        },
+        {
+          "at": 1781460782,
+          "grade": "good"
+        },
+        {
+          "at": 1781775949,
+          "grade": "good"
+        },
+        {
+          "at": 1788713726,
+          "grade": "good"
+        },
+        {
+          "at": 1793734685,
+          "grade": "good"
+        },
+        {
+          "at": 1797091008,
+          "grade": "good"
+        },
+        {
+          "at": 1802355538,
+          "grade": "good"
+        },
+        {
+          "at": 1809178735,
+          "grade": "good"
+        },
+        {
+          "at": 1810508263,
+          "grade": "good"
+        },
+        {
+          "at": 1816216154,
+          "grade": "good"
+        },
+        {
+          "at": 1817489434,
+          "grade": "good"
+        },
+        {
+          "at": 1823202189,
+          "grade": "again"
+        },
+        {
+          "at": 1825826820,
+          "grade": "good"
+        }
+      ],
+      "expect": [
+        {
+          "stability": 3.173,
+          "difficulty": 5.2824,
+          "interval": 3
+        },
+        {
+          "stability": 2.4823,
+          "difficulty": 6.7969,
+          "interval": 2
+        },
+        {
+          "stability": 8.0611,
+          "difficulty": 6.7805,
+          "interval": 8
+        },
+        {
+          "stability": 44.4446,
+          "difficulty": 6.7641,
+          "interval": 44
+        },
+        {
+          "stability": 48.9433,
+          "difficulty": 6.7478,
+          "interval": 49
+        },
+        {
+          "stability": 150.2308,
+          "difficulty": 6.7316,
+          "interval": 150
+        },
+        {
+          "stability": 223.3677,
+          "difficulty": 6.7155,
+          "interval": 223
+        },
+        {
+          "stability": 270.3614,
+          "difficulty": 6.6994,
+          "interval": 270
+        },
+        {
+          "stability": 342.7408,
+          "difficulty": 6.6834,
+          "interval": 343
+        },
+        {
+          "stability": 434.4928,
+          "difficulty": 6.6675,
+          "interval": 434
+        },
+        {
+          "stability": 452.0913,
+          "difficulty": 6.6517,
+          "interval": 452
+        },
+        {
+          "stability": 528.4587,
+          "difficulty": 6.6359,
+          "interval": 528
+        },
+        {
+          "stability": 544.6371,
+          "difficulty": 6.6202,
+          "interval": 545
+        },
+        {
+          "stability": 8.8785,
+          "difficulty": 7.6964,
+          "interval": 9
+        },
+        {
+          "stability": 40.0962,
+          "difficulty": 7.6758,
+          "interval": 40
+        }
+      ]
+    }
+  ]
+}
