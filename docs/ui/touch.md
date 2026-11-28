@@ -15,9 +15,12 @@ and the keyboard. The code is in `web/src/shell/`.
   otherwise it settles back. A drag that starts in a list scrolled away from
   its top scrolls the list, a move up or more across than down drags nothing, a
   second finger puts the sheet back.
-- A sheet let go to close goes down at the speed of the finger. Where the
-  browser can vibrate (Android), a short tick marks the moment a pull passes
-  the close line.
+- A sheet let go to close goes down at the speed of the finger. Until it closes
+  it stays where the finger left it, and settles back only if it is still open
+  after 300 ms (the word form asks first): a page sheet closes by going back in
+  history, which the browser can do a few frames later. Where the browser can
+  vibrate (Android), a short tick marks the moment a pull passes the close
+  line.
 - Escape closes only the sheet on top, and nothing while a confirm dialog is
   open. The focus goes into the sheet and back to what opened it.
 - Android's back closes the sheet or the confirm dialog on top, as Escape does,

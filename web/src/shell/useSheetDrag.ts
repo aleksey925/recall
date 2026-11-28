@@ -8,6 +8,7 @@ const slopPx = 6;
 const closeShare = 0.25;
 const flickPxPerMs = 0.5;
 const settleMs = 250;
+const closeWaitMs = 300;
 
 function scrollerOf(target: EventTarget | null, root: HTMLElement): HTMLElement | null {
   let element = target instanceof Element ? target : null;
@@ -150,11 +151,18 @@ export function useSheetDrag(
       }
       node.style.transition = 'none';
       dismissRef.current({ offset: ended.offset, speed: Math.max(0, speed) });
-      requestAnimationFrame(() => {
-        if (node.isConnected && node.dataset.closing !== 'true') {
-          settle(ended.dim);
+      const giveUpAt = performance.now() + closeWaitMs;
+      const settleIfKept = () => {
+        if (!node.isConnected || node.dataset.closing === 'true' || touched?.dragging === true) {
+          return;
         }
-      });
+        if (performance.now() < giveUpAt) {
+          requestAnimationFrame(settleIfKept);
+          return;
+        }
+        settle(ended.dim);
+      };
+      requestAnimationFrame(settleIfKept);
     };
 
     const onCancel = () => {

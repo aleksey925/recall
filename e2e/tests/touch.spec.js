@@ -77,6 +77,54 @@ test('a sheet pulled down past a quarter of its height closes, and a short pull 
     await expect(sheet).toHaveCount(0);
 });
 
+test('a page sheet pulled down to close only goes down while the browser is still going back', async ({page}, info) => {
+    phoneOnly(info);
+    await signIn(page, 'bob');
+    await page.goto('/');
+    await page.getByTestId('main-choose').click();
+    const sheet = page.locator('[role=dialog]').filter({has: page.getByTestId('choose')});
+    const top = await centerOf(sheet);
+    await page.evaluate(() => {
+        const go = history.go.bind(history);
+        history.go = (delta) => setTimeout(() => go(delta), 60);
+    });
+    const watching = sheet.evaluate((panel) => new Promise((resolve) => {
+        const seen = [];
+        const watch = () => {
+            if (!panel.isConnected) {
+                resolve(seen);
+                return;
+            }
+            seen.push(Math.round(panel.getBoundingClientRect().top));
+            requestAnimationFrame(watch);
+        };
+        panel.addEventListener('touchend', () => requestAnimationFrame(watch), {once: true});
+    }));
+
+    await drag(page, top, [top[0], top[1] + 400]);
+
+    const tops = await watching;
+    expect(tops.filter((y, i) => i > 0 && y < tops[i - 1])).toEqual([]);
+    await expect(page).toHaveURL(/\/$/);
+});
+
+test('a changed word form pulled down asks, and Keep editing puts it back in place', async ({page}, info) => {
+    phoneOnly(info);
+    await signIn(page, 'bob');
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-word').click();
+    await page.getByTestId('word-term-input').fill('νερό');
+    const form = page.locator('[role=dialog]').filter({has: page.getByTestId('word-term-input')});
+    const top = await centerOf(form);
+    const placed = (await form.boundingBox()).y;
+
+    await drag(page, top, [top[0], top[1] + 400]);
+    await page.getByTestId('confirm-cancel').click();
+
+    await expect.poll(async () => (await form.boundingBox()).y).toBe(placed);
+    await expect(page.getByTestId('word-term-input')).toHaveValue('νερό');
+});
+
 test('a swipe up on a short sheet does not scroll the page under it', async ({page}, info) => {
     // arrange
     phoneOnly(info);
