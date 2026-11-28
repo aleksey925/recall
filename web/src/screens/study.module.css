@@ -129,6 +129,7 @@
 .more {
   width: 26px;
   height: 26px;
+  position: relative;
   border-radius: 50%;
   border: 1.5px solid var(--recall-accent);
   background: none;
@@ -137,6 +138,12 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+.more::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
 }
 
 .meta {

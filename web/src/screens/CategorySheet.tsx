@@ -153,7 +153,17 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
           <div className={c.picker}>
             <label className={c.search}>
               <MagnifyingGlass size={18} />
-              <input value={query} placeholder="Search icons" aria-label="Search icons" onChange={(e) => setQuery(e.target.value)} data-testid="icon-search" />
+              <input
+                value={query}
+                placeholder="Search icons"
+                aria-label="Search icons"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="search"
+                onChange={(e) => setQuery(e.target.value)}
+                data-testid="icon-search"
+              />
             </label>
             {suggested.length > 0 && (
               <>
@@ -196,6 +206,9 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
               value={lang}
               placeholder="Language code, like pt-BR"
               aria-label="Language code"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               onChange={(e) => setLang(e.target.value)}
             />
           ) : (

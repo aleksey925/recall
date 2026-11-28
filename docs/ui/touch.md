@@ -1,7 +1,7 @@
 # Touch
 
-Gestures, sheets, screen moves, the tabs and history, toasts and the pressed
-state. The code is in `web/src/shell/`.
+Gestures, sheets, screen moves, the tabs and history, toasts, the pressed state
+and the keyboard. The code is in `web/src/shell/`.
 
 ## Sheets
 
@@ -97,3 +97,15 @@ state. The code is in `web/src/shell/`.
   button dims. The press shows 60 ms after the finger lands, so a finger that
   only starts a scroll leaves no flash. iOS draws `:active` only when the
   document has a `touchstart` listener, so `main.tsx` adds an empty one.
+- A long press on a link or a button shows no Safari menu and selects no text;
+  the text of words and examples can still be selected. A double tap does not
+  zoom (`touch-action: manipulation`), a pinch still does.
+- A small round button keeps a 44 px tap area around it, as the card actions
+  button does.
+
+## Keyboard
+
+- The word and its transcription take no capital letter and no autocorrect, the
+  translation no capital letter. A field in the language of the category
+  carries it in `lang`; an example keeps the capital letter of a sentence.
+  Search fields show a Search key, and a language code takes no capital letter.

@@ -110,6 +110,10 @@ export function Search() {
             autoFocus
             placeholder="Search words…"
             aria-label="Search words"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
             onChange={(e) => setText(e.target.value)}
             data-testid="search-input"
           />

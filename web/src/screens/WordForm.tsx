@@ -225,6 +225,10 @@ function WordForm({ word }: { word?: Word }) {
             maxLength={200}
             placeholder={`Word (${targetLang})`}
             aria-label="Word"
+            lang={category?.lang}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             onChange={(e) => setTerm(e.target.value)}
             data-testid="word-term-input"
           />
@@ -240,6 +244,9 @@ function WordForm({ word }: { word?: Word }) {
           maxLength={200}
           placeholder="Transcription (optional)"
           aria-label="Transcription"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           onChange={(e) => setTranscription(e.target.value)}
           data-testid="word-transcription-input"
         />
@@ -249,6 +256,8 @@ function WordForm({ word }: { word?: Word }) {
           maxLength={500}
           placeholder={`Translation (${native})`}
           aria-label="Translation"
+          lang={state.settings.native_lang}
+          autoCapitalize="none"
           onChange={(e) => setTranslation(e.target.value)}
           data-testid="word-translation-input"
         />
@@ -293,6 +302,9 @@ function WordForm({ word }: { word?: Word }) {
               maxLength={500}
               placeholder={`Example (${targetLang})`}
               aria-label="Example"
+              lang={category?.lang}
+              autoCorrect="off"
+              spellCheck={false}
               onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
               data-testid="example-text"
             />
@@ -302,6 +314,7 @@ function WordForm({ word }: { word?: Word }) {
               maxLength={500}
               placeholder="Example translation"
               aria-label="Example translation"
+              lang={state.settings.native_lang}
               onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, translation: e.target.value } : x)))}
               data-testid="example-translation"
             />

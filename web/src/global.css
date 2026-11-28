@@ -22,6 +22,7 @@ body {
 
 * {
   line-height: calc(1em + 5px);
+  touch-action: manipulation;
 }
 
 html[data-jumping] main {
@@ -35,6 +36,13 @@ html[data-jumping] main {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+a,
+button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button {
