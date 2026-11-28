@@ -66,12 +66,6 @@
   font-size: 14px;
 }
 
-.syncing {
-  text-align: center;
-  color: var(--recall-textSecondary);
-  font-size: 13px;
-}
-
 .logo {
   margin: 0;
   display: flex;

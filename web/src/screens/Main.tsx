@@ -68,7 +68,6 @@ export function Main() {
           Offline{sync.pending > 0 ? ` · ${sync.pending} ${sync.pending === 1 ? 'answer' : 'answers'} will sync later` : ''}
         </div>
       )}
-      {sync.online && sync.pending > 0 && <div className={s.syncing}>Syncing…</div>}
       <div className={s.label}>Spaced repetition</div>
       <Group>
         <Row icon={<PencilSimple size={22} />} to="/choose" testId="main-choose">
