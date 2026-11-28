@@ -26,6 +26,7 @@
   --recall-danger: #FF3B30;
   --recall-overlay: #00000040;
   --recall-sheetBackdrop: #D1D1D6;
+  --recall-pressed: #0000001A;
   --recall-shadow: 0 8px 24px #0000001F;
   --recall-font-smoothing: auto;
   color-scheme: light;
@@ -58,6 +59,7 @@
   --recall-danger: #FF5A5F;
   --recall-overlay: #00000073;
   --recall-sheetBackdrop: #000000;
+  --recall-pressed: #FFFFFF1F;
   --recall-shadow: 0 8px 24px #00000080;
   --recall-font-smoothing: antialiased;
   color-scheme: dark;
@@ -91,6 +93,7 @@
     --recall-danger: #FF5A5F;
     --recall-overlay: #00000073;
     --recall-sheetBackdrop: #000000;
+    --recall-pressed: #FFFFFF1F;
     --recall-shadow: 0 8px 24px #00000080;
     --recall-font-smoothing: antialiased;
     color-scheme: dark;

@@ -4,14 +4,14 @@ import { useState } from 'react';
 
 import s from './confirm.module.css';
 
-export function confirm(options: { title: string; text: string; action: string; danger?: boolean }): Promise<boolean> {
+export function confirm(options: { title: string; text: string; action: string; cancel?: string; danger?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
     modals.openConfirmModal({
       title: options.title,
       children: options.text,
       centered: true,
       radius: 'lg',
-      labels: { confirm: options.action, cancel: 'Cancel' },
+      labels: { confirm: options.action, cancel: options.cancel ?? 'Cancel' },
       confirmProps: { color: options.danger === true ? 'red' : undefined, 'data-testid': 'confirm-ok' } as Record<string, unknown>,
       cancelProps: { variant: 'subtle', 'data-testid': 'confirm-cancel' } as Record<string, unknown>,
       onConfirm: () => resolve(true),

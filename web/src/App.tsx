@@ -1,7 +1,7 @@
 import { type CSSVariablesResolver, createTheme, MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { createBrowserRouter, type Location, matchPath, Navigate, Route, RouterProvider, Routes, useLocation } from 'react-router';
 
 import { SessionContext } from './offline/hooks';
 import { type Session, startSession } from './offline/session';
@@ -16,6 +16,9 @@ import { Study } from './screens/Study';
 import { Vocabulary } from './screens/Vocabulary';
 import { WordFormScreen } from './screens/WordForm';
 import { FullLayout, TabsLayout } from './shell/Layout';
+import { PageSheet } from './shell/PageSheet';
+import { bindRouter } from './shell/nav';
+import { forgetMotion } from './shell/screenMotion';
 import s from './shell/shell.module.css';
 import { ToastProvider } from './shell/Toast';
 import { t } from './strings';
@@ -43,30 +46,60 @@ const resolver: CSSVariablesResolver = () => {
   return { variables: {}, light: shared, dark: shared };
 };
 
-const router = createBrowserRouter([
-  {
-    element: <TabsLayout />,
-    children: [
-      { path: '/', element: <Main /> },
-      { path: '/vocabulary', element: <Vocabulary /> },
-      { path: '/vocabulary/:id', element: <CategoryScreen /> },
-      { path: '/search', element: <Search /> },
-      { path: '/menu', element: <Menu /> },
-      { path: '/settings', element: <Settings /> },
-    ],
-  },
-  {
-    element: <FullLayout />,
-    children: [
-      { path: '/choose', element: <Choose /> },
-      { path: '/study/:mode', element: <Study /> },
-      { path: '/words/new', element: <WordFormScreen /> },
-      { path: '/words/:id/edit', element: <WordFormScreen /> },
-      { path: '/import', element: <Import /> },
-    ],
-  },
-  { path: '*', element: <Navigate to="/" replace /> },
-]);
+const sheets = [
+  { path: '/choose', home: '/', element: <Choose /> },
+  { path: '/words/new', home: '/vocabulary', element: <WordFormScreen /> },
+  { path: '/words/:id/edit', home: '/vocabulary', element: <WordFormScreen /> },
+  { path: '/import', home: '/vocabulary', element: <Import /> },
+];
+
+function sheetOf(pathname: string) {
+  return sheets.find((sheet) => matchPath(sheet.path, pathname) !== null);
+}
+
+let behind: Location | undefined;
+
+function Screens() {
+  const location = useLocation();
+  const sheet = sheetOf(location.pathname);
+  if (sheet === undefined) {
+    behind = location;
+  }
+  const base = behind ?? { pathname: sheet?.home ?? '/', search: '', hash: '', state: null, key: 'home' };
+  useLayoutEffect(forgetMotion, [location.key]);
+  return (
+    <>
+      <Routes location={base}>
+        <Route element={<TabsLayout />}>
+          <Route path="/" element={<Main />} />
+          <Route path="/vocabulary" element={<Vocabulary />} />
+          <Route path="/vocabulary/:id" element={<CategoryScreen />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/menu" element={<Menu />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+        <Route element={<FullLayout />}>
+          <Route path="/study/:mode" element={<Study />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <PageSheet
+        location={sheet === undefined ? null : location}
+        home={sheet?.home ?? '/'}
+        render={(at) => (
+          <Routes location={at}>
+            {sheets.map((entry) => (
+              <Route key={entry.path} path={entry.path} element={entry.element} />
+            ))}
+          </Routes>
+        )}
+      />
+    </>
+  );
+}
+
+const router = createBrowserRouter([{ path: '*', element: <Screens /> }]);
+bindRouter((to, options) => (typeof to === 'number' ? router.navigate(to) : router.navigate(to, options)));
 
 function useScheme() {
   return useSyncExternalStore(subscribeTheme, () => resolvedScheme());

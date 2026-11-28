@@ -14,7 +14,8 @@ import { norm } from '../search/norm';
 import { LangChip, OfflineNote, SheetHeader, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
-import { useBack } from '../shell/nav';
+import { confirm } from '../shell/confirm';
+import { useBack, useSheetClose } from '../shell/nav';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
@@ -104,6 +105,24 @@ function WordForm({ word }: { word?: Word }) {
   const native = langName(state.settings.native_lang);
 
   const close = useBack('/vocabulary');
+  const snapshot = JSON.stringify([categoryId, term, transcription, translation, examples, imageId, learning]);
+  const [initial] = useState(snapshot);
+  const leave = async () => {
+    if (
+      snapshot !== initial &&
+      !(await confirm({
+        title: 'Discard changes?',
+        text: 'The changes to this word are not saved.',
+        action: 'Discard',
+        cancel: 'Keep editing',
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    close();
+  };
+  useSheetClose(() => void leave());
   const save = async () => {
     if (category === undefined) {
       return;
@@ -178,7 +197,7 @@ function WordForm({ word }: { word?: Word }) {
     <div className={f.form}>
       <SheetHeader
         title={word === undefined ? 'New word' : 'Edit word'}
-        onClose={close}
+        onClose={() => void leave()}
         action="Save"
         onAction={() => void save()}
         actionDisabled={busy || !online || category === undefined || term.trim() === '' || translation.trim() === ''}

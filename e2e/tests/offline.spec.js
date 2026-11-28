@@ -16,6 +16,7 @@ test('an expired session keeps the queue and sends it after signing in again', a
 
     await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/choose')]);
     await expect(page.getByTestId('choose-row').filter({hasText: `Expire ${info.project.name}`})).toBeVisible();
+    await page.getByTestId('choose').evaluate((element) => Promise.all(element.closest('[role=dialog]').getAnimations().map((a) => a.finished)));
     await context.clearCookies();
     await page.getByTestId('choose-row').filter({hasText: `Expire ${info.project.name}`}).click();
 

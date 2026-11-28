@@ -28,6 +28,7 @@
     "danger": "#FF5A5F",
     "overlay": "#00000073",
     "sheetBackdrop": "#000000",
+    "pressed": "#FFFFFF1F",
     "shadow": "0 8px 24px #00000080"
   }
 }

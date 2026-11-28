@@ -1,7 +1,128 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { motionMs, sheetEasing } from './motion';
 import s from './shell.module.css';
+import { useSheetDrag } from './useSheetDrag';
+
+const exitMs = 250;
+
+const openSheets: symbol[] = [];
+
+export function sheetOpen(): boolean {
+  return openSheets.length > 0 || document.querySelector('.mantine-Modal-content') !== null;
+}
+
+function useEscape(open: boolean, onClose: () => void) {
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const token = Symbol('sheet');
+    openSheets.push(token);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token && document.querySelector('.mantine-Modal-content') === null) {
+        closeRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      openSheets.splice(openSheets.indexOf(token), 1);
+    };
+  }, [open]);
+}
+
+function useFocusInside(open: boolean, panel: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const before = document.activeElement;
+    if (!panel.current?.contains(before)) {
+      panel.current?.focus({ preventScroll: true });
+    }
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+}
+
+interface FrameProps {
+  open: boolean;
+  onClose: () => void;
+  panelClass: string | undefined;
+  overlayClass: string | undefined;
+  children: ReactNode;
+  testId?: string;
+  onExited?: () => void;
+}
+
+export function SheetFrame({ open, onClose, panelClass, overlayClass, children, testId, onExited }: FrameProps) {
+  const [shown, setShown] = useState(open);
+  if (open && !shown) {
+    setShown(true);
+  }
+  const panel = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const exitedRef = useRef(onExited);
+  useEffect(() => {
+    exitedRef.current = onExited;
+  });
+  useSheetDrag(panel, overlay, open && shown, onClose);
+  useEscape(open && shown, onClose);
+  useFocusInside(open && shown, panel);
+
+  useLayoutEffect(() => {
+    const node = panel.current;
+    const shade = overlay.current;
+    if (open || !shown || node === null || shade === null) {
+      return undefined;
+    }
+    const timing = { duration: motionMs(exitMs), easing: sheetEasing, fill: 'forwards' as const };
+    const from = getComputedStyle(node).translate;
+    const animations = [
+      node.animate([{ translate: from === 'none' ? '0 0' : from }, { translate: '0 100%' }], timing),
+      shade.animate([{ opacity: getComputedStyle(shade).opacity }, { opacity: 0 }], timing),
+    ];
+    let cancelled = false;
+    const done = () => {
+      if (!cancelled) {
+        setShown(false);
+        exitedRef.current?.();
+      }
+    };
+    void Promise.all(animations.map((a) => a.finished)).then(done, done);
+    return () => {
+      cancelled = true;
+      for (const animation of animations) {
+        animation.cancel();
+      }
+      node.style.translate = '';
+      shade.style.opacity = '';
+    };
+  }, [open, shown]);
+
+  if (!shown) {
+    return null;
+  }
+  const closing = open ? undefined : 'true';
+  return createPortal(
+    <div className={s.layer}>
+      <div ref={overlay} className={overlayClass} onClick={onClose} aria-hidden="true" data-closing={closing} />
+      <div ref={panel} className={panelClass} role="dialog" aria-modal="true" tabIndex={-1} data-testid={testId} data-closing={closing} inert={!open}>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 interface SheetProps {
   open: boolean;
@@ -11,58 +132,11 @@ interface SheetProps {
   testId?: string;
 }
 
-const closeDistance = 80;
-
 export function Sheet({ open, onClose, children, plain = false, testId }: SheetProps) {
-  const start = useRef<number | null>(null);
-  const [dy, setDy] = useState(0);
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-  if (!open) {
-    return null;
-  }
-  const finish = (close: boolean) => {
-    start.current = null;
-    setDy(0);
-    if (close) {
-      onClose();
-    }
-  };
-  return createPortal(
-    <>
-      <div className={s.overlay} onClick={onClose} aria-hidden="true" />
-      <div
-        className={plain ? `${s.sheet} ${s.sheetFill}` : s.sheet}
-        role="dialog"
-        aria-modal="true"
-        data-testid={testId}
-        style={dy > 0 ? { transform: `translateX(-50%) translateY(${dy}px)` } : undefined}
-        onTouchStart={(e) => {
-          start.current = e.currentTarget.scrollTop <= 0 ? (e.touches[0]?.clientY ?? null) : null;
-        }}
-        onTouchMove={(e) => {
-          const touch = e.touches[0];
-          if (start.current !== null && touch !== undefined) {
-            setDy(Math.max(0, touch.clientY - start.current));
-          }
-        }}
-        onTouchEnd={() => finish(dy > closeDistance)}
-        onTouchCancel={() => finish(false)}
-      >
-        <div className={s.handle} />
-        {children}
-      </div>
-    </>,
-    document.body,
+  return (
+    <SheetFrame open={open} onClose={onClose} panelClass={plain ? `${s.sheet} ${s.sheetFill}` : s.sheet} overlayClass={s.overlay} testId={testId}>
+      <div className={s.handle} />
+      {children}
+    </SheetFrame>
   );
 }

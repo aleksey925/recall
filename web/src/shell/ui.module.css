@@ -301,3 +301,22 @@
     opacity: 0.85;
   }
 }
+
+.round,
+.pill,
+.fab,
+.filterChip,
+.search,
+.link {
+  transition: var(--press-out);
+}
+
+.round:not(:disabled):active,
+.pill:not(:disabled):active,
+.fab:not(:disabled):active,
+.filterChip:active,
+.search:active,
+.link:active {
+  opacity: 0.5;
+  transition: var(--press-in);
+}

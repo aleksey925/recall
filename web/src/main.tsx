@@ -11,6 +11,7 @@ import { watchUpdates } from './offline/update';
 import { applyTheme, themeChoice } from './theme';
 
 applyTheme(themeChoice());
+document.addEventListener('touchstart', () => undefined, { passive: true });
 
 const root = document.getElementById('recall-root');
 if (root !== null) {

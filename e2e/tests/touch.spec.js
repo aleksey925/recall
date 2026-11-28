@@ -1,0 +1,170 @@
+const {expect, test} = require('@playwright/test');
+
+const {seedCategory} = require('../support/api');
+const {signIn} = require('../support/session');
+
+function drag(page, from, to, {steps = 8, stepMs = 16} = {}) {
+    return page.evaluate(async ({from, to, steps, stepMs}) => {
+        const target = document.elementFromPoint(from[0], from[1]);
+        const send = (type, point) => {
+            const touch = {identifier: 1, target, clientX: point[0], clientY: point[1]};
+            const event = new Event(type, {bubbles: true, cancelable: true});
+            Object.defineProperty(event, 'touches', {value: type === 'touchend' ? [] : [touch]});
+            Object.defineProperty(event, 'changedTouches', {value: [touch]});
+            target.dispatchEvent(event);
+        };
+        send('touchstart', from);
+        let point = from;
+        for (let step = 1; step <= steps; step++) {
+            await new Promise((resolve) => setTimeout(resolve, stepMs));
+            point = [from[0] + ((to[0] - from[0]) * step) / steps, from[1] + ((to[1] - from[1]) * step) / steps];
+            send('touchmove', point);
+        }
+        send('touchend', point);
+    }, {from, to, steps, stepMs});
+}
+
+async function centerOf(locator) {
+    await locator.evaluate((element) => Promise.all(element.closest('[role=dialog]').getAnimations().map((a) => a.finished)));
+    const box = await locator.boundingBox();
+    return [box.x + box.width / 2, box.y + 12];
+}
+
+function phoneOnly(info) {
+    test.skip(info.project.name !== 'iphone', 'touch gestures are for a phone');
+}
+
+async function asHomeScreenApp(page) {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', {value: true}));
+}
+
+async function openCategory(page, name, words) {
+    await signIn(page, 'bob');
+    const id = await seedCategory(page, name, words);
+    await page.goto('/vocabulary');
+    await page.getByTestId('category-row').filter({hasText: name}).click();
+    await expect(page).toHaveURL(new RegExp(`/vocabulary/${id}$`));
+}
+
+test('a sheet pulled down past a quarter of its height closes, and a short pull puts it back', async ({page}, info) => {
+    phoneOnly(info);
+    await openCategory(page, `Pull ${info.project.name}`, []);
+    await page.getByTestId('edit-category').click();
+    const sheet = page.getByTestId('category-sheet');
+    await expect(sheet).toBeVisible();
+    const top = await centerOf(sheet);
+
+    await drag(page, top, [top[0], top[1] + 30], {stepMs: 40});
+    await page.waitForTimeout(400);
+    await expect(sheet).toBeVisible();
+
+    await drag(page, top, [top[0], top[1] + 500]);
+    await expect(sheet).toHaveCount(0);
+});
+
+test('the word sheet is pulled down to close', async ({page}, info) => {
+    phoneOnly(info);
+    await openCategory(page, `Word pull ${info.project.name}`, [['σπίτι', 'дом']]);
+    await page.getByTestId('word-row').click();
+    const sheet = page.getByTestId('word-sheet');
+    await expect(sheet).toBeVisible();
+    const top = await centerOf(page.getByTestId('word-term'));
+
+    await drag(page, top, [top[0], top[1] + 600]);
+
+    await expect(sheet).toHaveCount(0);
+});
+
+test('Escape closes only the sheet on top', async ({page}, info) => {
+    await signIn(page, 'bob');
+    await seedCategory(page, `Escape ${info.project.name}`, []);
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-word').click();
+    await page.getByTestId('word-category').click();
+    const picker = page.getByRole('dialog').filter({hasText: `Escape ${info.project.name}`}).last();
+    await expect(picker).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByTestId('word-term-input')).toBeVisible();
+});
+
+test('a word form with changes asks before it closes, an untouched one closes at once', async ({page}) => {
+    await signIn(page, 'bob');
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-word').click();
+    await page.getByTestId('word-term-input').fill('νερό');
+
+    await page.getByTestId('sheet-close').click();
+    await page.getByTestId('confirm-cancel').click();
+    await expect(page.getByTestId('word-term-input')).toHaveValue('νερό');
+    await page.getByTestId('sheet-close').click();
+    await page.getByTestId('confirm-ok').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+
+    await page.getByTestId('add-word').click();
+    await page.getByTestId('sheet-close').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+    await expect(page.getByTestId('confirm-ok')).toHaveCount(0);
+});
+
+test('the screen under a word form stays as it was', async ({page}, info) => {
+    await openCategory(page, `Under ${info.project.name}`, [['ήλιος', 'солнце']]);
+    await page.getByTestId('category-add-word').click();
+
+    await expect(page.getByTestId('word-term-input')).toBeVisible();
+    await expect(page.getByTestId('word-row')).toHaveText(/ήλιος/);
+});
+
+test('a tapped toast goes away', async ({page}, info) => {
+    await openCategory(page, `Toast ${info.project.name}`, [['δέντρο', 'дерево']]);
+    await page.getByTestId('word-row').click();
+    await page.getByTestId('word-known').click();
+    const toast = page.getByTestId('toast');
+    await expect(toast).toBeVisible();
+
+    await toast.click({position: {x: 10, y: 10}});
+
+    await expect(toast).toHaveCount(0);
+});
+
+test.describe('in the app from the home screen', () => {
+    test.beforeEach(async ({page}, info) => {
+        phoneOnly(info);
+        await asHomeScreenApp(page);
+    });
+
+    test('a swipe from the left edge goes back, a short slow one puts the page back', async ({page}, info) => {
+        await openCategory(page, `Swipe ${info.project.name}`, []);
+
+        await drag(page, [4, 400], [40, 400], {stepMs: 40});
+        await page.waitForTimeout(400);
+        await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+        await expect(page.locator('main')).toHaveCSS('transform', 'none');
+
+        await drag(page, [4, 400], [300, 400]);
+        await expect(page).toHaveURL(/\/vocabulary$/);
+        await expect(page.locator('[data-leaving]')).toHaveCount(0);
+        await expect(page.getByTestId('category-row').first()).toBeVisible();
+    });
+
+    test('a tab screen has no swipe back', async ({page}) => {
+        await signIn(page, 'bob');
+        await page.getByTestId('tab-vocabulary').click();
+
+        await drag(page, [4, 400], [300, 400]);
+        await page.waitForTimeout(400);
+
+        await expect(page).toHaveURL(/\/vocabulary$/);
+    });
+
+    test('a swipe up from the edge is the page scroll, not a swipe back', async ({page}, info) => {
+        await openCategory(page, `Scroll ${info.project.name}`, []);
+
+        await drag(page, [4, 600], [10, 200]);
+        await page.waitForTimeout(400);
+
+        await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    });
+});

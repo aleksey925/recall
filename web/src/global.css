@@ -1,3 +1,8 @@
+:root {
+  --press-in: background-color 0s 60ms, opacity 0s 60ms;
+  --press-out: background-color 150ms ease-out, opacity 150ms ease-out;
+}
+
 html,
 body {
   margin: 0;
@@ -11,6 +16,10 @@ body {
   -webkit-font-smoothing: var(--recall-font-smoothing);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+}
+
+html[data-jumping] main {
+  visibility: hidden;
 }
 
 #recall-root {

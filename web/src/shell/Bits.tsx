@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { langLabel } from '../langs';
 import { t } from '../strings';
 
-import { useBack } from './nav';
+import { useBack, useSwipeAction } from './nav';
 import s from './ui.module.css';
 
 export function LangChip({ lang, neutral = false }: { lang: string; neutral?: boolean }) {
@@ -40,6 +40,7 @@ export function Switch({
 
 export function BackHeader({ title, end, fallback = '/' }: { title: ReactNode; end?: ReactNode; fallback?: string }) {
   const back = useBack(fallback);
+  useSwipeAction(back);
   return (
     <div className={s.header}>
       <button type="button" className={s.round} aria-label={t.back} onClick={back} data-testid="back">

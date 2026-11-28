@@ -125,7 +125,6 @@
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
-  transition: transform 0.12s;
 }
 
 .cardTop {
@@ -427,4 +426,33 @@
 .speak:disabled {
   color: var(--recall-textFaint);
   cursor: default;
+}
+
+.round,
+.segment,
+.undo,
+.more,
+.speak,
+.tool,
+.check,
+.choice,
+.answer,
+.primary,
+.secondary {
+  transition: var(--press-out);
+}
+
+.round:not(:disabled):active,
+.segment:active,
+.undo:not(:disabled):active,
+.more:active,
+.speak:not(:disabled):active,
+.tool:active,
+.check:active,
+.choice:not(:disabled):active,
+.answer:active,
+.primary:active,
+.secondary:active {
+  opacity: 0.5;
+  transition: var(--press-in);
 }

@@ -10,7 +10,6 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 
 import { imageURL, vocab } from '../api/vocab';
@@ -19,6 +18,7 @@ import { wordCards, wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { LangChip } from '../shell/Bits';
 import { errorText } from '../shell/errors';
+import { SheetFrame } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
@@ -35,11 +35,16 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
   const { pathname } = useLocation();
   const toast = useToast();
   const [copyOf, setCopyOf] = useState<number | null>(null);
-  const word = wordId === null ? undefined : state.words.get(wordId);
+  const [kept, setKept] = useState(wordId);
+  if (wordId !== null && wordId !== kept) {
+    setKept(wordId);
+  }
+  const shownId = wordId ?? kept;
+  const word = shownId === null ? undefined : state.words.get(shownId);
   const category = word === undefined ? undefined : state.categories.get(word.category_id);
   const canSpeak = useCanSpeak(category?.lang ?? '');
 
-  if (wordId === null || word === undefined || category === undefined) {
+  if (word === undefined || category === undefined) {
     return null;
   }
   const own = category.owner === session.user;
@@ -114,10 +119,16 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
     },
   ].filter((a) => a !== false);
 
-  return createPortal(
+  return (
     <>
-      <div className={w.overlay} onClick={onClose} aria-hidden="true" />
-      <div className={w.sheet} role="dialog" aria-modal="true" data-testid="word-sheet">
+      <SheetFrame
+        open={wordId !== null}
+        onClose={onClose}
+        panelClass={w.sheet}
+        overlayClass={w.overlay}
+        testId="word-sheet"
+        onExited={() => setKept(null)}
+      >
         <div className={w.card}>
           <div className={w.cardTop}>
             <span className={w.status}>
@@ -166,9 +177,8 @@ export function WordSheet({ wordId, onClose }: { wordId: number | null; onClose:
             </button>
           ))}
         </div>
-      </div>
+      </SheetFrame>
       <CopySheet wordId={copyOf} lang={category.lang} onClose={() => setCopyOf(null)} />
-    </>,
-    document.body,
+    </>
   );
 }

@@ -29,7 +29,7 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
-import { useBack } from '../shell/nav';
+import { useBack, useSwipeAction } from '../shell/nav';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import { speech } from '../tts/speech';
@@ -38,6 +38,7 @@ import { useCanSpeak } from '../tts/useVoices';
 import { CopySheet } from './CopySheet';
 import { Examples } from './Examples';
 import st from './study.module.css';
+import { useCardSwipe } from './useCardSwipe';
 
 type Mode = 'learn' | 'review' | 'mixed';
 
@@ -56,7 +57,6 @@ interface Entry {
   outcome: 'answered' | 'again' | 'retrain' | 'skipped';
 }
 
-const swipeDistance = 80;
 const againAfter = 4;
 
 function itemKey(item: Item): string {
@@ -136,6 +136,7 @@ function Session({ mode }: { mode: Mode }) {
   const online = useOnline();
   const navigate = useNavigate();
   const back = useBack('/');
+  useSwipeAction(back);
   const toast = useToast();
   const deck = useRef(new Deck());
   const [current, setCurrent] = useState<Item | Done | null>(null);
@@ -338,7 +339,12 @@ function Session({ mode }: { mode: Mode }) {
       <Sheet open={menu} onClose={() => setMenu(false)} plain testId="card-menu">
         <Group>
           {category?.owner === session.user && (
-            <Row icon={<PencilSimple size={24} />} disabled={!online} onClick={() => word !== undefined && navigate(`/words/${word.id}/edit`)}>
+            <Row icon={<PencilSimple size={24} />} disabled={!online} onClick={() => {
+              setMenu(false);
+              if (word !== undefined) {
+                navigate(`/words/${word.id}/edit`);
+              }
+            }}>
               Edit
             </Row>
           )}
@@ -392,8 +398,8 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
   const [exercise, setExercise] = useState<'type' | 'choose' | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
-  const swipe = useRef<{ x: number } | null>(null);
-  const [dx, setDx] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useCardSwipe(cardRef, onAnswer);
   const card = state.cards.get(cardKey(word.id, item.direction));
   const reverse = item.direction === 'rev';
   const nativeFirst = item.kind === 'new' && settings.new_side_first === 'native';
@@ -456,22 +462,8 @@ function CardView({ item, word, category, revealed, onReveal, onAnswer, onMenu, 
 
   return (
     <div
+      ref={cardRef}
       className={st.card}
-      style={{ transform: dx === 0 ? undefined : `translateX(${dx}px) rotate(${dx / 40}deg)` }}
-      onPointerDown={(e) => (swipe.current = { x: e.clientX })}
-      onPointerMove={(e) => swipe.current !== null && e.pointerType !== 'mouse' && setDx(e.clientX - swipe.current.x)}
-      onPointerUp={(e) => {
-        const from = swipe.current;
-        swipe.current = null;
-        setDx(0);
-        if (from !== null && e.pointerType !== 'mouse' && Math.abs(e.clientX - from.x) > swipeDistance) {
-          onAnswer(e.clientX > from.x);
-        }
-      }}
-      onPointerCancel={() => {
-        swipe.current = null;
-        setDx(0);
-      }}
       data-own-swipe
       data-testid="card"
       data-step={step}
@@ -557,6 +549,7 @@ function Finished({ done, learned, onKeepGoing }: { done: Done; learned: number;
   const state = useLocal();
   const navigate = useNavigate();
   const back = useBack('/');
+  useSwipeAction(back);
   const reviews = dueCards(state).length;
   const upcoming = nextReview(state);
   const when = upcoming === null ? '' : upcoming.days === 1 ? 'tomorrow' : `in ${upcoming.days} days`;

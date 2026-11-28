@@ -9,7 +9,7 @@ import { langName } from '../langs';
 import { useLocal, useSession } from '../offline/hooks';
 import { LangChip, SheetHeader } from '../shell/Bits';
 import { Row } from '../shell/List';
-import { useBack } from '../shell/nav';
+import { useBack, useSheetClose } from '../shell/nav';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
@@ -19,6 +19,7 @@ export function Choose() {
   const session = useSession();
   const state = useLocal();
   const back = useBack('/');
+  useSheetClose(back);
   const [query] = useSearchParams();
   const groups = useMemo(() => {
     const sorted = [...state.categories.values()].sort(compareCategories(session.user));

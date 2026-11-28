@@ -1,0 +1,86 @@
+# Touch
+
+Gestures, sheets, screen moves, the tabs and history, toasts and the pressed
+state. The code is in `web/src/shell/`.
+
+## Sheets
+
+- Every sheet (`Sheet`, the word sheet, the screens below) is one `SheetFrame`.
+  It rises from the bottom in 300 ms and goes down in 250 ms when it closes;
+  only after that it leaves the page. While it goes down it takes no taps and
+  is `inert`: a test or a quick finger could type into a form that was closing.
+- A finger drags a sheet down by any part of it. Let go past a quarter of its
+  height or with a flick (over 0.5 px/ms in the last 100 ms), it closes;
+  otherwise it settles back. A drag that starts in a list scrolled away from
+  its top scrolls the list, a move up or more across than down drags nothing, a
+  second finger puts the sheet back.
+- Escape closes only the sheet on top, and nothing while a confirm dialog is
+  open. The focus goes into the sheet and back to what opened it.
+- Each sheet is a layer of its own in `body`, so the one opened last is on top,
+  whatever it is.
+
+## Screens that are sheets
+
+- Choose categories (02), the word form (10, 14, 28) and import (20, 21, 23)
+  are sheets over the screen they were opened from, as on the design canvas.
+  They keep their own address. The screen under them stays mounted with its
+  state and scroll: Study keeps its deck while a word is edited. Opened by its
+  address, such a sheet lies over `/` (Choose) or `/vocabulary` (the rest).
+- Closing it (✕, Done, a pull down, Escape, the browser back) slides it down,
+  and the screen under it is already there.
+- A pull down or Escape calls the screen's own close: the word form asks
+  "Discard changes?" when something was changed, import leaves all its steps.
+
+## Screen moves
+
+- On a touch screen a screen opened slides in from the right and fades in, and
+  one gone back to slides in from the left, 300 ms. Tabs, a replaced address
+  and a sheet opening or closing move nothing. A back the browser takes moves
+  nothing outside an app from the home screen: Safari draws its own swipe.
+- A pushed screen starts at the top; a screen gone back to gets its scroll
+  back.
+
+## Swipe back
+
+- Only in an app opened from an iPhone's home screen: Safari in a tab and
+  Android have their own back gesture, and both would go back.
+- A finger from the left 24 px drags the screen. The direction is decided in
+  the first 6 px: up or down is the page scroll. Let go past 35% of the width
+  or with a flick, it goes back; otherwise it slides back into place.
+- The swipe does what the screen's back button does (`useSwipeAction`). A
+  screen with no back button, such as a tab screen, has no swipe. It never
+  starts over a sheet or a dialog, or on the study card, which has its own
+  swipe.
+- The screen leaves as a copy of itself, laid over the screen gone back to,
+  which slides in from the left on the copy's clock, as iOS moves both. See
+  [ADR 4](../adr/0004-a-swiped-screen-leaves-as-a-copy.md).
+
+## Tabs and history
+
+- A tab tap goes back to the first entry of the history and puts the tab in its
+  place, so a tab screen is always first: a browser's or Android's back from it
+  has nowhere to go inside the app. A tap on the current tab scrolls it to the
+  top.
+- Inside a nested `<Routes>` `useNavigate` returns once the URL is set, not
+  when the history has moved, so two quick `navigate(-1)` lost one in WebKit.
+  Steps through the history that must follow each other use `go` from
+  `shell/nav.ts`, which waits.
+
+## Study card
+
+- The card follows the finger across; up or down is the page scroll. Let go
+  past 80 px or with a flick, it flies off to its side (right is Got it, left
+  is Missed it / Show again), and the next card comes after it.
+
+## Toasts
+
+- A toast lives 2.5 seconds, 6 with Undo, and goes away at a tap on it or a
+  flick down. It stands over the tab bar where there is one, and over the
+  bottom of the screen elsewhere.
+
+## Pressed state
+
+- A pressed row fills with `pressed` across the whole row, and a tab or a
+  button dims. The press shows 60 ms after the finger lands, so a finger that
+  only starts a scroll leaves no flash. iOS draws `:active` only when the
+  document has a `touchstart` listener, so `main.tsx` adds an empty one.

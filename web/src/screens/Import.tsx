@@ -10,7 +10,7 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
-import { historyIndex, useBack } from '../shell/nav';
+import { go, historyIndex, useBack, useSheetClose } from '../shell/nav';
 import { Segmented } from '../shell/Segmented';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
@@ -72,7 +72,7 @@ export function Import() {
   const category = categoryId === undefined ? undefined : state.categories.get(categoryId);
   const close = useBack('/vocabulary');
   const step: Step = plan === null ? 'pick' : entryStep;
-  const stepBack = () => void navigate(-1);
+  const stepBack = () => void go(-1);
   const openStep = (next: Step) => {
     if (mounted.current) {
       const at = historyIndex() - startIdx;
@@ -84,7 +84,7 @@ export function Import() {
     mounted.current = true;
     if (!rewound.current && historyIndex() > startIdx) {
       rewound.current = true;
-      void navigate(startIdx - historyIndex());
+      void go(startIdx - historyIndex());
     }
     return () => {
       mounted.current = false;
@@ -97,14 +97,30 @@ export function Import() {
     }
     const depth = historyIndex() - startIdx;
     if (depth > 0) {
-      await navigate(-depth);
+      await go(-depth);
     }
     if (startIdx > 0 && target === wanted) {
-      await navigate(-1);
+      await go(-1);
     } else {
-      await navigate(`/vocabulary/${target}`, { replace: true });
+      await go(`/vocabulary/${target}`, { replace: true });
     }
   };
+
+  const exit = async () => {
+    if (!mounted.current) {
+      return;
+    }
+    const depth = historyIndex() - startIdx;
+    if (startIdx > 0) {
+      await go(-(depth + 1));
+      return;
+    }
+    if (depth > 0) {
+      await go(-depth);
+    }
+    await go('/vocabulary', { replace: true });
+  };
+  useSheetClose(() => void exit());
 
   const buildPlan = async (chosen: File, target: Target) => {
     setBusy(true);

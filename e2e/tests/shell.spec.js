@@ -28,6 +28,18 @@ test('the tabs lead to their screens', async ({page}) => {
     await expect(page).toHaveURL(/\/$/);
 });
 
+test('a tab tapped on a nested screen opens at once and leaves no way back', async ({page}) => {
+    await signIn(page);
+    await page.getByTestId('tab-menu').click();
+    await page.getByTestId('menu-settings').click();
+    await expect(page).toHaveURL(/\/settings$/);
+
+    await page.getByTestId('tab-vocabulary').click();
+
+    await expect(page).toHaveURL(/\/vocabulary$/);
+    expect(await page.evaluate(() => window.history.state.idx)).toBe(0);
+});
+
 test('switching the theme recolors the app without a reload', async ({page}) => {
     await signIn(page);
     await page.goto('/settings');

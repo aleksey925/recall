@@ -4,6 +4,13 @@
   background: var(--recall-sheetBackdrop);
   opacity: 0.92;
   z-index: 40;
+  touch-action: none;
+  animation: fade 0.3s ease-out;
+}
+
+.overlay[data-closing],
+.sheet[data-closing] {
+  pointer-events: none;
 }
 
 .sheet {
@@ -17,7 +24,10 @@
   box-sizing: border-box;
   padding: calc(env(safe-area-inset-top) + 40px) 10px calc(env(safe-area-inset-bottom) + 20px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
   z-index: 41;
+  animation: sheetIn 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
   flex-direction: column;
   gap: 40px;
@@ -205,4 +215,35 @@
 .examplePlay:disabled {
   color: var(--recall-textFaint);
   cursor: default;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    translate: 0 100%;
+  }
+}
+
+.close,
+.speak,
+.examplePlay,
+.action {
+  transition: var(--press-out);
+}
+
+.close:active,
+.speak:not(:disabled):active,
+.examplePlay:not(:disabled):active {
+  opacity: 0.5;
+  transition: var(--press-in);
+}
+
+.action:not(:disabled):active {
+  background: var(--recall-pressed);
+  transition: var(--press-in);
 }

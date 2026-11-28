@@ -7,7 +7,7 @@ import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
 import { LangChip } from '../shell/Bits';
-import { useBack } from '../shell/nav';
+import { useBack, useSwipeAction } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
 import { useVoices } from '../tts/useVoices';
@@ -40,6 +40,7 @@ export function Search() {
   const online = useOnline();
   const navigate = useNavigate();
   const leave = useBack('/vocabulary');
+  useSwipeAction(leave);
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
   const [query, setQuery] = useState(text);
