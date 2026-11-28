@@ -49,6 +49,6 @@
 
 .syncing {
   text-align: center;
-  color: var(--recall-textFaint);
+  color: var(--recall-textSecondary);
   font-size: 13px;
 }

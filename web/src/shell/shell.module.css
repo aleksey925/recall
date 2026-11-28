@@ -45,7 +45,7 @@
   width: 90px;
   min-height: 44px;
   font-size: 11px;
-  color: var(--recall-textFaint);
+  color: var(--recall-textSecondary);
 }
 
 .tabActive {
@@ -83,7 +83,8 @@
   align-items: center;
   gap: 14px;
   min-height: 52px;
-  padding: 0;
+  padding: 9px 0;
+  box-sizing: border-box;
   border: 0;
   background: none;
   text-align: left;
