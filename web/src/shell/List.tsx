@@ -6,6 +6,10 @@ import type { WordStatus } from '../learn/status';
 
 import s from './shell.module.css';
 
+export function Header({ children, center = false }: { children: ReactNode; center?: boolean }) {
+  return <header className={center ? `${s.header} ${s.headerCenter}` : s.header}>{children}</header>;
+}
+
 export function Title({ children }: { children: ReactNode }) {
   return <h1 className={s.title}>{children}</h1>;
 }

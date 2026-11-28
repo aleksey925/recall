@@ -8,7 +8,7 @@ import { endSession } from '../offline/session';
 import { applyUpdate, useUpdateReady } from '../offline/update';
 import { confirm, confirmTyping } from '../shell/confirm';
 import { errorText } from '../shell/errors';
-import { Group, Note, Row, Title } from '../shell/List';
+import { Group, Header, Note, Row, Title } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
@@ -69,7 +69,9 @@ export function Menu() {
 
   return (
     <>
-      <Title>{t.menu.title}</Title>
+      <Header>
+        <Title>{t.menu.title}</Title>
+      </Header>
       {update && (
         <Group>
           <Row icon={<ArrowsClockwise size={24} className={ui.check} />} onClick={applyUpdate} testId="update">

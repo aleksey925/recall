@@ -81,12 +81,25 @@
   height: 22px;
 }
 
+.header {
+  height: 58px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headerCenter {
+  justify-content: center;
+}
+
 .title {
   font-size: 34px;
   font-weight: 700;
   line-height: 41px;
   letter-spacing: 0.3px;
-  margin: 12px 0 20px;
+  margin: 0;
 }
 
 .group {

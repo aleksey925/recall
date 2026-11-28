@@ -7,7 +7,7 @@ import { categoryPercent } from '../learn/status';
 import { langName } from '../langs';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { LangChip, OfflineNote } from '../shell/Bits';
-import { Group, Row, Title } from '../shell/List';
+import { Group, Header, Row, Title } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
@@ -62,12 +62,12 @@ export function Vocabulary() {
 
   return (
     <>
-      <div className={v.titleRow}>
+      <Header>
         <Title>{t.screens.vocabulary}</Title>
         <button type="button" className={ui.pill} disabled={!online} onClick={() => navigate('/import')} data-testid="import">
           Import
         </button>
-      </div>
+      </Header>
       <button type="button" className={`${ui.search} ${v.searchButton}`} onClick={() => navigate('/search')} data-testid="search-open">
         <MagnifyingGlass size={20} />
         Search words…
