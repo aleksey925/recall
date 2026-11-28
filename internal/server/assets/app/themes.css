@@ -1,0 +1,99 @@
+:root,
+:root[data-recall-theme="light"] {
+  --recall-bg: #F2F2F7;
+  --recall-card: #FFFFFF;
+  --recall-fill: #F2F2F7;
+  --recall-separator: #E5E5EA;
+  --recall-segmentActive: #FFFFFF;
+  --recall-tabBar: #F9F9F9;
+  --recall-text: #1D1D1F;
+  --recall-textSecondary: #6E6E73;
+  --recall-textTertiary: #48484A;
+  --recall-textFaint: #8E8E93;
+  --recall-control: #C7C7CC;
+  --recall-controlTrack: #D1D1D6;
+  --recall-toggleOff: #E5E5EA;
+  --recall-accent: #5856D6;
+  --recall-accentButton: #5856D6;
+  --recall-onAccent: #FFFFFF;
+  --recall-langChip: #E8E8FD;
+  --recall-langChipText: #4745B8;
+  --recall-chip: #E5E5EA;
+  --recall-chipText: #48484A;
+  --recall-learning: #FF2D55;
+  --recall-review: #FF9500;
+  --recall-mastered: #34C759;
+  --recall-danger: #FF3B30;
+  --recall-overlay: #00000040;
+  --recall-sheetBackdrop: #D1D1D6;
+  --recall-shadow: 0 8px 24px #0000001F;
+  --recall-font-smoothing: auto;
+  color-scheme: light;
+}
+
+:root[data-recall-theme="dark"] {
+  --recall-bg: #0E0E0F;
+  --recall-card: #1C1C1E;
+  --recall-fill: #2A2A2D;
+  --recall-separator: #2C2C2E;
+  --recall-segmentActive: #232326;
+  --recall-tabBar: #161618;
+  --recall-text: #F5F5F7;
+  --recall-textSecondary: #9A9AA0;
+  --recall-textTertiary: #C7C7CC;
+  --recall-textFaint: #8E8E93;
+  --recall-control: #48484A;
+  --recall-controlTrack: #3A3A3C;
+  --recall-toggleOff: #39393D;
+  --recall-accent: #7C8CFF;
+  --recall-accentButton: #6F7FF7;
+  --recall-onAccent: #FFFFFF;
+  --recall-langChip: #26304F;
+  --recall-langChipText: #A9B4FF;
+  --recall-chip: #2B2B2E;
+  --recall-chipText: #C7C7CC;
+  --recall-learning: #E5539A;
+  --recall-review: #F5C84C;
+  --recall-mastered: #3CCF6E;
+  --recall-danger: #FF5A5F;
+  --recall-overlay: #00000073;
+  --recall-sheetBackdrop: #000000;
+  --recall-shadow: 0 8px 24px #00000080;
+  --recall-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-recall-theme]) {
+  --recall-bg: #0E0E0F;
+    --recall-card: #1C1C1E;
+    --recall-fill: #2A2A2D;
+    --recall-separator: #2C2C2E;
+    --recall-segmentActive: #232326;
+    --recall-tabBar: #161618;
+    --recall-text: #F5F5F7;
+    --recall-textSecondary: #9A9AA0;
+    --recall-textTertiary: #C7C7CC;
+    --recall-textFaint: #8E8E93;
+    --recall-control: #48484A;
+    --recall-controlTrack: #3A3A3C;
+    --recall-toggleOff: #39393D;
+    --recall-accent: #7C8CFF;
+    --recall-accentButton: #6F7FF7;
+    --recall-onAccent: #FFFFFF;
+    --recall-langChip: #26304F;
+    --recall-langChipText: #A9B4FF;
+    --recall-chip: #2B2B2E;
+    --recall-chipText: #C7C7CC;
+    --recall-learning: #E5539A;
+    --recall-review: #F5C84C;
+    --recall-mastered: #3CCF6E;
+    --recall-danger: #FF5A5F;
+    --recall-overlay: #00000073;
+    --recall-sheetBackdrop: #000000;
+    --recall-shadow: 0 8px 24px #00000080;
+    --recall-font-smoothing: antialiased;
+    color-scheme: dark;
+  }
+}
+

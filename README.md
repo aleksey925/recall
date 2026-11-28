@@ -1,0 +1,248 @@
+# Recall
+
+[![Release](https://img.shields.io/github/v/release/aleksey925/recall?style=for-the-badge&labelColor=18191D&color=2f80ed)](https://github.com/aleksey925/recall/releases/latest)
+[![License](https://img.shields.io/github/license/aleksey925/recall?style=for-the-badge&labelColor=18191D&color=464A54)](LICENSE)
+![Go](https://img.shields.io/badge/Go-18191D?style=for-the-badge&logo=go&logoColor=00ADD8)
+[![Docker](https://img.shields.io/badge/Docker-18191D?style=for-the-badge&logo=docker&logoColor=2496ED)](#docker)
+![PWA](https://img.shields.io/badge/PWA-18191D?style=for-the-badge&logo=pwa&logoColor=A97BFF)
+
+Flashcards with spaced repetition for words of any language, on your phone.
+
+Recall helps you learn words with cards in both directions: from the language
+you learn to your own and back. It plans each review with FSRS, the scheduler
+built into Anki, so easy words come back rarely and hard ones often. It is made
+for a phone first, works without a network, and keeps all words of a few people
+on one small server of yours.
+
+It ships as one static binary or a Docker image, with one SQLite file for all
+data.
+
+## Features
+
+- **Learn new words, review, or both mixed**, with a daily goal of new words
+- **Both directions**: after the first good review a word is also asked from
+  your language, with typing or a choice of four as other ways to answer
+- **Works without a network**: learning, search and the vocabulary open with no
+  connection; answers are sent when it is back
+- **Fuzzy search** over all words, which ignores accents, case and small typos
+- **Categories** of your own, built-in ones from CSV files on the server, and
+  categories other people share with everyone
+- **Import and export** of CSV files in the ReWord format, with a preview and
+  rules for words you already have
+- **Pictures and examples** for words, with `#highlighted#` parts
+- **Pronunciation** with the voices of your device
+- **Works like a mobile app**: installable to the home screen, light and dark
+  themes
+- **Undo** for deletions, imports and answers
+
+## Why Recall
+
+Recall was made to move a vocabulary out of ReWord and keep learning it on a
+phone, with the data on a server of one's own and no subscription.
+
+**Compared to Anki.** Anki is a general flashcard tool with many card types,
+add-ons and its own sync service. Recall does only vocabulary: a word, its
+translation, a transcription, examples and a picture, with both directions made
+for you. It runs in a browser, so there is nothing to install on each device.
+
+**When something else fits better.** Recall has no statistics, no streaks, no
+card types other than words, no sign-up page (the server owner adds people),
+and no editing of the vocabulary without a network.
+
+## Contents
+
+<!-- toc -->
+
+- [Quick start](#quick-start)
+- [Installation](#installation)
+- [Offline](#offline)
+- [Import and export](#import-and-export)
+- [Configuration](#configuration)
+- [Backups](#backups)
+- [Command line](#command-line)
+- [License](#license)
+
+<!-- tocstop -->
+
+## Quick start
+
+### Try it on your computer
+
+```
+docker run --rm -p 7373:7373 -e AUTH_USERS=alice:alice ghcr.io/aleksey925/recall
+```
+
+Open http://127.0.0.1:7373 and sign in as `alice` with the password `alice`.
+
+- `--rm` - the data lives only inside the container and is gone when it stops.
+- `AUTH_USERS=alice:alice` - one user with a plain password. Recall warns about
+  it in the log; use a hash for real users, see [Users](#users).
+
+### Keep the data
+
+```
+mkdir data
+printf 'alice:%s\n' "$(printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
+docker run -d --name recall -p 7373:7373 -v "$PWD/data:/data" \
+  -e AUTH_USERS_FILE=/data/users ghcr.io/aleksey925/recall
+```
+
+- The second line adds `alice` with the password `my-password` to `data/users`,
+  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person.
+- `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
+  It must be writable for uid 1001.
+
+[`examples/docker-compose.yml`](examples/docker-compose.yml) is the same setup
+for Docker Compose.
+
+## Installation
+
+### Docker
+
+```
+docker pull ghcr.io/aleksey925/recall
+```
+
+The image runs as uid 1001, keeps its data in `/data` and listens on port 7373.
+A health check calls `/ping`.
+
+### From source
+
+You need [mise](https://mise.jdx.dev): it installs Go, Node and the other tools
+in the versions the project uses.
+
+```
+git clone https://github.com/aleksey925/recall
+cd recall
+mise install
+make deps
+make build
+./dist/recall serve --data-dir=./var --auth.users=alice:alice
+```
+
+`make run` does the same with two users, `alice` and `bob` (the password is the
+name), and the built-in categories from `examples/library`.
+
+## Offline
+
+Recall keeps a copy of your words and progress on the device and opens from it,
+with or without a network. The copy is made the first time you sign in.
+
+- With no network you can learn, review, search and look through the
+  vocabulary. Answers wait on the device and go to the server when the network
+  is back; the main screen shows how many are waiting.
+- Adding, changing or deleting words and categories, import, export, settings
+  (except the theme) and signing in or out need a network. Those buttons stay
+  visible but do not work offline.
+- Offline needs HTTPS, or `localhost` / `127.0.0.1` on your computer: browsers
+  run the code that keeps the app on the device only there. Over plain http
+  from another address Recall works only with a network, and Menu says so.
+- Signing out deletes the copy. If answers are still waiting, Recall asks
+  first.
+
+## Import and export
+
+Recall reads and writes CSV files in the ReWord format:
+
+```
+"μπορώ";"боро";"мочь"
+"ο πατέρας";"о патэрас";"отец";"Ο πατέρας μου είναι γιατρός.";"Мой отец врач."
+```
+
+One line per word, no header, `;` between fields, UTF-8. The columns are: the
+word, the transcription, the translation, then pairs of an example and its
+translation. A file can have up to 20,000 lines and 5 MB.
+
+- **Import** (Vocabulary -> `Import`) shows each line first: new, already in
+  your categories, twice in the file, or with an error. For words you already
+  have you choose to skip, update, merge or add them as separate words, for all
+  of them or one by one. One Undo takes the whole import back.
+- **Export** (a category -> `Export to CSV`) writes any category you can see,
+  yours or shared; progress and pictures are not in the file.
+
+## Configuration
+
+Every setting is a command line flag and an environment variable.
+
+| Variable           | Flag                 | Default                  | Meaning                                                                                                              |
+| ------------------ | -------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `LISTEN`           | `--listen`           | `:7373`                  | address to listen on                                                                                                 |
+| `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                               |
+| `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                       |
+| `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                    |
+| `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                           |
+| `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never |
+| `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                        |
+| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of built-in categories, see [Built-in categories](#built-in-categories)                                       |
+| `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                             |
+| `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                             |
+
+### Users
+
+People are listed in the configuration, not in the database. Each line is
+`name:hash`, where the hash comes from `recall hash`:
+
+```
+printf 'my-password' | recall hash
+```
+
+A plain password instead of a hash works too, but Recall then writes a warning
+to the log: it is visible in `docker inspect` and in the process list. In a
+Compose file write every `$` of a hash as `$$`, or keep the users in
+`AUTH_USERS_FILE`.
+
+Removing a user from the list stops them signing in at once; their words stay
+until you run `recall purge-user`.
+
+### Behind a proxy
+
+If Recall runs behind a reverse proxy that serves HTTPS (Caddy, nginx,
+Traefik), let the proxy send `X-Forwarded-Proto: https`. With
+`AUTH_SECURE=auto` Recall then marks the sign-in cookie `Secure`. If the proxy
+cannot send that header, set `AUTH_SECURE=always`.
+
+Wrong passwords are limited by the address of the connection and by the user
+name: 5 tries at once, then one every 12 seconds, and after 10 wrong ones a
+pause of 15 minutes.
+
+### Built-in categories
+
+A built-in category is a CSV file in `LIBRARY_DIR`, at
+`<language>/<category name>.csv`, such as `el/Greetings.csv`. The folder name
+is the language code (`el`, `en`, `pt-BR`). Everyone sees these categories and
+can learn them; nobody can change them in the app.
+
+They are read again at every start. New words are added and empty fields are
+filled; a word removed from the file stays, so nobody loses progress. A file
+with an error is skipped whole, and the reason is in the log.
+
+## Backups
+
+Recall copies the database to `<data dir>/backups/recall-<date>.db` once a day
+and keeps the last 7 (see `BACKUP_EVERY` and `BACKUP_KEEP`). For a copy right
+now, while the server runs:
+
+```
+docker exec recall /opt/app/recall backup --to=/data/now.db
+```
+
+To restore, stop Recall, put the copy in place of `recall.db` in the data
+folder and delete `recall.db-wal` and `recall.db-shm` next to it if they are
+there.
+
+## Command line
+
+```
+recall serve                 run the server (the default command of the image)
+recall hash [password]       print a bcrypt hash; reads the password from stdin when none is given
+recall backup --to=<file>    copy the database while the server runs
+recall purge-user <name>     erase the words, categories and answers of a user; people who learn
+                             their shared categories get their own copies first
+recall --version             print the version
+```
+
+`backup` and `purge-user` take `--data-dir` (or `DATA_DIR`) like the server.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,238 @@
+package db
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func openTemp(t *testing.T) *DB {
+	t.Helper()
+	d, err := Open(context.Background(), filepath.Join(t.TempDir(), "recall.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = d.Close(context.Background()) })
+	return d
+}
+
+func userVersion(t *testing.T, d *DB) int {
+	t.Helper()
+	var v int
+	require.NoError(t, d.W.QueryRowContext(context.Background(), "PRAGMA user_version").Scan(&v))
+	return v
+}
+
+type pragmaValues struct {
+	JournalMode string
+	BusyTimeout int
+	ForeignKeys int
+	Synchronous int
+	TempStore   int
+	QueryOnly   int
+}
+
+func readPragmas(t *testing.T, conn interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) rowScanner
+}) pragmaValues {
+	t.Helper()
+	var p pragmaValues
+	ctx := context.Background()
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&p.JournalMode))
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&p.BusyTimeout))
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&p.ForeignKeys))
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA synchronous").Scan(&p.Synchronous))
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA temp_store").Scan(&p.TempStore))
+	require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA query_only").Scan(&p.QueryOnly))
+	return p
+}
+
+func TestPragmasOnEveryConnection(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	ctx := context.Background()
+	want := pragmaValues{JournalMode: "wal", BusyTimeout: 5000, ForeignKeys: 1, Synchronous: 1, TempStore: 2}
+
+	// act
+	writer, err := d.W.Conn(ctx)
+	require.NoError(t, err)
+	defer writer.Close()
+	readers := make([]pragmaValues, 0, readConns)
+	conns := make([]*sql.Conn, 0, readConns)
+	for range readConns {
+		conn, connErr := d.R.Conn(ctx)
+		require.NoError(t, connErr)
+		conns = append(conns, conn)
+		readers = append(readers, readPragmas(t, sqlConn{conn}))
+	}
+	for _, conn := range conns {
+		require.NoError(t, conn.Close())
+	}
+
+	// assert
+	assert.Equal(t, want, readPragmas(t, sqlConn{writer}))
+	wantReader := want
+	wantReader.QueryOnly = 1
+	for _, got := range readers {
+		assert.Equal(t, wantReader, got)
+	}
+	assert.Equal(t, 1, d.W.Stats().MaxOpenConnections)
+	assert.Equal(t, readConns, d.R.Stats().MaxOpenConnections)
+}
+
+func TestReaderRefusesWrites(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+
+	// act
+	_, err := d.R.ExecContext(context.Background(), "UPDATE meta SET value = 5 WHERE key = 'rev'")
+
+	// assert
+	require.Error(t, err)
+}
+
+func TestMigrateFromScratch(t *testing.T) {
+	// act
+	d := openTemp(t)
+
+	// assert
+	all, err := migrations()
+	require.NoError(t, err)
+	assert.Equal(t, len(all), userVersion(t, d))
+	rows, err := d.R.QueryContext(context.Background(), "SELECT key, value FROM meta ORDER BY key")
+	require.NoError(t, err)
+	defer rows.Close()
+	meta := map[string]int{}
+	for rows.Next() {
+		var key string
+		var value int
+		require.NoError(t, rows.Scan(&key, &value))
+		meta[key] = value
+	}
+	assert.Equal(t, map[string]int{"rev": 0, "min_rev": 0}, meta)
+}
+
+func TestReopenChangesNothing(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	path := filepath.Join(dir, "recall.db")
+	first, err := Open(context.Background(), path)
+	require.NoError(t, err)
+	version := userVersion(t, first)
+	require.NoError(t, first.Close(context.Background()))
+
+	// act
+	second, err := Open(context.Background(), path)
+	require.NoError(t, err)
+	defer second.Close(context.Background())
+
+	// assert
+	assert.Equal(t, version, userVersion(t, second))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	assert.NotContains(t, names, "recall.db.pre-2")
+}
+
+func TestMigrationCopiesTheDatabaseFirst(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	ctx := context.Background()
+	all, err := migrations()
+	require.NoError(t, err)
+	next := migration{version: len(all) + 1, name: "9999_extra.sql", sql: "CREATE TABLE extra (id INTEGER PRIMARY KEY);"}
+
+	// act
+	err = d.migrateWith(ctx, append(all, next))
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, next.version, userVersion(t, d))
+	_, statErr := os.Stat(d.Path() + ".pre-2")
+	require.NoError(t, statErr)
+}
+
+func TestNewerSchemaIsRefused(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	_, err := d.W.ExecContext(context.Background(), "PRAGMA user_version = 99")
+	require.NoError(t, err)
+
+	// act
+	err = d.migrate(context.Background())
+
+	// assert
+	require.ErrorContains(t, err, "newer than this binary")
+}
+
+func TestBackupOpensWithTheData(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	ctx := context.Background()
+	_, err := d.W.ExecContext(ctx, "UPDATE meta SET value = 42 WHERE key = 'rev'")
+	require.NoError(t, err)
+	to := filepath.Join(t.TempDir(), "copy.db")
+
+	// act
+	require.NoError(t, d.Backup(ctx, to))
+
+	// assert
+	copied, err := Open(ctx, to)
+	require.NoError(t, err)
+	defer copied.Close(ctx)
+	var rev int
+	require.NoError(t, copied.R.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = 'rev'").Scan(&rev))
+	assert.Equal(t, 42, rev)
+}
+
+func TestBackupRefusesExistingFile(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	to := filepath.Join(t.TempDir(), "copy.db")
+	require.NoError(t, os.WriteFile(to, []byte("x"), 0o600))
+
+	// act
+	err := d.Backup(context.Background(), to)
+
+	// assert
+	require.ErrorContains(t, err, "already exists")
+}
+
+func TestBackupRotateKeepsTheNewest(t *testing.T) {
+	// arrange
+	d := openTemp(t)
+	dir := filepath.Join(t.TempDir(), "backups")
+	start := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+
+	// act
+	var made []string
+	for i := range 4 {
+		path, err := d.BackupRotate(context.Background(), dir, 2, start.Add(time.Duration(i)*time.Hour))
+		require.NoError(t, err)
+		made = append(made, filepath.Base(path))
+	}
+
+	// assert
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	assert.Equal(t, made[2:], names)
+}
+
+type rowScanner interface{ Scan(dest ...any) error }
+
+type sqlConn struct{ conn *sql.Conn }
+
+func (c sqlConn) QueryRowContext(ctx context.Context, query string, args ...any) rowScanner {
+	return c.conn.QueryRowContext(ctx, query, args...)
+}

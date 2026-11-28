@@ -1,0 +1,134 @@
+package store
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/aleksey925/recall/internal/search"
+)
+
+const UndoTTL = 10 * time.Minute
+
+const (
+	UndoDeleteWord     = "delete_word"
+	UndoDeleteCategory = "delete_category"
+	UndoClearCategory  = "clear_category"
+	UndoResetCategory  = "reset_category"
+	UndoImport         = "import"
+)
+
+func (tx *Tx) SaveUndo(user, kind string, payload any) (string, error) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("encode undo payload: %w", err)
+	}
+	id := newID()
+	if _, err = tx.exec("INSERT INTO undo_log (id, user_name, kind, payload, expires_at) VALUES (?, ?, ?, ?, ?)",
+		id, user, kind, string(data), tx.now+int64(UndoTTL/time.Second)); err != nil {
+		return "", fmt.Errorf("save undo: %w", err)
+	}
+	return id, nil
+}
+
+func (tx *Tx) TakeUndo(user, id string) (string, json.RawMessage, error) {
+	var kind, payload string
+	var expiresAt int64
+	err := tx.queryRow("SELECT kind, payload, expires_at FROM undo_log WHERE id = ? AND user_name = ?", id, user).
+		Scan(&kind, &payload, &expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil, ErrNotFound
+	}
+	if err != nil {
+		return "", nil, fmt.Errorf("read undo: %w", err)
+	}
+	if _, err = tx.exec("DELETE FROM undo_log WHERE id = ?", id); err != nil {
+		return "", nil, err
+	}
+	if expiresAt < tx.now {
+		return "", nil, ErrNotFound
+	}
+	return kind, json.RawMessage(payload), nil
+}
+
+func (tx *Tx) Undo(user, id string) error {
+	kind, payload, err := tx.TakeUndo(user, id)
+	if err != nil {
+		return err
+	}
+	var removed Removed
+	if kind != UndoImport {
+		if err = json.Unmarshal(payload, &removed); err != nil {
+			return fmt.Errorf("decode undo payload: %w", err)
+		}
+	}
+	switch kind {
+	case UndoDeleteCategory:
+		if restoreErr := tx.restoreCategory(user, removed.CategoryID); restoreErr != nil {
+			return restoreErr
+		}
+	case UndoClearCategory:
+		if len(removed.Words) > 0 {
+			var categoryID int64
+			if err = tx.queryRow("SELECT category_id FROM words WHERE id = ?", removed.Words[0]).Scan(&categoryID); err != nil {
+				return fmt.Errorf("read the cleared category: %w", err)
+			}
+			if _, err = tx.OwnCategory(user, categoryID); err != nil {
+				return err
+			}
+		}
+	case UndoDeleteWord, UndoResetCategory:
+	case UndoImport:
+		return tx.undoImport(user, payload)
+	default:
+		return fmt.Errorf("unknown undo kind %q", kind)
+	}
+	return tx.restore(removed)
+}
+
+func (tx *Tx) restoreCategory(user string, id int64) error {
+	c, err := tx.categoryRow(id)
+	if err != nil {
+		return err
+	}
+	if !c.OwnedBy(user) {
+		return ErrNotFound
+	}
+	if c.DeletedAt == nil {
+		return nil
+	}
+	name, err := tx.freeName(user, c.Lang, c.Name)
+	if err != nil {
+		return err
+	}
+	_, err = tx.exec(`UPDATE categories SET deleted_at = NULL, name = ?, name_norm = ?, updated_at = ?, rev = ? WHERE id = ?`,
+		name, search.Norm(name), tx.now, tx.rev, id)
+	return err
+}
+
+func (tx *Tx) restore(r Removed) error {
+	for _, wordID := range r.Words {
+		if _, err := tx.exec(`UPDATE words SET deleted_at = NULL, updated_at = ?, rev = ?
+			WHERE id = ? AND deleted_at IS NOT NULL
+			AND category_id IN (SELECT id FROM categories WHERE deleted_at IS NULL)`, tx.now, tx.rev, wordID); err != nil {
+			return err
+		}
+	}
+	for _, k := range r.Cards {
+		if _, err := tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
+			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL
+			AND word_id IN (SELECT id FROM words WHERE deleted_at IS NULL)`,
+			tx.now, tx.rev, k.User, k.WordID, k.Direction); err != nil {
+			return err
+		}
+	}
+	for _, m := range r.Study {
+		if _, err := tx.exec(`UPDATE study_set SET removed = 0, added_at = ?, rev = ?
+			WHERE user_name = ? AND category_id = ? AND removed = 1`, m.AddedAt, tx.rev, m.User, r.CategoryID); err != nil {
+			return err
+		}
+	}
+	return nil
+}

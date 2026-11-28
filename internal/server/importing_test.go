@@ -1,0 +1,306 @@
+package server
+
+import (
+	"bytes"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/aleksey925/recall/internal/store"
+)
+
+func (ts *testServer) plan(s session, csv string, fields map[string]string) *httptest.ResponseRecorder {
+	ts.t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, err := mw.CreateFormFile("file", "greek_verbs.csv")
+	require.NoError(ts.t, err)
+	_, _ = part.Write([]byte(csv))
+	for k, v := range fields {
+		require.NoError(ts.t, mw.WriteField(k, v))
+	}
+	require.NoError(ts.t, mw.Close())
+	return ts.do(http.MethodPost, "/api/import/plan", &body, s.write, func(r *http.Request) {
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+	})
+}
+
+func statuses(p importPlan) []string {
+	res := make([]string, 0, len(p.Rows))
+	for _, row := range p.Rows {
+		res = append(res, row.Status)
+	}
+	return res
+}
+
+const importFile = `"μπορώ";"боро";"мочь"
+"ξέρω";"ксэро";"знать, уметь";"Το ξέρω.";"Я это знаю."
+"μένω";"мэно";"жить, оставаться"
+"ΜΠΟΡΏ";"";"мочь"
+"τρώω";"троо";""
+`
+
+func seedVerbs(t *testing.T, ts *testServer, s session) int64 {
+	t.Helper()
+	c := ts.mkCategory(s, "Verbs")
+	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+`,"term":"ξέρω","translation":"знать","examples":[]}`)
+	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+
+		`,"term":"μένω","transcription":"мэно","translation":"жить, оставаться","examples":[]}`)
+	return c
+}
+
+func TestImportPlanStatuses(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	c := seedVerbs(t, ts, s)
+
+	// act
+	rec := ts.plan(s, importFile, map[string]string{"category_id": strconv.FormatInt(c, 10)})
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	p := decode[importPlan](t, rec)
+	assert.Equal(t, []string{StatusNew, StatusDuplicate, StatusSame, StatusInFileDup, StatusError}, statuses(p))
+	assert.Equal(t, "no translation", p.Rows[4].Error)
+	assert.Equal(t, "greek_verbs.csv", p.FileName)
+	require.Len(t, p.Rows[1].Existing, 1)
+	assert.Equal(t, "знать", p.Rows[1].Existing[0].Translation)
+}
+
+func TestImportPlanErrors(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	ts.mkCategory(s, "Verbs")
+	tests := []struct {
+		name   string
+		csv    string
+		fields map[string]string
+		status int
+		code   string
+	}{
+		{name: "taken name", csv: importFile, fields: map[string]string{"name": "verbs", "lang": "el"}, status: http.StatusConflict,
+			code: "name_taken"},
+		{name: "not utf-8", csv: "\xcf\xf0;\xe8\n", fields: map[string]string{"name": "New", "lang": "el"},
+			status: http.StatusBadRequest, code: "validation"},
+		{name: "unknown category", csv: importFile, fields: map[string]string{"category_id": "999"}, status: http.StatusNotFound,
+			code: "not_found"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// act
+			rec := ts.plan(s, tt.csv, tt.fields)
+
+			// assert
+			assert.Equal(t, tt.status, rec.Code, rec.Body.String())
+			assert.Equal(t, tt.code, decode[errorBody](t, rec).Error.Code)
+		})
+	}
+}
+
+func wordsOf(t *testing.T, ts *testServer, user string, categoryID int64) map[string]store.Word {
+	t.Helper()
+	_, words, err := ts.store.CategoryWords(t.Context(), user, categoryID)
+	require.NoError(t, err)
+	res := map[string]store.Word{}
+	for _, w := range words {
+		res[w.Term] = w
+	}
+	return res
+}
+
+func TestImportApplyRules(t *testing.T) {
+	tests := []struct {
+		name      string
+		rule      string
+		overrides map[string]string
+		check     func(t *testing.T, words map[string]store.Word, sum store.ImportSummary)
+	}{
+		{name: "skip", rule: "skip", check: func(t *testing.T, words map[string]store.Word, sum store.ImportSummary) {
+			assert.Equal(t, "знать", words["ξέρω"].Translation)
+			assert.Equal(t, store.ImportSummary{CategoryID: sum.CategoryID, Added: 1, Skipped: 1}, sum)
+		}},
+		{name: "update", rule: "update", check: func(t *testing.T, words map[string]store.Word, _ store.ImportSummary) {
+			assert.Equal(t, "знать, уметь", words["ξέρω"].Translation)
+			assert.Equal(t, "ксэро", words["ξέρω"].Transcription)
+			assert.Len(t, words["ξέρω"].Examples, 1)
+		}},
+		{name: "merge", rule: "merge", check: func(t *testing.T, words map[string]store.Word, _ store.ImportSummary) {
+			assert.Equal(t, "знать", words["ξέρω"].Translation)
+			assert.Equal(t, "ксэро", words["ξέρω"].Transcription)
+			assert.Len(t, words["ξέρω"].Examples, 1)
+		}},
+		{name: "add", rule: "add", check: func(t *testing.T, words map[string]store.Word, sum store.ImportSummary) {
+			assert.Equal(t, 2, sum.Added)
+		}},
+		{name: "override one line", rule: "skip", overrides: map[string]string{"2": "update"},
+			check: func(t *testing.T, words map[string]store.Word, _ store.ImportSummary) {
+				assert.Equal(t, "знать, уметь", words["ξέρω"].Translation)
+			}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			ts := newTestServer(t)
+			s := ts.login(alice)
+			c := seedVerbs(t, ts, s)
+			p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"category_id": strconv.FormatInt(c, 10)}))
+			overrides := "{}"
+			if tt.overrides != nil {
+				overrides = `{"2":"` + tt.overrides["2"] + `"}`
+			}
+
+			// act
+			rec := ts.call(s, http.MethodPost, "/api/import/apply",
+				`{"plan_id":"`+p.ID+`","lines":[1,2,5],"rule":"`+tt.rule+`","overrides":`+overrides+`}`)
+
+			// assert
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			res := decode[struct {
+				Summary store.ImportSummary `json:"summary"`
+			}](t, rec)
+			tt.check(t, wordsOf(t, ts, alice, c), res.Summary)
+		})
+	}
+}
+
+func TestImportApplyTwiceAndExpired(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
+	old := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Other", "lang": "el"}))
+	ts.web.plans.items[old.ID].created = time.Now().Add(-planTTL - time.Minute)
+	body := `{"plan_id":"` + p.ID + `","lines":[1,2,3],"rule":"skip","start_learning":true}`
+
+	// act
+	first := ts.call(s, http.MethodPost, "/api/import/apply", body)
+	second := ts.call(s, http.MethodPost, "/api/import/apply", body)
+	expired := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+old.ID+`","lines":[1]}`)
+
+	// assert
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	assert.Equal(t, http.StatusGone, second.Code)
+	assert.Equal(t, "plan_expired", decode[errorBody](t, second).Error.Code)
+	assert.Equal(t, http.StatusGone, expired.Code)
+	changes := decode[writeResponse](t, first).Changes
+	assert.Len(t, changes["categories"], 1)
+	assert.Len(t, changes["words"], 3)
+	assert.Len(t, changes["study_set"], 1)
+}
+
+func TestImportUndo(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	c := seedVerbs(t, ts, s)
+	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"category_id": strconv.FormatInt(c, 10)}))
+	applied := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[1,2],"rule":"update"}`)
+	undoID := decode[writeResponse](t, applied).UndoID
+
+	// act
+	rec := ts.call(s, http.MethodPost, "/api/undo/"+undoID, "")
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	words := wordsOf(t, ts, alice, c)
+	assert.Len(t, words, 2)
+	assert.Equal(t, "знать", words["ξέρω"].Translation)
+}
+
+func TestImportUndoRemovesANewCategory(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
+	applied := decode[writeResponse](t, ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[1]}`))
+
+	// act
+	rec := ts.call(s, http.MethodPost, "/api/undo/"+applied.UndoID, "")
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code)
+	snap := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, s.apply))
+	assert.Empty(t, snap["categories"])
+}
+
+func TestExportThenImportGivesTheSameWords(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	c := seedVerbs(t, ts, s)
+	ts.call(s, http.MethodPost, "/api/words", `{"category_id":`+strconv.FormatInt(c, 10)+
+		`,"term":"πίνω","translation":"пить","examples":[{"text":"Πίνω #νερό#.","translation":"Я пью воду."}]}`)
+
+	// act
+	export := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", c), nil, s.apply)
+	p := decode[importPlan](t, ts.plan(s, export.Body.String(), map[string]string{"name": "Copy", "lang": "el"}))
+	lines := make([]string, 0, len(p.Rows))
+	for _, row := range p.Rows {
+		lines = append(lines, strconv.Itoa(row.Line))
+	}
+	applied := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[`+strings.Join(lines, ",")+`],"rule":"add"}`)
+
+	// assert
+	require.Equal(t, http.StatusOK, export.Code)
+	assert.Equal(t, "attachment; filename=Verbs.csv; filename*=UTF-8''Verbs.csv", export.Header().Get("Content-Disposition"))
+	res := decode[struct {
+		Summary store.ImportSummary `json:"summary"`
+	}](t, applied)
+	original := wordsOf(t, ts, alice, c)
+	copied := wordsOf(t, ts, alice, res.Summary.CategoryID)
+	require.Len(t, copied, len(original))
+	for term, w := range original {
+		assert.Equal(t, w.Translation, copied[term].Translation)
+		assert.Equal(t, w.Transcription, copied[term].Transcription)
+		assert.Equal(t, w.Examples, copied[term].Examples)
+	}
+}
+
+func TestExportFileNameIsSafe(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	c := ts.mkCategory(s, "Греческий: глаголы/1")
+
+	// act
+	rec := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", c), nil, s.apply)
+
+	// assert
+	assert.Contains(t, rec.Header().Get("Content-Disposition"),
+		"filename*=UTF-8''%D0%93%D1%80%D0%B5%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%20%D0%B3%D0%BB%D0%B0%D0%B3%D0%BE%D0%BB%D1%8B_1.csv")
+	assert.Empty(t, rec.Body.String())
+}
+
+func TestBobAndAlicesImportAndExport(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	a := ts.login(alice)
+	b := ts.login(bob)
+	private := ts.mkCategory(a, "Private")
+	shared := ts.mkCategory(a, "Shared")
+	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", shared), `{"shared":true}`)
+	alicePlan := decode[importPlan](t, ts.plan(a, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
+
+	// act
+	intoPrivate := ts.plan(b, importFile, map[string]string{"category_id": strconv.FormatInt(private, 10)})
+	intoShared := ts.plan(b, importFile, map[string]string{"category_id": strconv.FormatInt(shared, 10)})
+	exportPrivate := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", private), nil, b.apply)
+	exportShared := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", shared), nil, b.apply)
+	useAlicesPlan := ts.call(b, http.MethodPost, "/api/import/apply", `{"plan_id":"`+alicePlan.ID+`","lines":[1]}`)
+
+	// assert
+	assert.Equal(t, http.StatusNotFound, intoPrivate.Code)
+	assert.Equal(t, http.StatusForbidden, intoShared.Code)
+	assert.Equal(t, http.StatusNotFound, exportPrivate.Code)
+	assert.Equal(t, http.StatusOK, exportShared.Code)
+	assert.Equal(t, http.StatusGone, useAlicesPlan.Code)
+}

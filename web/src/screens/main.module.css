@@ -1,0 +1,54 @@
+.main {
+  padding-top: 46px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logo {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  margin-bottom: 22px;
+}
+
+.accent {
+  color: var(--recall-accent);
+}
+
+.label {
+  font-size: 13px;
+  color: var(--recall-textSecondary);
+  padding: 0 16px;
+}
+
+.chips {
+  display: flex;
+  gap: 4px;
+}
+
+.learn {
+  color: var(--recall-learning);
+}
+
+.review {
+  color: var(--recall-review);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--recall-card);
+  color: var(--recall-textSecondary);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.syncing {
+  text-align: center;
+  color: var(--recall-textSecondary);
+  font-size: 13px;
+}

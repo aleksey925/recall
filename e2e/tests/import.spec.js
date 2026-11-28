@@ -1,0 +1,48 @@
+const {expect, test} = require('@playwright/test');
+
+const {signIn} = require('../support/session');
+
+const csvFor = (tag) => `"μπορώ ${tag}";"боро";"мочь"\n"ξέρω ${tag}";"ксэро";"знать";"Το ξέρω.";"Я знаю."\n"τρώω";"троо";""\n`;
+
+test('a CSV file is imported into a new category and exported back', async ({page}, info) => {
+    await signIn(page);
+    const name = `Imported ${info.project.name}`;
+    await page.goto('/import');
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(name);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+
+    await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(info.project.name))});
+
+    await expect(page.getByTestId('import-preview')).toBeVisible();
+    await expect(page.locator('[data-testid=import-row][data-status=error]')).toContainText('no translation');
+    await expect(page.getByTestId('import-apply')).toHaveText('Import 2 words');
+    await page.getByTestId('import-apply').click();
+
+    await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    await expect(page.getByTestId('word-row')).toHaveCount(2);
+    await expect(page.getByTestId('toast')).toContainText('Imported 2 new');
+
+    const download = page.waitForEvent('download');
+    await page.getByTestId('export').click();
+    const file = await download;
+    expect(file.suggestedFilename().replaceAll("_", " ")).toBe(`${name}.csv`);
+});
+
+test('an import is undone from its toast', async ({page}, info) => {
+    await signIn(page, 'bob');
+    await page.goto('/import');
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`Undo import ${info.project.name}`);
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('category-save').click();
+    await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`undo ${info.project.name}`))});
+    await page.getByTestId('import-apply').click();
+    await expect(page.getByTestId('word-row')).toHaveCount(2);
+
+    await page.getByTestId('toast-undo').click();
+
+    await page.goto('/vocabulary');
+    await expect(page.getByTestId('category-row').filter({hasText: `Undo import ${info.project.name}`})).toHaveCount(0);
+});

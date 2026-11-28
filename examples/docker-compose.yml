@@ -1,0 +1,12 @@
+# create ./data/users first, one "name:hash" line per person:
+#   printf 'alice:%s\n' "$(printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
+# The folder must be writable for uid 1001.
+services:
+  recall:
+    image: ghcr.io/aleksey925/recall:latest
+    restart: unless-stopped
+    ports: ["7373:7373"]
+    volumes: ["./data:/data", "./library:/library:ro"]
+    environment:
+      AUTH_USERS_FILE: /data/users
+      LIBRARY_DIR: /library
