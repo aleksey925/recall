@@ -41,6 +41,7 @@ test('words and categories are edited, undone and seen in a second tab', async (
         await addWord(page, term, tr, true);
     }
     await expect(other.getByTestId('word-row')).toHaveCount(3);
+    await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
 
     await page.getByTestId('edit-category').click();
     await page.getByTestId('category-name').fill(`Glagoly ${suffix}`);
