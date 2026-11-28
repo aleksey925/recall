@@ -1,16 +1,12 @@
 import { reducedMotion, screenEasing } from '../shell/motion';
 
 export type Side = 'left' | 'right';
-export type Enter = 'next' | 'back';
 
-export const holdMs = 120;
-const exitMs = 280;
-const enterMs = 250;
-const backMs = 370;
+export const holdMs = 80;
+const exitMs = 160;
+const enterMs = 370;
 const crossFadeMs = 150;
-const overlap = 0.6;
-const easeIn = 'cubic-bezier(0.4, 0, 1, 1)';
-const easeOut = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const easeInQuad = 'cubic-bezier(0.55, 0.085, 0.68, 0.53)';
 
 function leaveCopy(card: HTMLElement): HTMLElement {
   const copy = card.cloneNode(true) as HTMLElement;
@@ -35,29 +31,19 @@ export function flyOut(card: HTMLElement, side: Side): number {
     return 0;
   }
   const sign = side === 'left' ? -1 : 1;
-  const frames = [
-    { transform: 'none', opacity: 1 },
-    { transform: `translate(${120 * sign}%, 20px) rotate(${12 * sign}deg)`, opacity: 0 },
-  ];
   copy.style.transformOrigin = '50% 100%';
-  void copy.animate(frames, { duration: exitMs, easing: easeIn, fill: 'forwards' }).finished.then(remove, remove);
-  return exitMs * overlap;
+  const frames = [{ transform: 'none' }, { transform: `translate(${120 * sign}%, 20px) rotate(${12 * sign}deg)` }];
+  void copy.animate(frames, { duration: exitMs, easing: easeInQuad, fill: 'forwards' }).finished.then(remove, remove);
+  return exitMs;
 }
 
-export function enterCard(card: HTMLElement, enter: Enter): Animation {
+export function enterCard(card: HTMLElement): Animation {
   if (reducedMotion()) {
     return card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: crossFadeMs, fill: 'backwards' });
   }
-  if (enter === 'back') {
-    return card.animate([{ opacity: 0, transform: 'scale(0.83)' }, { opacity: 1, transform: 'none' }], {
-      duration: backMs,
-      easing: screenEasing,
-      fill: 'backwards',
-    });
-  }
-  return card.animate([{ opacity: 0, transform: 'translateY(16px) scale(0.92)' }, { opacity: 1, transform: 'none' }], {
+  return card.animate([{ opacity: 0, transform: 'scale(0.83)' }, { opacity: 1, transform: 'none' }], {
     duration: enterMs,
-    easing: easeOut,
+    easing: screenEasing,
     fill: 'backwards',
   });
 }

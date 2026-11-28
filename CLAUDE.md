@@ -82,7 +82,7 @@ Before changing a part, read its doc:
   categories, category and word actions, word form screens:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
-  history, the study card swipe, toasts, the pressed state:
+  history, the study card motion, toasts, the pressed state:
   [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)
 - how to install and configure the server: [README](README.md)

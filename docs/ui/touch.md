@@ -70,8 +70,7 @@ and the keyboard. The code is in `web/src/shell/`.
   or with a flick, it goes back; otherwise it slides back into place.
 - The swipe does what the screen's back button does (`useSwipeAction`). A
   screen with no back button, such as a tab screen, has no swipe. It never
-  starts over a sheet or a dialog, or on the study card, which has its own
-  swipe.
+  starts over a sheet or a dialog.
 - The screen leaves as a copy of itself, laid over the screen gone back to,
   which slides in from the left on the copy's clock, as iOS moves both. See
   [ADR 4](../adr/0004-a-swiped-screen-leaves-as-a-copy.md).
@@ -89,19 +88,17 @@ and the keyboard. The code is in `web/src/shell/`.
 
 ## Study card
 
-- The card follows the finger across; up or down is the page scroll. Let go
-  past 80 px or with a flick, it flies off to its side (right is Got it, left
-  is Missed it / Show again), and the next card comes after it.
-- Where the browser can vibrate (Android), a short tick marks the moment the
-  card passes 80 px.
-- A tap on Got it fills it green, on Missed it / Show again red, at once. After
-  120 ms the card flies toward the side of the button (Got it left, Missed it
-  right), turning 12° around its bottom center, in 280 ms; at 60% of that the
-  next card grows in from 0.92 and fades in, in 250 ms. The answer is recorded
-  and the counter changes when the next card appears; leaving the screen during
-  the flight still records it. A swiped card gets only the next card's entry.
-- Undo takes the current card away at once, and the previous one grows from
-  0.83 around its center and fades in, in 370 ms, slower than a next card.
+- The card has no swipe: an answer is only a tap on Got it or Missed it / Show
+  again.
+- A button fills green (Got it) or red (Missed it / Show again) as soon as it
+  is touched. 80 ms after the tap the card flies toward the side of the button
+  (Got it left, Missed it right), speeding up and turning 12° around its bottom
+  center, in 160 ms. When it is gone, the next card grows from 0.83 around its
+  center and fades in, in 370 ms. The answer is recorded and the counter
+  changes when the next card appears; leaving the screen during the flight
+  still records it.
+- Undo takes the current card away at once, and the previous one comes in as a
+  next card does.
 - The flying card is a copy of the card (`web/src/screens/cardMotion.ts`), as
   in [ADR 4](../adr/0004-a-swiped-screen-leaves-as-a-copy.md), so the next card
   can take its place while it flies. Answers and Undo are ignored while a card

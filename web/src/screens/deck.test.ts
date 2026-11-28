@@ -6,7 +6,7 @@ import { mixedReviewsPerNew } from '../learn/queue';
 import { card, category, settings, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
-import { Deck } from './Study';
+import { Deck, type Item } from './Study';
 
 const later = 2 ** 40;
 
@@ -94,17 +94,81 @@ describe('Deck', () => {
     expect(next).toEqual({ kind: 'review', wordId: 1, direction: 'fwd' });
   });
 
-  test('review mode with no due card shows a card missed in this session again', () => {
+  test('a card missed in review comes back after four other cards and in every round until it is got', () => {
+    // arrange
+    const copy = copyWith([card(1), card(2), card(3), card(4), card(5)]);
+    const deck = new Deck();
+    const missed = deck.next('review', copy.state) as Item;
+    const kinds = [deck.answer(missed, false)?.action];
+
+    // act
+    for (let i = 0; i < 4; i++) {
+      kinds.push(deck.answer(deck.next('review', copy.state) as Item, true)?.action);
+    }
+    const back = deck.next('review', copy.state);
+    kinds.push(deck.answer(back as Item, false)?.action);
+    const again = deck.next('review', copy.state);
+    kinds.push(deck.answer(again as Item, true)?.action);
+
+    // assert
+    expect(back).toEqual({ ...missed, retrain: true });
+    expect(again).toEqual({ ...missed, retrain: true });
+    expect(kinds).toEqual(['missed', 'got', 'got', 'got', 'got', undefined, undefined]);
+    expect(deck.next('review', copy.state)).toBe('no-review');
+  });
+
+  test('only Got it counts a review, and a missed card stays in the rest of the bar until it is got', () => {
+    // arrange
+    const copy = copyWith([card(1), card(2)]);
+    const deck = new Deck();
+    const seen: [number, number][] = [];
+
+    // act
+    deck.answer(deck.next('review', copy.state) as Item, false);
+    seen.push([deck.reviewed, deck.progress(1)]);
+    deck.answer(deck.next('review', copy.state) as Item, true);
+    seen.push([deck.reviewed, deck.progress(0)]);
+    deck.answer(deck.next('review', copy.state) as Item, true);
+    seen.push([deck.reviewed, deck.progress(0)]);
+    deck.undo();
+    seen.push([deck.reviewed, deck.progress(0)]);
+
+    // assert
+    expect(seen).toEqual([
+      [0, 0],
+      [1, 0.5],
+      [2, 1],
+      [1, 0.5],
+    ]);
+  });
+
+  test('undo of Got it on a missed card puts it back in the pile', () => {
     // arrange
     const copy = copyWith([card(1, { due_at: later })]);
     const deck = new Deck();
-    deck.retrain.push({ kind: 'review', wordId: 1, direction: 'fwd', retrain: true });
+    const item: Item = { kind: 'review', wordId: 1, direction: 'fwd', retrain: true };
+    deck.again.push({ item, at: 0 });
+    deck.answer(item, true);
 
     // act
-    const next = deck.next('review', copy.state);
+    deck.undo();
 
     // assert
-    expect(next).toEqual(deck.retrain[0]);
+    expect(deck.next('review', copy.state)).toEqual(item);
+  });
+
+  test('learn mode shows the Show again words before the daily goal', () => {
+    // arrange
+    const copy = copyWith([card(1, { learned_at: Math.floor(Date.now() / 1000), due_at: later })], 1);
+    const deck = new Deck();
+    const item: Item = { kind: 'new', wordId: 2, direction: 'fwd' };
+    deck.again.push({ item, at: 10 });
+
+    // act
+    const next = deck.next('learn', copy.state);
+
+    // assert
+    expect(next).toEqual(item);
   });
 
   test('mixed mode shows a new word after enough reviews', () => {

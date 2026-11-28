@@ -38,15 +38,14 @@ import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
 
-import { type Enter, enterCard, flyOut, holdMs, type Side } from './cardMotion';
+import { enterCard, flyOut, holdMs, type Side } from './cardMotion';
 import { CopySheet } from './CopySheet';
 import { Examples } from './Examples';
 import st from './study.module.css';
-import { useCardSwipe } from './useCardSwipe';
 
 type Mode = 'learn' | 'review' | 'mixed';
 
-interface Item {
+export interface Item {
   kind: 'new' | 'review';
   wordId: number;
   direction: Direction;
@@ -96,23 +95,22 @@ export class Deck {
   answered = new Set<string>();
   later = new Set<number>();
   again: { item: Item; at: number }[] = [];
-  retrain: Item[] = [];
   history: Entry[] = [];
 
   next(mode: Mode, state: LocalState): Item | Done {
     const newItem = (id: number): Item => ({ kind: 'new', wordId: id, direction: 'fwd' });
     const reviewItem = (c: Card): Item => ({ kind: 'review', wordId: c.word_id, direction: c.direction });
-    if (mode === 'review') {
-      const first = this.reviews(state)[0];
-      return first === undefined ? (this.retrain[0] ?? 'no-review') : reviewItem(first);
-    }
     const dueAgain = this.again.find((a) => a.at <= this.shown);
     if (dueAgain !== undefined) {
       return dueAgain.item;
     }
+    if (mode === 'review') {
+      const first = this.reviews(state)[0];
+      return first === undefined ? (this.again[0]?.item ?? 'no-review') : reviewItem(first);
+    }
     const goal = learnedToday(state) >= state.settings.daily_goal && !this.keepGoing;
     if (mode === 'learn' && goal) {
-      return 'goal';
+      return this.again[0]?.item ?? 'goal';
     }
     const fresh = this.fresh(state);
     if (mode === 'learn') {
@@ -130,7 +128,65 @@ export class Deck {
     if (reviews[0] !== undefined) {
       return reviewItem(reviews[0]);
     }
-    return this.again[0]?.item ?? this.retrain[0] ?? (goal ? 'goal' : 'no-review');
+    return this.again[0]?.item ?? (goal ? 'goal' : 'no-review');
+  }
+
+  answer(item: Item, good: boolean): Action | null {
+    const key = itemKey(item);
+    this.shown++;
+    this.again = this.again.filter((a) => itemKey(a.item) !== key);
+    if (!good && (item.kind === 'new' || item.retrain === true)) {
+      this.again.push({ item, at: this.shown + againAfter });
+      this.history.push({ item, action: null, outcome: 'again' });
+      return null;
+    }
+    if (item.kind === 'review' && good) {
+      this.reviewed++;
+    }
+    if (item.retrain === true) {
+      this.history.push({ item, action: null, outcome: 'skipped' });
+      return null;
+    }
+    this.answered.add(key);
+    if (item.kind === 'review') {
+      this.sinceNew++;
+    } else {
+      this.sinceNew = 0;
+    }
+    if (item.kind === 'review' && !good) {
+      this.again.push({ item: { ...item, retrain: true }, at: this.shown + againAfter });
+    }
+    const action = newAction(good ? 'got' : 'missed', { word_id: item.wordId, direction: item.direction });
+    this.history.push({ item, action, outcome: item.kind === 'review' && !good ? 'retrain' : 'answered' });
+    return action;
+  }
+
+  undo(): Entry | undefined {
+    const entry = this.history.pop();
+    if (entry === undefined) {
+      return undefined;
+    }
+    const key = itemKey(entry.item);
+    if (entry.outcome === 'menu') {
+      this.later.delete(entry.item.wordId);
+    } else {
+      this.shown = Math.max(0, this.shown - 1);
+    }
+    this.again = this.again.filter((a) => itemKey(a.item) !== key);
+    if (entry.item.retrain === true) {
+      this.again.push({ item: entry.item, at: this.shown });
+    } else {
+      this.answered.delete(key);
+    }
+    if (entry.item.kind === 'review' && (entry.outcome === 'answered' || entry.outcome === 'skipped')) {
+      this.reviewed = Math.max(0, this.reviewed - 1);
+    }
+    return entry;
+  }
+
+  progress(due: number): number {
+    const missed = this.again.filter((a) => a.item.retrain === true).length;
+    return this.reviewed / Math.max(1, this.reviewed + due + missed);
   }
 
   private fresh(state: LocalState): number[] {
@@ -162,7 +218,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const [pressed, setPressed] = useState<boolean | null>(null);
   const touched = useRef(false);
   const cardNode = useRef<HTMLDivElement>(null);
-  const enter = useRef<Enter | null>(null);
+  const animateIn = useRef(false);
   const busy = useRef(false);
   const timer = useRef<number | null>(null);
   const pending = useRef<(() => void) | null>(null);
@@ -170,7 +226,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const advance = (animate = true) => {
     setRevealed(false);
     setPressed(null);
-    enter.current = animate ? 'next' : null;
+    animateIn.current = animate;
     setSerial((n) => n + 1);
     setCurrent(deck.next(mode, session.copy.state));
   };
@@ -200,8 +256,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
 
   useLayoutEffect(() => {
     const node = cardNode.current;
-    const from = enter.current;
-    if (node === null || from === null) {
+    if (node === null || !animateIn.current) {
       busy.current = false;
       return;
     }
@@ -209,7 +264,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     const release = () => {
       busy.current = false;
     };
-    void enterCard(node, from).finished.then(release, release);
+    void enterCard(node).finished.then(release, release);
   }, [serial]);
 
   useEffect(() => {
@@ -242,34 +297,10 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     if (item === null) {
       return;
     }
-    const d = deck;
-    d.shown++;
-    d.again = d.again.filter((a) => itemKey(a.item) !== itemKey(item));
-    if (item.retrain === true) {
-      d.retrain = d.retrain.filter((r) => itemKey(r) !== itemKey(item));
-      d.history.push({ item, action: null, outcome: 'skipped' });
-      advance();
-      return;
+    const action = deck.answer(item, good);
+    if (action !== null) {
+      void session.sync.enqueue(action);
     }
-    if (item.kind === 'new' && !good) {
-      d.again.push({ item, at: d.shown + againAfter });
-      d.history.push({ item, action: null, outcome: 'again' });
-      advance();
-      return;
-    }
-    d.answered.add(itemKey(item));
-    if (item.kind === 'review') {
-      d.reviewed++;
-      d.sinceNew++;
-    } else {
-      d.sinceNew = 0;
-    }
-    if (item.kind === 'review' && !good) {
-      d.retrain.push({ ...item, retrain: true });
-    }
-    const action = newAction(good ? 'got' : 'missed', { word_id: item.wordId, direction: item.direction });
-    void session.sync.enqueue(action);
-    d.history.push({ item, action, outcome: item.kind === 'review' && !good ? 'retrain' : 'answered' });
     advance();
   };
 
@@ -284,47 +315,20 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     after(holdMs, () => after(cardNode.current === null ? 0 : flyOut(cardNode.current, side), commit));
   };
 
-  const swiped = (good: boolean) => {
-    if (busy.current) {
-      return;
-    }
-    busy.current = true;
-    answer(good);
-  };
-
   const undo = async () => {
-    const d = deck;
     if (busy.current) {
       return;
     }
-    const entry = d.history.pop();
+    const entry = deck.undo();
     if (entry === undefined) {
       return;
-    }
-    if (entry.outcome === 'menu') {
-      d.later.delete(entry.item.wordId);
-    } else {
-      d.shown = Math.max(0, d.shown - 1);
-    }
-    if (entry.outcome === 'again') {
-      d.again = d.again.filter((a) => itemKey(a.item) !== itemKey(entry.item));
-    }
-    if (entry.outcome === 'retrain') {
-      d.retrain = d.retrain.filter((r) => itemKey(r) !== itemKey(entry.item));
-    }
-    if (entry.outcome === 'skipped') {
-      d.retrain.unshift(entry.item);
-    }
-    d.answered.delete(itemKey(entry.item));
-    if (entry.item.kind === 'review' && entry.item.retrain !== true && entry.outcome !== 'again' && entry.outcome !== 'menu') {
-      d.reviewed = Math.max(0, d.reviewed - 1);
     }
     if (entry.action !== null) {
       await undoAction(session, entry.action);
     }
     setRevealed(false);
     setPressed(null);
-    enter.current = 'back';
+    animateIn.current = true;
     setSerial((n) => n + 1);
     setCurrent(entry.item);
   };
@@ -417,7 +421,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         </div>
       ) : (
         <div className={st.reviewBar}>
-          <span style={{ transform: `scaleX(${deck.reviewed / Math.max(1, deck.reviewed + reviewTotal)})` }} />
+          <span style={{ transform: `scaleX(${deck.progress(reviewTotal)})` }} />
         </div>
       )}
       <div className={st.stage}>
@@ -444,7 +448,6 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             pressed={pressed}
             onReveal={() => setRevealed(true)}
             onAnswer={press}
-            onSwipe={swiped}
             onMenu={() => setMenu(true)}
             canSpeakNow={() => touched.current}
             step={serial}
@@ -513,20 +516,18 @@ interface CardViewProps {
   pressed: boolean | null;
   onReveal: () => void;
   onAnswer: (good: boolean) => void;
-  onSwipe: (good: boolean) => void;
   onMenu: () => void;
   canSpeakNow: () => boolean;
   step: number;
 }
 
-function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, onAnswer, onSwipe, onMenu, canSpeakNow, step }: CardViewProps) {
+function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, onAnswer, onMenu, canSpeakNow, step }: CardViewProps) {
   const state = useLocal();
   const settings = state.settings;
   const canSpeak = useCanSpeak(category.lang);
   const [exercise, setExercise] = useState<'type' | 'choose' | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
-  useCardSwipe(nodeRef, onSwipe);
   const card = state.cards.get(cardKey(word.id, item.direction));
   const reverse = item.direction === 'rev';
   const nativeFirst = item.kind === 'new' && settings.new_side_first === 'native';
@@ -591,7 +592,6 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
     <div
       ref={nodeRef}
       className={st.card}
-      data-own-swipe
       data-testid="card"
       data-step={step}
       data-kind={item.kind}
@@ -658,12 +658,12 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
         </div>
       )}
       <div className={st.answers}>
-        <button type="button" className={pressed === true ? `${st.answer} ${st.answerGot}` : st.answer} onClick={() => onAnswer(true)} data-testid="answer-got">
+        <button type="button" className={pressed === true ? `${st.answer} ${st.got} ${st.filled}` : `${st.answer} ${st.got}`} onClick={() => onAnswer(true)} data-testid="answer-got">
           <span className={st.answerTitle}>Got it</span>
           {item.kind === 'new' && <span className={st.answerHint}>moves to review</span>}
         </button>
         <span className={st.grip} />
-        <button type="button" className={pressed === false ? `${st.answer} ${st.answerMissed}` : st.answer} onClick={() => onAnswer(false)} data-testid="answer-again">
+        <button type="button" className={pressed === false ? `${st.answer} ${st.missed} ${st.filled}` : `${st.answer} ${st.missed}`} onClick={() => onAnswer(false)} data-testid="answer-again">
           <span className={st.answerTitle}>{item.kind === 'new' ? 'Show again' : 'Missed it'}</span>
           {item.kind === 'new' && <span className={st.answerHint}>keep learning</span>}
         </button>

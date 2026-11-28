@@ -78,7 +78,6 @@ export function useSwipeBack(screen: RefObject<HTMLElement | null>): void {
         touch.clientX <= edgePx &&
         currentSwipeAction() !== null &&
         screen.current?.contains(target) === true &&
-        target?.closest('[data-own-swipe]') === null &&
         !screenBusy() &&
         !sheetOpen()
           ? { x: touch.clientX, y: touch.clientY, dx: 0, samples: [{ at: event.timeStamp, pos: 0 }], across: false, taken: false }

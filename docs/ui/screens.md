@@ -122,6 +122,13 @@ screens by these numbers.
   address, moves nothing, and back leaves the study screen. Each mode keeps its
   session (the Show again queue, the Undo history) while the study screen is
   open.
+- Show again (Learn new) and Missed it (Review) put the word into the session's
+  pile: it comes back after 4 other cards, or at once when no other card is
+  left, until it gets Got it. Missed it on a review card sends one `missed`
+  answer, which sets its next review; its repeats in the pile send nothing. The
+  end screens (25, 26) wait until the pile is empty. "N words reviewed" and the
+  review bar count only Got it, also on a word from the pile; a missed word
+  stays in the rest of the bar until it is got.
 - Daily goal reached, No new words left and Nothing to review (25, 26) stand in
   place of the card, under the tabs, the counter and Undo, so the last answer
   can still be undone.

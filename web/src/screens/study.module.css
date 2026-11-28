@@ -118,7 +118,6 @@
   background: var(--recall-card);
   border-radius: 24px;
   overflow: hidden;
-  touch-action: pan-y;
   user-select: none;
 }
 
@@ -407,7 +406,6 @@
 .tool,
 .check,
 .choice,
-.answer,
 .primary,
 .secondary {
   transition: var(--press-out);
@@ -419,38 +417,42 @@
 .tool:active,
 .check:active,
 .choice:not(:disabled):active,
-.answer:active,
 .primary:active,
 .secondary:active {
   opacity: 0.5;
   transition: var(--press-in);
 }
 
-.answer.answerGot,
-.answer.answerMissed {
-  color: var(--recall-onAccent);
-  opacity: 1;
-  transition: none;
-}
-
-.answerGot::before,
-.answerMissed::before {
+.got::before,
+.missed::before {
   content: '';
   position: absolute;
   inset: 6px 8px 10px;
   z-index: -1;
   border-radius: 14px;
+  opacity: 0;
 }
 
-.answerGot::before {
+.got::before {
   background: var(--recall-mastered);
 }
 
-.answerMissed::before {
+.missed::before {
   background: var(--recall-danger);
 }
 
-.answerGot .answerHint,
-.answerMissed .answerHint {
+.answer:active::before,
+.answer.filled::before {
+  opacity: 1;
+}
+
+.answer:active,
+.answer.filled {
+  color: var(--recall-onAccent);
+  opacity: 1;
+}
+
+.answer:active .answerHint,
+.answer.filled .answerHint {
   color: inherit;
 }
