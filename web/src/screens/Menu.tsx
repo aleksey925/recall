@@ -108,7 +108,7 @@ export function Menu() {
       </Note>
       <Sheet open={about} onClose={() => setAbout(false)}>
         <Group>
-          <Row hint={`Build ${version()}`}>Recall</Row>
+          <Row hint={`Build ${version()}`}>recall</Row>
         </Group>
         <p className={ui.hint}>Flashcards with spaced repetition (FSRS) for words of any language.</p>
       </Sheet>
