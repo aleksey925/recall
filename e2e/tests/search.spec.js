@@ -65,3 +65,15 @@ test('closing the search goes back instead of adding a step', async ({page}) => 
 
     await expect(page.getByTestId('main')).toBeVisible();
 });
+
+test('a tap on Search words opens the search with the field focused', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.getByTestId('tab-vocabulary').click();
+
+    // act
+    await page.getByTestId('search-open').click();
+
+    // assert
+    await expect(page.getByTestId('search-input')).toBeFocused();
+});

@@ -139,6 +139,11 @@ and the keyboard. The code is in `web/src/shell/`.
   translation no capital letter. A field in the language of the category
   carries it in `lang`; an example keeps the capital letter of a sentence.
   Search fields show a Search key, and a language code takes no capital letter.
+- A tap that opens a field to type in leaves the focus in it, with the keyboard
+  open. iOS opens the keyboard only for a focus made inside the tap, so Search
+  words… first focuses a hidden field in the tap (`openKeyboard` in
+  `shell/keyboard.ts`), and the search field takes the focus over when its
+  screen shows. Other language… shows its field and focuses it in the same tap.
 - A sheet stands on the on-screen keyboard instead of under it.
   `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
   height the keyboard covers, and `--keyboard-top`, how far the browser

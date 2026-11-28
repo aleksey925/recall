@@ -374,3 +374,17 @@ test('a new category starts with the language of the Vocabulary filter', async (
     // assert
     await expect(page.getByTestId('category-lang')).toContainText(language);
 });
+
+test('Other language opens the language code field with the focus in it', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-category').click();
+    await page.getByTestId('category-lang').click();
+
+    // act
+    await page.getByTestId('lang-other').click();
+
+    // assert
+    await expect(page.getByTestId('lang-other-input')).toBeFocused();
+});
