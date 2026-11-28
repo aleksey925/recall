@@ -28,7 +28,6 @@ var assets = gzassets.Sub(assetFiles, assetDir)
 
 const (
 	throttleLimit          = 64
-	staticCacheTTL         = 365 * 24 * time.Hour
 	defaultShutdownTimeout = 5 * time.Second
 	readHeaderTimeout      = 5 * time.Second
 	readTimeout            = 30 * time.Second
@@ -141,8 +140,7 @@ func (wb *Web) router() (http.Handler, error) {
 		logger.New(logger.Log(lgr.Default()), logger.Prefix("[DEBUG]")).Handler, wb.Auth.Middleware)
 
 	router.HandleFunc("GET /ping", pingHandler)
-	router.With(rest.CacheControl(staticCacheTTL, wb.Version)).
-		HandleFunc("GET /static/{version}/{path...}", wb.staticHandler)
+	router.HandleFunc("GET /static/{version}/{path...}", wb.staticHandler)
 	router.HandleFunc("GET /static/{version}/shell.html", wb.offlineShellHandler)
 	router.HandleFunc("GET /static/{version}/login.html", wb.offlineLoginHandler)
 	router.HandleFunc("GET /sw.js", wb.workerHandler)
@@ -192,6 +190,7 @@ func (wb *Web) staticHandler(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", immutableCache)
 	assets.ServeFile(w, r, name)
 }
 

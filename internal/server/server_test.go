@@ -205,10 +205,11 @@ func TestStatic(t *testing.T) {
 		name   string
 		target string
 		status int
+		cache  string
 	}{
-		{name: "the entry", target: base + "app/assets/index.js", status: http.StatusOK},
-		{name: "the themes", target: base + "app/themes.css", status: http.StatusOK},
-		{name: "the sign-in stylesheet", target: base + "login/login.css", status: http.StatusOK},
+		{name: "the entry", target: base + "app/assets/index.js", status: http.StatusOK, cache: immutableCache},
+		{name: "the themes", target: base + "app/themes.css", status: http.StatusOK, cache: immutableCache},
+		{name: "the sign-in stylesheet", target: base + "login/login.css", status: http.StatusOK, cache: immutableCache},
 		{name: "another build", target: "/static/0000/app/assets/index.js", status: http.StatusNotFound},
 		{name: "missing file", target: base + "app/assets/missing.js", status: http.StatusNotFound},
 	}
@@ -219,6 +220,7 @@ func TestStatic(t *testing.T) {
 
 			// assert
 			assert.Equal(t, tt.status, rec.Code)
+			assert.Equal(t, tt.cache, rec.Header().Get("Cache-Control"))
 		})
 	}
 }
