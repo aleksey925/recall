@@ -91,36 +91,36 @@ Docker и отвечает на `/ping`.
 Результат: вся схема из спеки, репозитории с проверками доступа, счётчик rev и
 снимок. Всё покрыто тестами на настоящей SQLite во временной папке.
 
-- [ ] `internal/db`: `Open(path)` → `DB{W, R *sql.DB}`. DSN modernc с
+- [x] `internal/db`: `Open(path)` → `DB{W, R *sql.DB}`. DSN modernc с
       `_pragma=journal_mode(WAL)`, `busy_timeout(5000)`, `foreign_keys(1)`,
       `synchronous(NORMAL)`, `temp_store(MEMORY)`; у записи `_txlock=immediate`
       и `SetMaxOpenConns(1)`; у чтения `query_only(1)` и 4 соединения. Тест
       проверяет, что прагмы действительно стоят на каждом соединении.
-- [ ] Миграции: `internal/db/migrations/0001_init.sql` = схема из спеки и
+- [x] Миграции: `internal/db/migrations/0001_init.sql` = схема из спеки и
       строки `meta` ('rev', 0) и ('min\_rev', 0). Применение по
       `PRAGMA user_version`; перед миграцией непустой базы —
       `VACUUM INTO '<data>/recall.db.pre-<N>'`.
-- [ ] `store.Tx(ctx, func(*Tx) error)`: одна записывающая транзакция = один
+- [x] `store.Tx(ctx, func(*Tx) error)`: одна записывающая транзакция = один
       новый rev (`UPDATE meta SET value = value + 1 ... RETURNING value`),
       `tx.Rev()` для штампа строк. Тест: rev строго растёт, откаченная
       транзакция rev не расходует.
-- [ ] Доступ в одном месте: `canRead(user, cat)` = владелец или `shared` или
+- [x] Доступ в одном месте: `canRead(user, cat)` = владелец или `shared` или
       базовая; `canWrite(user, cat)` = владелец. Недоступное для чтения →
       `ErrNotFound`, недоступное для записи → `ErrNotOwner`.
-- [ ] Репозитории по таблицам: Settings, Categories (Create, Update, Delete,
+- [x] Репозитории по таблицам: Settings, Categories (Create, Update, Delete,
       Clear, Copy, Learners, ResetProgress), Words (Create, Update, Delete,
       Copy), Images, StudySet, Cards, Actions, UndoLog, Snapshot. Все методы
       принимают `user` первым аргументом.
-- [ ] `internal/search.Norm` и `testdata/norm.json` (не меньше 60 случаев:
+- [x] `internal/search.Norm` и `testdata/norm.json` (не меньше 60 случаев:
       тонос, диалитика, ς, ё, артикли el/en, пунктуация, лишние пробелы,
       латинские диакритики, пустая строка). Norm нужен уже здесь для
       `term_norm` и `name_norm`.
-- [ ] Снимок: `Snapshot(user, since)`; при `since < min_rev` — полный.
+- [x] Снимок: `Snapshot(user, since)`; при `since < min_rev` — полный.
       Доступные категории со словами, свои study\_set и карточки, надгробия.
-- [ ] Фоновые задачи: суточная чистка (спека, «Удаление мягкое») с записью
+- [x] Фоновые задачи: суточная чистка (спека, «Удаление мягкое») с записью
       `min_rev`, автобэкап с ротацией, `PRAGMA optimize`. Все под контекстом
       воркера.
-- [ ] Команды `backup --to` и `purge-user <имя>` (с раздачей копий расшаренных
+- [x] Команды `backup --to` и `purge-user <имя>` (с раздачей копий расшаренных
       категорий — реализуется на этапе 8, до него команда отказывает, если у
       пользователя есть расшаренные).
 

@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/aleksey925/recall/internal/db"
+	"github.com/aleksey925/recall/internal/store"
 )
 
 func TestServeDefaults(t *testing.T) {
@@ -146,4 +151,80 @@ func TestNoCommand(t *testing.T) {
 	// assert
 	assert.Equal(t, 1, code)
 	assert.Contains(t, errOut.String(), "a command is required")
+}
+
+func seedData(t *testing.T, dir string, shared bool) {
+	t.Helper()
+	ctx := context.Background()
+	d, err := openData(ctx, dir)
+	require.NoError(t, err)
+	defer d.Close(ctx)
+	require.NoError(t, store.New(d).Tx(ctx, func(tx *store.Tx) error {
+		c, createErr := tx.CreateCategory("alice", "Verbs", "el")
+		if createErr != nil {
+			return createErr
+		}
+		_, updErr := tx.UpdateCategory("alice", c.ID, store.CategoryPatch{Shared: &shared})
+		return updErr
+	}))
+}
+
+func TestBackupCommandWritesACopy(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	seedData(t, dir, false)
+	to := filepath.Join(t.TempDir(), "copy.db")
+	var out, errOut bytes.Buffer
+
+	// act
+	code := runCommand([]string{"backup", "--data-dir=" + dir, "--to=" + to}, strings.NewReader(""), &out, &errOut)
+
+	// assert
+	require.Equal(t, 0, code, errOut.String())
+	ctx := context.Background()
+	copied, err := db.Open(ctx, to)
+	require.NoError(t, err)
+	defer copied.Close(ctx)
+	snap, err := store.New(copied).Snapshot(ctx, "alice", -1)
+	require.NoError(t, err)
+	assert.Len(t, snap.Categories, 1)
+}
+
+func TestBackupCommandNeedsADatabase(t *testing.T) {
+	// arrange
+	var out, errOut bytes.Buffer
+
+	// act
+	code := runCommand([]string{"backup", "--data-dir=" + t.TempDir(), "--to=/tmp/x.db"}, strings.NewReader(""), &out, &errOut)
+
+	// assert
+	assert.Equal(t, 1, code)
+	assert.Contains(t, errOut.String(), "no database")
+}
+
+func TestPurgeUserCommand(t *testing.T) {
+	tests := []struct {
+		name     string
+		shared   bool
+		wantCode int
+		wantText string
+	}{
+		{name: "private categories only", wantCode: 0, wantText: "erased"},
+		{name: "a shared category", shared: true, wantCode: 1, wantText: "shares categories"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			dir := t.TempDir()
+			seedData(t, dir, tt.shared)
+			var out, errOut bytes.Buffer
+
+			// act
+			code := runCommand([]string{"purge-user", "--data-dir=" + dir, "alice"}, strings.NewReader(""), &out, &errOut)
+
+			// assert
+			assert.Equal(t, tt.wantCode, code)
+			assert.Contains(t, out.String()+errOut.String(), tt.wantText)
+		})
+	}
 }

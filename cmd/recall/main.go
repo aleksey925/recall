@@ -18,6 +18,7 @@ import (
 	"github.com/jessevdk/go-flags"
 
 	"github.com/aleksey925/recall/internal/server"
+	"github.com/aleksey925/recall/internal/store"
 )
 
 var revision = "0.0.0"
@@ -82,8 +83,6 @@ type commands struct {
 	PurgeUser purgeUserOptions `command:"purge-user" description:"erase every word, category and answer of a user"`
 }
 
-var errNotImplemented = errors.New("not implemented yet")
-
 func main() {
 	os.Exit(runCommand(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
@@ -115,9 +114,10 @@ func runCommand(args []string, in io.Reader, out, errOut io.Writer) int {
 		}
 		_, _ = fmt.Fprintln(out, hash)
 		return 0
-	case backupCommand, purgeUserCommand:
-		_, _ = fmt.Fprintf(errOut, "recall %s: %v\n", name, errNotImplemented)
-		return 1
+	case backupCommand:
+		return report(errOut, name, runBackup(&cmds.Backup))
+	case purgeUserCommand:
+		return report(errOut, name, runPurgeUser(&cmds.PurgeUser, out))
 	}
 	_, _ = fmt.Fprintln(errOut, "recall: a command is required: serve, hash, backup, purge-user; see recall --help")
 	return 1
@@ -158,13 +158,24 @@ func runServe(opts *serveOptions) int {
 }
 
 func run(ctx context.Context, opts *serveOptions) error {
+	database, err := openData(ctx, opts.DataDir)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := database.Close(context.WithoutCancel(ctx)); closeErr != nil {
+			log.Printf("[WARN] close the database: %v", closeErr)
+		}
+	}()
+	st := store.New(database)
+
 	srv := &server.Web{
 		ListenAddr: opts.Listen,
 		Version:    versionInfo(),
 	}
 
 	workers, stopWorkers := context.WithCancel(ctx)
-	done := startWorkers(workers)
+	done := startWorkers(workers, opts, st)
 	runErr := srv.Run(ctx)
 	stopWorkers()
 	for _, ch := range done {
@@ -174,10 +185,6 @@ func run(ctx context.Context, opts *serveOptions) error {
 	if runErr != nil {
 		return fmt.Errorf("run server: %w", runErr)
 	}
-	return nil
-}
-
-func startWorkers(_ context.Context) []<-chan struct{} {
 	return nil
 }
 
