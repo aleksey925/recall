@@ -3,6 +3,7 @@ import { appCachePrefix, imageCache, imagePrefix, signedInKey, skipWaitingMessag
 interface OfflineConfig {
   build: string;
   shell: string;
+  login: string;
   assets: string[];
 }
 
@@ -10,7 +11,8 @@ declare const self: ServiceWorkerGlobalScope & { recallOffline: OfflineConfig };
 
 const config = self.recallOffline;
 const appCache = appCachePrefix + config.build;
-const serverPaths = ['/login', '/logout', '/ping', '/sw.js', '/manifest.webmanifest'];
+const serverPaths = ['/logout', '/ping', '/sw.js', '/manifest.webmanifest'];
+const loginPath = '/login';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -76,6 +78,18 @@ async function shell(): Promise<Response | undefined> {
   return (await caches.match(config.shell, { cacheName: appCache })) ?? (await fromAppCache(new Request(config.shell)).catch(() => undefined));
 }
 
+async function login(request: Request): Promise<Response> {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const stored = await caches.match(config.login, { cacheName: appCache });
+    if (stored !== undefined) {
+      return stored;
+    }
+    throw error;
+  }
+}
+
 async function navigation(request: Request): Promise<Response> {
   const signedIn = (await caches.match(signedInKey, { cacheName: stateCache })) !== undefined;
   const offlineShell = await shell();
@@ -112,7 +126,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || serverPaths.some((path) => url.pathname === path || url.pathname.startsWith(path + '/'))) {
     return;
   }
-  if (request.mode === 'navigate') {
-    event.respondWith(navigation(request));
+  if (request.mode !== 'navigate') {
+    return;
   }
+  event.respondWith(url.pathname === loginPath ? login(request) : navigation(request));
 });

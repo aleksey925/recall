@@ -172,3 +172,27 @@ func TestTooManyActions(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, "actions", body.Error.Field)
 }
+
+func TestResetAllProgressTouchesOnlyOwnCards(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	a := ts.login(alice)
+	b := ts.login(bob)
+	c := ts.mkCategory(a, "Verbs")
+	word := ts.mkWord(a, c, "μπορώ")
+	ts.call(a, http.MethodPatch, idPath("/api/categories/{id}", c), `{"shared":true}`)
+	ts.send(a, actionJSON("a1", "got", word, time.Now().Unix()))
+	ts.send(b, actionJSON("b1", "got", word, time.Now().Unix()))
+
+	// act
+	rec := ts.call(a, http.MethodPost, "/api/progress/reset", "")
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code)
+	aliceSnap := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, a.apply))
+	bobSnap := decode[map[string]any](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, b.apply))
+	assert.Empty(t, aliceSnap["cards"])
+	assert.Len(t, bobSnap["cards"], 1)
+	assert.Len(t, aliceSnap["study_set"], 1)
+	assert.Len(t, aliceSnap["words"], 1)
+}

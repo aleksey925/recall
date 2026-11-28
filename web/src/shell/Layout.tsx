@@ -2,6 +2,7 @@ import { BookOpen, Cards, List } from '@phosphor-icons/react';
 import { type ReactNode, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 
+import { SessionGuard } from '../offline/Guard';
 import { t } from '../strings';
 
 import s from './shell.module.css';
@@ -70,6 +71,7 @@ export function Column({ children, full = false }: { children: ReactNode; full?:
 export function TabsLayout() {
   return (
     <>
+      <SessionGuard />
       <Column>
         <Outlet />
       </Column>
@@ -81,6 +83,7 @@ export function TabsLayout() {
 export function FullLayout() {
   return (
     <Column full>
+      <SessionGuard />
       <Outlet />
     </Column>
   );

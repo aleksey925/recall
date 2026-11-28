@@ -156,3 +156,30 @@ export async function setMeta(db: CopyDB, key: string, value: unknown): Promise<
 export async function getMeta(db: CopyDB, key: string): Promise<unknown> {
   return db.get('meta', key);
 }
+
+export const dataVersion = 1;
+
+export async function wipeData(db: CopyDB): Promise<void> {
+  const tx = db.transaction(['meta', ...dataStores] as const, 'readwrite');
+  await Promise.all(dataStores.map((name) => tx.objectStore(name).clear()));
+  await tx.objectStore('meta').delete('rev');
+  await tx.done;
+}
+
+export async function checkSchema(db: CopyDB, flush: () => Promise<void>, version = dataVersion): Promise<boolean> {
+  const stored = await getMeta(db, 'schemaVersion');
+  if (stored === version) {
+    return false;
+  }
+  const outdated = stored !== undefined || (await getMeta(db, 'rev')) !== undefined;
+  if (outdated) {
+    try {
+      await flush();
+    } catch {
+      return false;
+    }
+    await wipeData(db);
+  }
+  await setMeta(db, 'schemaVersion', version);
+  return outdated;
+}

@@ -1,21 +1,12 @@
 const {expect, test} = require('@playwright/test');
 
 const {signIn} = require('../support/session');
-
-async function waitForWorker(page) {
-    await page.waitForFunction(async () => {
-        const reg = await navigator.serviceWorker.getRegistration();
-        return reg?.active?.state === 'activated' && navigator.serviceWorker.controller !== null;
-    }, null, {timeout: 15_000});
-}
+const {waitForWorker} = require('../support/worker');
 
 test('the app opens from the copy on the device without network', async ({page, context}) => {
     await signIn(page);
     await expect(page.getByTestId('app-title')).toBeVisible();
-    await waitForWorker(page).catch(async () => {
-        await page.reload();
-        await waitForWorker(page);
-    });
+    await waitForWorker(page);
 
     await context.setOffline(true);
     await page.reload();
@@ -42,8 +33,10 @@ test('switching the theme recolors the app without a reload', async ({page}) => 
     await page.goto('/settings');
     const body = page.locator('body');
 
+    await page.getByTestId('settings-theme').click();
     await page.getByTestId('theme-dark').click();
     await expect(body).toHaveCSS('background-color', 'rgb(14, 14, 15)');
+    await page.getByTestId('settings-theme').click();
     await page.getByTestId('theme-light').click();
     await expect(body).toHaveCSS('background-color', 'rgb(242, 242, 247)');
 

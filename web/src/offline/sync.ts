@@ -100,6 +100,13 @@ export class Sync {
     this.sendTimer = setTimeout(() => void this.run(), sendDelay);
   }
 
+  async flush(): Promise<void> {
+    await this.run();
+    if (this.copy.state.queue.length > 0) {
+      throw new Error('the queue was not sent');
+    }
+  }
+
   async applyChanges(changes: Snapshot): Promise<void> {
     await applySnapshot(this.db, { ...changes, full: false }, true);
     this.copy.applyChanges(changes);

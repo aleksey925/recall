@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -28,16 +29,35 @@ type loginData struct {
 	Error    string
 }
 
-func (wb *Web) renderLogin(w http.ResponseWriter, status int, data loginData) {
+func (wb *Web) loginBytes(data loginData) ([]byte, error) {
 	data.Static = wb.staticBase()
 	data.LightBar = theme.Get(theme.Light).Color("bg")
 	data.DarkBar = theme.Get(theme.Dark).Color("bg")
 	var buf bytes.Buffer
 	if err := wb.templates.ExecuteTemplate(&buf, "login.html", data); err != nil {
-		log.Printf("[ERROR] render the sign-in page: %v", err)
+		return nil, fmt.Errorf("render the sign-in page: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+func (wb *Web) offlineLoginHandler(w http.ResponseWriter, r *http.Request) {
+	if r.PathValue("version") != wb.shell.version {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", immutableCache)
+	_, _ = w.Write(wb.offlineLogin)
+}
+
+func (wb *Web) renderLogin(w http.ResponseWriter, status int, data loginData) {
+	page, err := wb.loginBytes(data)
+	if err != nil {
+		log.Printf("[ERROR] %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	buf := bytes.NewBuffer(page)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)

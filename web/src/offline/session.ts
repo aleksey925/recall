@@ -2,7 +2,7 @@ import { ApiError, getMe, getSnapshot, setCsrf } from '../api/client';
 import { applyAction } from '../srs/actions';
 
 import { LocalCopy } from './copy';
-import { applySnapshot, type CopyDB, getMeta, openCopy, readAll, removeCopy, setMeta } from './db';
+import { applySnapshot, checkSchema, type CopyDB, getMeta, openCopy, readAll, removeCopy, setMeta } from './db';
 import { imageCache, signedInKey, stateCache } from './keys';
 import { Sync } from './sync';
 
@@ -60,7 +60,11 @@ async function open(user: string): Promise<Session> {
   if (typeof csrf === 'string') {
     setCsrf(csrf);
   }
-  return { user, db, copy, sync: new Sync(user, db, copy) };
+  const sync = new Sync(user, db, copy);
+  if (await checkSchema(db, () => sync.flush())) {
+    copy.load(await readAll(db));
+  }
+  return { user, db, copy, sync };
 }
 
 async function checkUser(session: Session): Promise<void> {
@@ -88,6 +92,7 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
       void markSignedIn(true);
       return session;
     }
+    session.sync.stop();
     session.db.close();
   }
 

@@ -52,10 +52,11 @@ type Web struct {
 	Auth            *auth.Service
 	Store           *store.Store
 
-	shell     *appShell
-	plans     plans
-	templates *template.Template
-	worker    []byte
+	shell        *appShell
+	plans        plans
+	templates    *template.Template
+	worker       []byte
+	offlineLogin []byte
 }
 
 func (wb *Web) Run(ctx context.Context) error {
@@ -124,11 +125,14 @@ func (wb *Web) router() (http.Handler, error) {
 		return nil, fmt.Errorf("build app shell: %w", err)
 	}
 	wb.shell = shell
-	if wb.worker, err = wb.newWorker(); err != nil {
-		return nil, fmt.Errorf("build the service worker: %w", err)
-	}
 	if wb.templates, err = template.ParseFS(templateFiles, "templates/*.html"); err != nil {
 		return nil, fmt.Errorf("parse templates: %w", err)
+	}
+	if wb.offlineLogin, err = wb.loginBytes(loginData{From: "/"}); err != nil {
+		return nil, err
+	}
+	if wb.worker, err = wb.newWorker(); err != nil {
+		return nil, fmt.Errorf("build the service worker: %w", err)
 	}
 
 	router := routegroup.New(http.NewServeMux())
@@ -140,6 +144,7 @@ func (wb *Web) router() (http.Handler, error) {
 	router.With(rest.CacheControl(staticCacheTTL, wb.Version)).
 		HandleFunc("GET /static/{version}/{path...}", wb.staticHandler)
 	router.HandleFunc("GET /static/{version}/shell.html", wb.offlineShellHandler)
+	router.HandleFunc("GET /static/{version}/login.html", wb.offlineLoginHandler)
 	router.HandleFunc("GET /sw.js", wb.workerHandler)
 	router.HandleFunc("GET /manifest.webmanifest", wb.manifestHandler)
 	router.HandleFunc("GET /login", wb.loginPage)
@@ -167,6 +172,7 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("POST /api/images", wb.apiUploadImage)
 	mutating.HandleFunc("POST /api/undo/{id}", wb.apiUndo)
 	mutating.HandleFunc("POST /api/actions", wb.apiActions)
+	mutating.HandleFunc("POST /api/progress/reset", wb.apiResetProgress)
 	mutating.HandleFunc("POST /api/import/plan", wb.apiImportPlan)
 	mutating.HandleFunc("POST /api/import/apply", wb.apiImportApply)
 

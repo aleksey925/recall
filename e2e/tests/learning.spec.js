@@ -2,13 +2,7 @@ const {expect, test} = require('@playwright/test');
 
 const {localCards, pendingCount, seedCategory} = require('../support/api');
 const {signIn} = require('../support/session');
-
-async function waitForWorker(page) {
-    await page.waitForFunction(async () => {
-        const reg = await navigator.serviceWorker.getRegistration();
-        return reg?.active?.state === 'activated' && navigator.serviceWorker.controller !== null;
-    }, null, {timeout: 15_000});
-}
+const {waitForWorker} = require('../support/worker');
 
 function key(card) {
     return `${card.word_id}:${card.direction}`;
@@ -21,10 +15,7 @@ test('twenty answers without network reach the server after a reload', async ({p
     const words = Array.from({length: 25}, (_, i) => [`λέξη${i} ${info.project.name}`, `слово${i}`]);
     await seedCategory(page, `Offline ${info.project.name}`, words);
     await page.reload();
-    await waitForWorker(page).catch(async () => {
-        await page.reload();
-        await waitForWorker(page);
-    });
+    await waitForWorker(page);
     await expect(page.getByTestId('main-learn')).toBeVisible();
 
     await context.setOffline(true);

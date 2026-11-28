@@ -125,3 +125,8 @@ func (tx *Tx) moveCards(user string, from, to int64) error {
 	}
 	return nil
 }
+
+func (tx *Tx) ResetAllProgress(user string) (int, error) {
+	keys, err := tx.dropCards("user_name = ?", user)
+	return len(keys), err
+}

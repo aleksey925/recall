@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { addToQueue, applySnapshot, type CopyDB, openCopy, readAll, removeCopy, removeFromQueue } from './db';
+import { addToQueue, applySnapshot, checkSchema, type CopyDB, openCopy, readAll, removeCopy, removeFromQueue } from './db';
 import { card, category, snapshot, study, word } from './testdata';
 
 let db: CopyDB | undefined;
@@ -127,5 +127,51 @@ describe('queue', () => {
 
     // assert
     expect((await readAll(copy)).queue.map((a) => a.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('checkSchema', () => {
+  test('a copy of another schema sends the queue first and is wiped', async () => {
+    // arrange
+    const copy = await fresh();
+    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1)], words: [word(10, 1)] }));
+    await addToQueue(copy, { id: 'a1', action: 'study_add', category_id: 1, at: 7 });
+    const sent: string[] = [];
+
+    // act
+    const wiped = await checkSchema(copy, async () => {
+      sent.push(...(await readAll(copy)).queue.map((a) => a.id));
+      await removeFromQueue(copy, ['a1']);
+    }, 2);
+
+    // assert
+    expect(wiped).toBe(true);
+    expect(sent).toEqual(['a1']);
+    const rows = await readAll(copy);
+    expect(rows.rev).toBeNull();
+    expect(rows.categories).toEqual([]);
+    expect(rows.queue).toEqual([]);
+  });
+
+  test('a copy that cannot send its queue keeps working as it is', async () => {
+    // arrange
+    const copy = await fresh();
+    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1)] }));
+
+    // act
+    const wiped = await checkSchema(copy, () => Promise.reject(new Error('offline')), 2);
+
+    // assert
+    expect(wiped).toBe(false);
+    expect((await readAll(copy)).categories).toEqual([category(1)]);
+  });
+
+  test('a new copy only records the schema', async () => {
+    // arrange
+    const copy = await fresh();
+
+    // act & assert
+    expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
+    expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
   });
 });

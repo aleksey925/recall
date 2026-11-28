@@ -1,0 +1,27 @@
+.typeText {
+  margin: 0 0 12px;
+  color: var(--recall-textSecondary);
+}
+
+.typeConfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.typeInput {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--recall-separator);
+  background: var(--recall-fill);
+  color: var(--recall-text);
+  font: inherit;
+  font-size: 17px;
+  padding: 0 12px;
+}
+
+.typeButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

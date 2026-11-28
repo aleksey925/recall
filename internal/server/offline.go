@@ -19,6 +19,7 @@ const workerAsset = "sw/sw.js"
 type workerConfig struct {
 	Build  string   `json:"build"`
 	Shell  string   `json:"shell"`
+	Login  string   `json:"login"`
 	Assets []string `json:"assets"`
 }
 
@@ -36,13 +37,15 @@ func (wb *Web) newWorker() ([]byte, error) {
 		}
 		list = append(list, wb.staticBase()+"/"+name)
 	}
-	list = append(list, wb.offlineShellURL())
+	list = append(list, wb.offlineShellURL(), wb.staticBase()+"/login.html")
 	worker, err := assets.ReadFile(workerAsset)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workerAsset, err)
 	}
 	build := sha256.Sum256([]byte(wb.Version + "\n" + wb.shell.version + "\n" + string(worker)))
-	config, err := json.Marshal(workerConfig{Build: hex.EncodeToString(build[:6]), Shell: wb.offlineShellURL(), Assets: list})
+	config, err := json.Marshal(workerConfig{
+		Build: hex.EncodeToString(build[:6]), Shell: wb.offlineShellURL(), Login: wb.staticBase() + "/login.html", Assets: list,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("encode the worker config: %w", err)
 	}

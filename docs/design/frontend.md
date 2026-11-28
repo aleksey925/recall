@@ -88,3 +88,23 @@ the service worker and themes.
 - Navigation: if the device has the user's data (the `/__recall/signed-in` mark
   in the `recall-state` cache, set by the app), the shell from the cache is
   served at once; otherwise the network, and without a network - the shell.
+
+## Session, sign out and updates
+
+- A 401 from the server (in a sync round or in the background `/api/me`) sends
+  the person to `/login?from=...`. The queue stays in IndexedDB; after signing
+  in as the same user it is sent. Signing in as someone else opens that user's
+  copy; the other queue waits for its owner.
+- Sign out first runs a sync round. If answers are still queued, a dialog asks
+  "N answers not synced yet - sign out anyway?". Then `POST /logout` (a network
+  error is ignored), the user's IndexedDB database, `recall.user`, the
+  signed-in mark and the `recall-images` cache are removed.
+- The copy keeps the data format version in `meta.schemaVersion`. A copy of
+  another version first sends its queue, then its data stores are wiped and a
+  full snapshot is taken. If the queue cannot be sent (no network), the copy
+  stays as it is until the next start.
+- A new service worker waits. Menu shows "New version - Reload"; on the main
+  screen the update is applied at once. A card session is never interrupted.
+- The server also serves the sign-in page at `/static/<digest>/login.html`; the
+  worker keeps it and shows it when `/login` cannot be reached, with "No
+  connection".

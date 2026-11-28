@@ -209,3 +209,10 @@ func (wb *Web) apiDeleteCategory(w http.ResponseWriter, r *http.Request, id int6
 		return result{"undo_id": undoID}, err
 	})
 }
+
+func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {
+	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
+		n, err := tx.ResetAllProgress(user)
+		return result{"cards": n}, err
+	})
+}

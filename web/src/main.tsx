@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.tsx';
+import { watchUpdates } from './offline/update';
 import { applyTheme, themeChoice } from './theme';
 
 applyTheme(themeChoice());
@@ -22,6 +23,9 @@ if (root !== null) {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error: unknown) => console.error('service worker', error));
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then(watchUpdates)
+      .catch((error: unknown) => console.error('service worker', error));
   });
 }
