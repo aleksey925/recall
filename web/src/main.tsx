@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import 'virtual:recall-themes.css';
 
 import { MantineProvider } from '@mantine/core';
 import { StrictMode } from 'react';

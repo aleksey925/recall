@@ -2,8 +2,10 @@ package server
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"fmt"
+	"html/template"
 	"log"
 	"net"
 	"net/http"
@@ -14,8 +16,13 @@ import (
 	"github.com/go-pkgz/rest/logger"
 	"github.com/go-pkgz/routegroup"
 
+	"github.com/aleksey925/recall/internal/auth"
 	"github.com/aleksey925/recall/internal/gzassets"
+	"github.com/aleksey925/recall/internal/store"
 )
+
+//go:embed templates
+var templateFiles embed.FS
 
 var assets = gzassets.Sub(assetFiles, assetDir)
 
@@ -42,8 +49,11 @@ type Web struct {
 	ListenAddr      string
 	Version         string
 	ShutdownTimeout time.Duration
+	Auth            *auth.Service
+	Store           *store.Store
 
-	shell *appShell
+	shell     *appShell
+	templates *template.Template
 }
 
 func (wb *Web) Run(ctx context.Context) error {
@@ -104,22 +114,38 @@ func (wb *Web) shutdown(ctx context.Context, srv *http.Server) error {
 }
 
 func (wb *Web) router() (http.Handler, error) {
+	if wb.Auth == nil || wb.Store == nil {
+		return nil, errors.New("the server needs auth and a store")
+	}
 	shell, err := newAppShell(assets)
 	if err != nil {
 		return nil, fmt.Errorf("build app shell: %w", err)
 	}
 	wb.shell = shell
+	if wb.templates, err = template.ParseFS(templateFiles, "templates/*.html"); err != nil {
+		return nil, fmt.Errorf("parse templates: %w", err)
+	}
 
 	router := routegroup.New(http.NewServeMux())
 	router.Use(rest.Trace, rest.Recoverer(lgr.Default()), securityHeaders(contentSecurityPolicy),
 		rest.Gzip(gzipContentTypes...), rest.Throttle(throttleLimit),
-		logger.New(logger.Log(lgr.Default()), logger.Prefix("[DEBUG]")).Handler)
+		logger.New(logger.Log(lgr.Default()), logger.Prefix("[DEBUG]")).Handler, wb.Auth.Middleware)
 
 	router.HandleFunc("GET /ping", pingHandler)
 	router.With(rest.CacheControl(staticCacheTTL, wb.Version)).
 		HandleFunc("GET /static/{version}/{path...}", wb.staticHandler)
+	router.HandleFunc("GET /login", wb.loginPage)
+	router.With(auth.CrossOrigin).HandleFunc("POST /login", wb.loginSubmit)
+
+	router.HandleFunc("GET /api/me", wb.apiMe)
+	router.HandleFunc("GET /api/offline/snapshot", wb.apiSnapshot)
+
+	mutating := router.With(wb.Auth.RequireCSRF)
+	mutating.HandleFunc("POST /logout", wb.logout)
+	mutating.HandleFunc("PATCH /api/settings", wb.apiSettings)
+
 	router.HandleFunc("GET /api/{path...}", func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, "not found", http.StatusNotFound)
+		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")
 	})
 	router.HandleFunc("GET /{path...}", wb.shellHandler)
 	return router, nil
@@ -137,6 +163,8 @@ func (wb *Web) staticHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	assets.ServeFile(w, r, name)
 }
+
+func (wb *Web) staticBase() string { return "/static/" + wb.shell.version }
 
 func pingHandler(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

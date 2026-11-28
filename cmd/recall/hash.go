@@ -8,7 +8,7 @@ import (
 	"log"
 	"strings"
 
-	"golang.org/x/crypto/bcrypt"
+	"github.com/aleksey925/recall/internal/auth"
 )
 
 func genHash(value string, in io.Reader) (string, error) {
@@ -27,10 +27,5 @@ func genHash(value string, in io.Reader) (string, error) {
 		log.Printf("[WARN] the password was passed on the command line, where ps and the shell history keep it, " +
 			"pipe it into recall hash instead")
 	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return "", fmt.Errorf("hash the password: %w", err)
-	}
-	return string(hash), nil
+	return auth.HashPassword(password)
 }

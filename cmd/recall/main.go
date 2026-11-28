@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/go-pkgz/lgr"
 	"github.com/jessevdk/go-flags"
 
+	"github.com/aleksey925/recall/internal/auth"
 	"github.com/aleksey925/recall/internal/server"
 	"github.com/aleksey925/recall/internal/store"
 )
@@ -145,7 +147,7 @@ func parseCommands(args []string) (*commands, string, error) {
 }
 
 func runServe(opts *serveOptions) int {
-	setupLog()
+	setupLog(userSecrets(opts.Auth.Users)...)
 	log.Printf("[INFO] recall %s", versionInfo())
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -169,9 +171,22 @@ func run(ctx context.Context, opts *serveOptions) error {
 	}()
 	st := store.New(database)
 
+	authSvc, err := auth.NewService(auth.Config{
+		Users:      opts.Auth.Users,
+		UsersFile:  opts.Auth.UsersFile,
+		SecretFile: opts.Auth.SecretFile,
+		TTL:        opts.Auth.SessionTTL,
+		Secure:     opts.Auth.Secure,
+	})
+	if err != nil {
+		return fmt.Errorf("setup auth: %w", err)
+	}
+
 	srv := &server.Web{
 		ListenAddr: opts.Listen,
 		Version:    versionInfo(),
+		Auth:       authSvc,
+		Store:      st,
 	}
 
 	workers, stopWorkers := context.WithCancel(ctx)
@@ -214,4 +229,14 @@ func setupLog(secrets ...string) {
 	}
 	lgr.SetupStdLogger(logOpts...)
 	lgr.Setup(logOpts...)
+}
+
+func userSecrets(entries []string) []string {
+	res := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if _, secret, found := strings.Cut(entry, ":"); found && secret != "" {
+			res = append(res, secret)
+		}
+	}
+	return res
 }

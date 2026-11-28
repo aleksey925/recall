@@ -1,12 +1,14 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import { themes } from './vite.themes.ts';
+
 const backend = 'http://127.0.0.1:7373';
 
 const serverPaths = ['/api', '/static', '/login', '/logout', '/ping', '/manifest.webmanifest', '/sw.js'];
 
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  plugins: [react(), themes('themes.css')],
 
   base: command === 'build' ? './' : '/',
 

@@ -1,0 +1,33 @@
+{
+  "scheme": "dark",
+  "fontSmoothing": "antialiased",
+  "palette": {
+    "bg": "#0E0E0F",
+    "card": "#1C1C1E",
+    "fill": "#2A2A2D",
+    "separator": "#2C2C2E",
+    "segmentActive": "#232326",
+    "tabBar": "#161618",
+    "text": "#F5F5F7",
+    "textSecondary": "#9A9AA0",
+    "textTertiary": "#C7C7CC",
+    "textFaint": "#8E8E93",
+    "control": "#48484A",
+    "controlTrack": "#3A3A3C",
+    "toggleOff": "#39393D",
+    "accent": "#7C8CFF",
+    "accentButton": "#6F7FF7",
+    "onAccent": "#FFFFFF",
+    "langChip": "#26304F",
+    "langChipText": "#A9B4FF",
+    "chip": "#2B2B2E",
+    "chipText": "#C7C7CC",
+    "learning": "#E5539A",
+    "review": "#F5C84C",
+    "mastered": "#3CCF6E",
+    "danger": "#FF5A5F",
+    "overlay": "#00000073",
+    "sheetBackdrop": "#000000",
+    "shadow": "0 8px 24px #00000080"
+  }
+}

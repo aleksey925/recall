@@ -134,18 +134,18 @@ since получает `full: true`; бэкап открывается и сод
 Результат: можно войти в браузере, получить `/api/me` и пустой снимок; все
 заголовки безопасности на месте.
 
-- [ ] `internal/auth` из scrawl: переименовать куки в `recall_session` /
+- [x] `internal/auth` из scrawl: переименовать куки в `recall_session` /
       `__Host-recall_session`. API-токены (Bearer) не переносим: нам они не
       нужны, а это лишняя поверхность атаки. Сессия скользящая: кука
       перевыпускается, когда до конца срока меньше половины.
-- [ ] `internal/server`: routegroup, мидлвари из scrawl (recovery, лог, лимиты
+- [x] `internal/server`: routegroup, мидлвари из scrawl (recovery, лог, лимиты
       тела, CSP и остальные заголовки), статика по пути с дайджестом сборки,
       SPA-фолбэк для маршрутов приложения, страница входа из шаблона scrawl в
       стиле экрана 24.
-- [ ] `GET /api/me`, `GET /api/offline/snapshot`, `PATCH /api/settings`, единый
+- [x] `GET /api/me`, `GET /api/offline/snapshot`, `PATCH /api/settings`, единый
       формат ошибок и маппинг `ErrNotFound`/`ErrNotOwner`/валидации в коды из
       спеки.
-- [ ] `make run`: пользователи `alice:alice` и `bob:bob` (те же имена, что в
+- [x] `make run`: пользователи `alice:alice` и `bob:bob` (те же имена, что в
       тестах), `examples/library` с двумя маленькими CSV для ручной проверки.
 
 Тесты: CSP и заголовки на любом ответе; запись без CSRF или с чужим Origin —
