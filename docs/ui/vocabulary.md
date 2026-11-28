@@ -64,8 +64,13 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 - An own category has "+ Word" at the bottom, as on Vocabulary: the word form
   with this category already chosen. A category that is not own has none.
 - Word order switches in a cycle: Newest first → Alphabetical → By status and
-  is remembered (`recall.category.order`). By status: New, Paused, Review,
-  Mastered, Known.
+  is remembered (`recall.category.order`). By status: New, Paused, Learning,
+  Review, Mastered, Known.
+- The status of a word is its strip and the line above it: New and Paused in
+  `textFaint`, Learning in `learning`, "Review in 3 days" in `review`, Mastered
+  and Known in `mastered`. Learning is a word started by hand (Start learning
+  in 32, or taken off pause on its form) and not yet learned in Learn new;
+  Reset word progress makes it New again.
 - A tap on a word opens its form (28), read-only for a word of a category that
   is not own. A long press opens the word actions (32). ▶ only plays the sound.
   Search (16) does the same.
@@ -120,11 +125,12 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 - Opened by a long press on a word. On top: the word and "translation · in
   Animals".
 - Items, in groups: Edit (own word), Copy to category…, Show in category (away
-  from the screen of that category); Start learning and Mark as already known
-  (word without progress), Reset word progress (word with cards); Delete word
-  (own word). Edit, Copy and Delete need a network.
+  from the screen of that category); Start learning (New or Paused word), Mark
+  as already known (word without progress), Reset word progress (word with
+  cards); Delete word (own word). Edit, Copy and Delete need a network.
 - Start learning, Mark as already known and Reset word progress are queue
-  actions and work without a network; Known and Reset show a toast with Undo.
+  actions and work without a network; Known and Reset show a toast with Undo,
+  Start learning only changes the status to Learning.
 
 ## Import (20, 21, 23)
 

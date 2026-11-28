@@ -131,6 +131,30 @@ test('a failed undo shows why', async ({page, context}, info) => {
     await context.setOffline(false);
 });
 
+test('a word started by hand shows Learning without a toast, and its reset shows New again', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await createCategory(page, `Start ${info.project.name}`);
+    await addWord(page, 'κοιμάμαι', 'спать');
+    const row = page.getByTestId('word-row');
+
+    // act
+    await row.click({button: 'right'});
+    await page.getByTestId('word-start').click();
+
+    // assert
+    await expect(row).toContainText('Learning');
+    await expect(page.getByTestId('toast')).toHaveCount(0);
+
+    // act
+    await row.click({button: 'right'});
+    await expect(page.getByTestId('word-start')).toHaveCount(0);
+    await page.getByTestId('word-reset').click();
+
+    // assert
+    await expect(row).toContainText('New');
+});
+
 test('without a voice for the language the listen buttons are disabled', async ({page}) => {
     await page.addInitScript(() => {
         if (window.SpeechSynthesis !== undefined) {

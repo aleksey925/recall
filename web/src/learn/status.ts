@@ -3,12 +3,12 @@ import { cardKey } from '../api/types';
 
 import { daysUntil } from './day';
 
-export type StatusKind = 'new' | 'paused' | 'review' | 'mastered' | 'known';
+export type StatusKind = 'new' | 'paused' | 'learning' | 'review' | 'mastered' | 'known';
 
 export interface WordStatus {
   kind: StatusKind;
   label: string;
-  color: 'textFaint' | 'review' | 'mastered';
+  color: 'textFaint' | 'learning' | 'review' | 'mastered';
 }
 
 export function wordCards(cards: Map<string, Card>, wordId: number): Card[] {
@@ -29,6 +29,9 @@ export function activeCards(cards: Card[], settings: Settings): Card[] {
 export function wordStatus(word: Word, cards: Map<string, Card>, settings: Settings, now: Date = new Date()): WordStatus {
   const list = activeCards(wordCards(cards, word.id), settings);
   const fwd = list.find((c) => c.direction === 'fwd');
+  if (fwd?.state === 'queued' && fwd.priority > 0) {
+    return { kind: 'learning', label: 'Learning', color: 'learning' };
+  }
   if (fwd === undefined || fwd.state === 'queued') {
     return { kind: 'new', label: 'New', color: 'textFaint' };
   }

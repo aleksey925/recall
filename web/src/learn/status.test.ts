@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Card, cardKey } from '../api/types';
 import { card, settings, word } from '../offline/testdata';
 
-import { categoryProgress } from './status';
+import { categoryProgress, wordStatus } from './status';
 
 function cardsOf(list: Card[]): Map<string, Card> {
   return new Map(list.map((entry) => [cardKey(entry.word_id, entry.direction), entry]));
@@ -37,5 +37,28 @@ describe('categoryProgress', () => {
 
     // assert
     expect(got).toBe(100);
+  });
+});
+
+describe('wordStatus', () => {
+  it('shows a word started by hand as learning and other words waiting to be learned as new', () => {
+    // arrange
+    const words = [word(1, 1), word(2, 1), word(3, 1), word(4, 1)];
+    const cards = cardsOf([
+      card(2, { state: 'queued', priority: 100, due_at: null }),
+      card(3, { state: 'queued', priority: -100, due_at: null }),
+      card(4, { state: 'paused', priority: 100, due_at: null }),
+    ]);
+
+    // act
+    const got = words.map((entry) => wordStatus(entry, cards, settings));
+
+    // assert
+    expect(got).toEqual([
+      { kind: 'new', label: 'New', color: 'textFaint' },
+      { kind: 'learning', label: 'Learning', color: 'learning' },
+      { kind: 'new', label: 'New', color: 'textFaint' },
+      { kind: 'paused', label: 'Paused', color: 'textFaint' },
+    ]);
   });
 });

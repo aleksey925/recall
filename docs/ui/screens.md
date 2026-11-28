@@ -136,7 +136,8 @@ screens by these numbers.
   card); Delete word (own word).
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
-  come after all other new words, the earliest first, from any category, as
-  words started by hand do. In the session the word also comes after the Show
-  again words and leaves their queue; Undo shows the word again, but does not
-  put it back in that queue.
+  come after all other new words, the earliest first. Words started by hand
+  come before all others. Like all new words and reviews, both come only from
+  the categories chosen in Choose categories. In the session the word also
+  comes after the Show again words and leaves their queue; Undo shows the word
+  again, but does not put it back in that queue.

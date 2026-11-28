@@ -58,10 +58,9 @@ function useWordActions(word: Word | undefined, category: Category | undefined, 
       group: 1,
       run: () => void run(async () => {
         await act(session, 'start', { word_id: word.id });
-        toast('Added to Learn new');
       }),
     },
-    fresh && {
+    (fresh || status.kind === 'learning') && {
       key: 'known',
       icon: ClipboardText,
       label: 'Mark as already known',

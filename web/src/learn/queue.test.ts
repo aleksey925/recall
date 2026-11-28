@@ -24,7 +24,7 @@ describe('newWords', () => {
     const state = copyWith({
       categories: [category(1), category(2), category(3)],
       words: [word(10, 1, { created_at: 5 }), word(11, 1, { created_at: 1 }), word(20, 2), word(30, 3), word(31, 3)],
-      study_set: [study(2, 10), study(1, 20)],
+      study_set: [study(2, 10), study(1, 20), study(3, 30)],
       cards: [
         card(30, { state: 'queued', priority: 100 }),
         card(31, { state: 'queued', priority: 200 }),
@@ -39,12 +39,12 @@ describe('newWords', () => {
     expect(order).toEqual([31, 30, 20, 10]);
   });
 
-  test('words shown later come last, the earliest first, from any category as started words do', () => {
+  test('words shown later come last, the earliest first', () => {
     // arrange
     const state = copyWith({
       categories: [category(1), category(2)],
       words: [word(10, 1), word(11, 1), word(12, 1), word(13, 1), word(20, 2)],
-      study_set: [study(1, 10)],
+      study_set: [study(1, 10), study(2, 20)],
       cards: [
         card(10, { state: 'queued', priority: -300 }),
         card(11, { state: 'queued', priority: -100 }),
@@ -58,6 +58,22 @@ describe('newWords', () => {
 
     // assert
     expect(order).toEqual([13, 12, 11, 20, 10]);
+  });
+
+  test('started and later words come only from chosen categories', () => {
+    // arrange
+    const state = copyWith({
+      categories: [category(1), category(2)],
+      words: [word(10, 1), word(20, 2), word(21, 2)],
+      study_set: [study(1, 10)],
+      cards: [card(20, { state: 'queued', priority: 100 }), card(21, { state: 'queued', priority: -100 })],
+    });
+
+    // act
+    const order = newWords(state);
+
+    // assert
+    expect(order).toEqual([10]);
   });
 });
 

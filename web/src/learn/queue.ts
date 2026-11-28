@@ -6,16 +6,16 @@ import { dayEnd, dayStart, daysUntil } from './day';
 
 export const mixedReviewsPerNew = 3;
 
-function wordInCopy(state: LocalState, wordId: number): Word | undefined {
+function wordInStudy(state: LocalState, wordId: number): boolean {
   const word = state.words.get(wordId);
-  return word !== undefined && state.categories.has(word.category_id) ? word : undefined;
+  return word !== undefined && state.categories.has(word.category_id) && state.study.has(word.category_id);
 }
 
 export function newWords(state: LocalState): number[] {
   const res: number[] = [];
   const seen = new Set<number>();
   const queued = [...state.cards.values()]
-    .filter((c) => c.direction === 'fwd' && c.state === 'queued' && wordInCopy(state, c.word_id) !== undefined)
+    .filter((c) => c.direction === 'fwd' && c.state === 'queued' && wordInStudy(state, c.word_id))
     .sort((a, b) => b.priority - a.priority || a.word_id - b.word_id);
   for (const card of queued.filter((c) => c.priority >= 0)) {
     res.push(card.word_id);
@@ -60,8 +60,7 @@ export function learnedToday(state: LocalState, now: Date = new Date()): number 
 }
 
 function inStudy(state: LocalState, card: Card): boolean {
-  const word = wordInCopy(state, card.word_id);
-  return word !== undefined && state.study.has(word.category_id) && (card.direction === 'fwd' || state.settings.review_both_ways);
+  return wordInStudy(state, card.word_id) && (card.direction === 'fwd' || state.settings.review_both_ways);
 }
 
 export function dueCards(state: LocalState, now: Date = new Date()): Card[] {

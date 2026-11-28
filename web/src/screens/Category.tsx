@@ -23,7 +23,7 @@ type Order = 'newest' | 'alpha' | 'status';
 const orderLabels: Record<Order, string> = { newest: 'Newest first', alpha: 'Alphabetical', status: 'By status' };
 const nextOrder: Record<Order, Order> = { newest: 'alpha', alpha: 'status', status: 'newest' };
 const orderKey = 'recall.category.order';
-const statusRank = { new: 0, paused: 1, review: 2, mastered: 3, known: 4 } as const;
+const statusRank = { new: 0, paused: 1, learning: 2, review: 3, mastered: 4, known: 5 } as const;
 
 export function CategoryScreen() {
   const id = Number(useParams().id);
