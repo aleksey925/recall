@@ -270,7 +270,7 @@
   background: var(--recall-fill);
   color: var(--recall-text);
   font: inherit;
-  font-size: 18px;
+  font-size: 17px;
   padding: 0 12px;
 }
 
@@ -360,14 +360,13 @@
 }
 
 .finishedBody h1 {
-  font-size: 24px;
+  font-size: 22px;
   margin: 18px 0 8px;
 }
 
 .finishedBody p {
   color: var(--recall-textSecondary);
   font-size: 16px;
-  line-height: 1.4;
   margin: 0;
 }
 

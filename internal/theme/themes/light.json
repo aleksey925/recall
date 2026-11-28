@@ -14,6 +14,7 @@
     "tabBar": "#F9F9F9",
     "text": "#1D1D1F",
     "textSecondary": "#6E6E73",
+    "tabIdle": "#6E6E73",
     "textTertiary": "#48484A",
     "textFaint": "#8E8E93",
     "control": "#C7C7CC",

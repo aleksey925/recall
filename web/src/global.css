@@ -13,9 +13,14 @@ body {
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', Inter, system-ui, sans-serif;
+  font-weight: 500;
   -webkit-font-smoothing: var(--recall-font-smoothing);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+}
+
+* {
+  line-height: calc(1em + 5px);
 }
 
 html[data-jumping] main {
@@ -33,6 +38,7 @@ a {
 
 button {
   font: inherit;
+  line-height: calc(1em + 5px);
   color: inherit;
 }
 

@@ -1,7 +1,6 @@
 .warning {
   display: block;
   font-size: 14px;
-  line-height: 1.35;
   color: var(--recall-textSecondary);
 }
 
@@ -13,7 +12,7 @@
 }
 
 .aboutName {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .aboutBuild,
@@ -24,5 +23,4 @@
 
 .aboutText {
   margin: 12px 0 0;
-  line-height: 1.4;
 }

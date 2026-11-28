@@ -18,7 +18,7 @@
 }
 
 .percent {
-  font-size: 17px;
+  font-size: 16px;
   color: var(--recall-textSecondary);
   white-space: nowrap;
 }
@@ -35,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 8px 10px 22px;
+  padding: 7px 8px 7px 22px;
   cursor: pointer;
   color: var(--recall-text);
 }
@@ -60,21 +60,21 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .wordStatus {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
 }
 
 .wordTerm {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .wordTranslation {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .play {
@@ -91,21 +91,20 @@
 }
 
 .sectionLabel {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
   margin: 20px 0 6px;
 }
 
 .share {
-  font-size: 17px;
+  font-size: 16px;
   color: var(--recall-accent);
 }
 
 .footnote {
   font-size: 13px;
   color: var(--recall-textSecondary);
-  line-height: 1.35;
   margin: 7px 16px 16px;
 }
 

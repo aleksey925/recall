@@ -2,6 +2,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  --row-gap: 18px;
+  --row-height: 51px;
+  --row-padding: 14.5px;
+  --row-inset: 20px;
 }
 
 .accent {
@@ -9,7 +13,7 @@
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
 }

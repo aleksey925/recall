@@ -25,7 +25,7 @@
 
 .content {
   flex: 1;
-  padding: calc(env(safe-area-inset-top) + 4px) 20px calc(env(safe-area-inset-bottom) + 72px);
+  padding: calc(env(safe-area-inset-top) + 4px) 20px calc(env(safe-area-inset-bottom) + 78px);
 }
 
 .full {
@@ -43,12 +43,11 @@
   width: 100%;
   max-width: 430px;
   box-sizing: border-box;
-  height: calc(49px + env(safe-area-inset-bottom));
-  padding-top: 4px;
+  height: calc(55px + env(safe-area-inset-bottom));
   background: var(--recall-tabBar);
   border-top: 1px solid var(--recall-separator);
   display: flex;
-  justify-content: space-around;
+  justify-content: space-evenly;
   z-index: 10;
 }
 
@@ -56,12 +55,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 5px;
   width: 90px;
   min-height: 44px;
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--recall-textSecondary);
+  box-sizing: border-box;
+  padding-top: 14px;
+  font-size: 14px;
+  color: var(--recall-tabIdle);
   transition: var(--press-out);
 }
 
@@ -74,9 +74,17 @@
   color: var(--recall-accent);
 }
 
+.tabIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+}
+
 .title {
   font-size: 34px;
   font-weight: 700;
+  line-height: 41px;
   letter-spacing: 0.3px;
   margin: 12px 0 20px;
 }
@@ -95,10 +103,9 @@
 }
 
 .groupLabel {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
-  font-size: 15px;
   margin: 20px 0 6px;
 }
 
@@ -106,17 +113,17 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 47px;
+  gap: var(--row-gap, 14px);
+  min-height: var(--row-height, 47px);
   margin: 0 -16px;
-  padding: 13px 16px;
+  padding: var(--row-padding, 11.5px) 16px;
   box-sizing: border-box;
   border: 0;
   background: none;
   text-align: left;
   width: calc(100% + 32px);
   cursor: pointer;
-  font-size: 17px;
+  font-size: 16px;
   transition: var(--press-out);
 }
 
@@ -124,8 +131,8 @@
   content: '';
   position: absolute;
   top: 0;
-  left: 16px;
-  right: 16px;
+  left: var(--row-inset, 16px);
+  right: var(--row-inset, 16px);
   border-top: 1px solid var(--recall-separator);
 }
 
@@ -153,12 +160,12 @@ button.row:not(:disabled):active {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
   min-width: 0;
 }
 
 .rowHint {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
 }
 
@@ -167,7 +174,7 @@ button.row:not(:disabled):active {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .danger {
@@ -180,7 +187,7 @@ button.row:not(:disabled):active {
 
 .note {
   text-align: center;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
   margin-top: 18px;
 }
@@ -363,7 +370,7 @@ button.row:not(:disabled):active {
 }
 
 body:has(.tabBar):not(:has(.page:not([data-closing]))) .toast {
-  bottom: calc(env(safe-area-inset-bottom) + 57px);
+  bottom: calc(env(safe-area-inset-bottom) + 63px);
 }
 
 .toast[data-leaving] {

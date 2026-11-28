@@ -55,16 +55,34 @@ screens by these numbers.
   less when it picks that color, so the strip box is 8px taller with that part
   unpainted (`background-clip: content-box`) and lets taps through. Checked on
   an iPhone.
-- The tab bar is 49px high plus the bottom safe area, as in iOS.
-- Sizes follow the screenshots of the reference app, measured at 3 px per
-  point: a screen with tabs keeps 20px at the sides, a row is at least 47px
-  high with 17px text and its icon in the accent color, a value under a row
-  (Newest first, a setting) is 17px in the accent color, other text under a row
-  is 15px, a section label is 15px.
+- The tab bar is as in the reference app: 55px high plus the bottom safe area,
+  the background `tabBar`, the tabs 90px wide spread evenly, Phosphor `fill`
+  icons with the drawing 22px high 14px from the top (Cards 31, Book 27, Gear
+  27), the label 14px 5px under the icon box, `tabIdle` for a tab not chosen.
+- Sizes follow the screenshots of the reference app, measured at 3 px per point
+  by the height of capital letters: a screen with tabs keeps 20px at the sides,
+  a row is at least 47px high with 16px text and its icon in the accent color,
+  a value under a row (Newest first, a setting) is 16px in the accent color,
+  other text under a row is 14px, a section label is 14px. A row with one line
+  is 47px, with two lines of 16px 68px, with 3px between the lines.
+- The rows of the main screen stand looser, as in the reference app: one line
+  51px, two lines 72px, the text 18px from the icon, the separators 20px from
+  both sides of the card (variables `--row-*` in
+  `web/src/screens/main.module.css`).
+- Text is weight 500 (`body` in `web/src/global.css`): the strokes of the
+  reference app are 0.11 of the size, as SF Medium, and SF Regular gave 0.088,
+  so every text looked thinner. Text in lists and rows is 16px and 14px, as in
+  the reference app; titles, buttons, fields, the word sheet and the study card
+  keep their own sizes. The line height is that of iOS, the size plus 5px (`*`
+  in `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
+  41px. Mantine gives 1.55, and with it every row and block of text stood
+  taller and looser.
 - A list of words (a category, search) is one group: a row per word with a 4px
-  strip of the status color 8px from the left, the status in 15px, the word in
-  17px bold and the translation in 17px.
-- Icons are Phosphor, mostly the `light` weight.
+  strip of the status color 8px from the left, the status in 14px, the word in
+  16px bold and the translation in 16px, with 3px between the lines, 81px high.
+- The dark theme takes the colors of the reference app: background `#0A0A0A`,
+  card `#19191A`, separator `#323232`, secondary text `#8E9296`.
+- Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.
 
 ## Study (03-07, 25, 26)
 

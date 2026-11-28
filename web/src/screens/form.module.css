@@ -34,7 +34,7 @@
 
 .duplicatesTitle {
   color: var(--recall-textSecondary);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .duplicate {
@@ -46,7 +46,7 @@
   border-radius: 12px;
   border: 1.5px solid var(--recall-accent);
   background: none;
-  font-size: 17px;
+  font-size: 16px;
   cursor: pointer;
   max-width: 100%;
 }
@@ -120,7 +120,7 @@
 
 .toggleLabel {
   flex: 1;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .help {

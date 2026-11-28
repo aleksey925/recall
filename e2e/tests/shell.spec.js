@@ -47,7 +47,7 @@ test('switching the theme recolors the app without a reload', async ({page}) => 
 
     await page.getByTestId('settings-theme').click();
     await page.getByTestId('theme-dark').click();
-    await expect(body).toHaveCSS('background-color', 'rgb(14, 14, 15)');
+    await expect(body).toHaveCSS('background-color', 'rgb(10, 10, 10)');
     await page.getByTestId('settings-theme').click();
     await page.getByTestId('theme-light').click();
     await expect(body).toHaveCSS('background-color', 'rgb(242, 242, 247)');

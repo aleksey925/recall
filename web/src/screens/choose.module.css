@@ -1,7 +1,7 @@
 .hint {
   text-align: center;
   color: var(--recall-textSecondary);
-  font-size: 15px;
+  font-size: 14px;
   margin: 0 0 8px;
 }
 
@@ -16,11 +16,11 @@
 .groupName {
   flex: 1;
   color: var(--recall-textSecondary);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .pct {
   color: var(--recall-textSecondary);
-  font-size: 15px;
+  font-size: 14px;
   margin-right: 6px;
 }

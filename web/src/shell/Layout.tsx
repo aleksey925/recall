@@ -1,4 +1,4 @@
-import { BookOpen, Cards, List } from '@phosphor-icons/react';
+import { Book, Cards, Gear } from '@phosphor-icons/react';
 import { type MouseEvent, type ReactNode, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 
@@ -14,9 +14,9 @@ import { useSwipeBack } from './useSwipeBack';
 export function TabBar() {
   const { pathname } = useLocation();
   const tabs = [
-    { to: '/', label: t.tabs.learn, icon: <Cards size={26} weight="light" />, end: true },
-    { to: '/vocabulary', label: t.tabs.vocabulary, icon: <BookOpen size={26} weight="light" />, end: false },
-    { to: '/menu', label: t.tabs.menu, icon: <List size={26} weight="light" />, end: false },
+    { to: '/', label: t.tabs.learn, icon: <Cards size={31} weight="fill" />, end: true },
+    { to: '/vocabulary', label: t.tabs.vocabulary, icon: <Book size={27} weight="fill" />, end: false },
+    { to: '/menu', label: t.tabs.menu, icon: <Gear size={27} weight="fill" />, end: false },
   ];
   const open = async (event: MouseEvent, to: string) => {
     event.preventDefault();
@@ -49,7 +49,7 @@ export function TabBar() {
           onClick={(event) => void open(event, tab.to)}
           data-testid={`tab-${tab.to === '/' ? 'learn' : tab.to.slice(1)}`}
         >
-          {tab.icon}
+          <span className={s.tabIcon}>{tab.icon}</span>
           {tab.label}
         </NavLink>
       ))}

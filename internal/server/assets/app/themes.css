@@ -12,6 +12,7 @@
   --recall-tabBar: #F9F9F9;
   --recall-text: #1D1D1F;
   --recall-textSecondary: #6E6E73;
+  --recall-tabIdle: #6E6E73;
   --recall-textTertiary: #48484A;
   --recall-textFaint: #8E8E93;
   --recall-control: #C7C7CC;
@@ -37,18 +38,19 @@
 }
 
 :root[data-recall-theme="dark"] {
-  --recall-bg: #0E0E0F;
-  --recall-card: #1C1C1E;
+  --recall-bg: #0A0A0A;
+  --recall-card: #19191A;
   --recall-actionSheet: #272729;
   --recall-fill: #2A2A2D;
-  --recall-separator: #2C2C2E;
+  --recall-separator: #323232;
   --recall-segmentActive: #232326;
   --recall-segmentTrack: #7676803D;
   --recall-segmentThumb: #636366;
   --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
-  --recall-tabBar: #161618;
+  --recall-tabBar: #2B2B2C;
   --recall-text: #DDDEE1;
-  --recall-textSecondary: #9A9AA0;
+  --recall-textSecondary: #8E9296;
+  --recall-tabIdle: #717077;
   --recall-textTertiary: #C7C7CC;
   --recall-textFaint: #8E8E93;
   --recall-control: #48484A;
@@ -75,18 +77,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-recall-theme]) {
-  --recall-bg: #0E0E0F;
-    --recall-card: #1C1C1E;
+  --recall-bg: #0A0A0A;
+    --recall-card: #19191A;
     --recall-actionSheet: #272729;
     --recall-fill: #2A2A2D;
-    --recall-separator: #2C2C2E;
+    --recall-separator: #323232;
     --recall-segmentActive: #232326;
     --recall-segmentTrack: #7676803D;
     --recall-segmentThumb: #636366;
     --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
-    --recall-tabBar: #161618;
+    --recall-tabBar: #2B2B2C;
     --recall-text: #DDDEE1;
-    --recall-textSecondary: #9A9AA0;
+    --recall-textSecondary: #8E9296;
+    --recall-tabIdle: #717077;
     --recall-textTertiary: #C7C7CC;
     --recall-textFaint: #8E8E93;
     --recall-control: #48484A;

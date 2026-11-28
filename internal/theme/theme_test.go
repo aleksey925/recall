@@ -14,7 +14,7 @@ func TestEmbeddedThemesLoad(t *testing.T) {
 
 	// assert
 	require.NoError(t, err)
-	assert.Equal(t, "#0E0E0F", got[Dark].Color("bg"))
+	assert.Equal(t, "#0A0A0A", got[Dark].Color("bg"))
 	assert.Equal(t, "#F2F2F7", got[Light].Color("bg"))
 }
 

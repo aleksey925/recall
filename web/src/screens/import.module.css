@@ -33,14 +33,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
   min-width: 0;
 }
 
 .dropText b {
   color: var(--recall-text);
-  font-size: 19px;
+  font-size: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -113,7 +113,7 @@
 
 .count {
   color: var(--recall-textSecondary);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .rows {
@@ -198,7 +198,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 60px;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .submit {
@@ -246,9 +246,8 @@
 }
 
 .ruleText {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--recall-textSecondary);
-  line-height: 1.4;
 }
 
 .dup {
@@ -274,7 +273,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 15px;
+  font-size: 14px;
   min-width: 0;
 }
 
@@ -285,7 +284,7 @@
 
 .sideTerm {
   font-weight: 600;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .changed {
@@ -362,12 +361,10 @@
   margin: 4px 0 10px;
   color: var(--recall-textSecondary);
   font-size: 14px;
-  line-height: 1.4;
 }
 
 .formatsNote {
   color: var(--recall-textSecondary);
   font-size: 13px;
-  line-height: 1.4;
   margin: 8px 16px 0;
 }
