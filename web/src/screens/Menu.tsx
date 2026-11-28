@@ -14,6 +14,8 @@ import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
 
+import m from './menu.module.css';
+
 function version(): string {
   return document.getElementById('recall-root')?.dataset.version ?? '';
 }
@@ -78,7 +80,7 @@ export function Menu() {
       {!window.isSecureContext && (
         <Group>
           <Row icon={<Warning size={24} />}>
-            <span className={ui.hint}>This page is not on HTTPS, so the app cannot work without a network here.</span>
+            <span className={m.warning}>This page is not on HTTPS, so the app cannot work without a network here.</span>
           </Row>
         </Group>
       )}
@@ -107,10 +109,11 @@ export function Menu() {
         {sync.pending > 0 ? ` · ${sync.pending} not synced` : ''}
       </Note>
       <Sheet open={about} onClose={() => setAbout(false)}>
-        <Group>
-          <Row hint={`Build ${version()}`}>recall</Row>
-        </Group>
-        <p className={ui.hint}>Flashcards with spaced repetition (FSRS) for words of any language.</p>
+        <div className={m.about}>
+          <div className={m.aboutName}>recall</div>
+          <div className={m.aboutBuild}>Build {version()}</div>
+          <p className={m.aboutText}>Flashcards with spaced repetition (FSRS) for words of any language.</p>
+        </div>
       </Sheet>
     </>
   );

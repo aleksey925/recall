@@ -5,7 +5,7 @@ import { dueCards, learnedToday } from '../learn/queue';
 import { useToday } from '../learn/useToday';
 import { langLabel } from '../langs';
 import { useLocal, useSyncState } from '../offline/hooks';
-import { Group, Row } from '../shell/List';
+import { Group, Row, Title } from '../shell/List';
 import ui from '../shell/ui.module.css';
 
 import s from './main.module.css';
@@ -31,7 +31,9 @@ export function Main() {
   const to = (mode: string) => (empty ? '/choose?hint' : `/study/${mode}`);
 
   return (
-    <div className={s.main} data-testid="main">
+    <>
+      <Title>recall</Title>
+      <div className={s.main} data-testid="main">
       {!sync.online && (
         <div className={s.banner} data-testid="offline-banner">
           <WifiSlash size={18} />
@@ -66,7 +68,8 @@ export function Main() {
         <Row icon={<Lightbulb size={22} className={s.accent} />} hint="New words and reviews mixed together" to={to('mixed')} testId="main-mixed">
           Mixed mode
         </Row>
-      </Group>
-    </div>
+        </Group>
+      </div>
+    </>
   );
 }

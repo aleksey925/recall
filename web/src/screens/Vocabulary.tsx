@@ -62,12 +62,12 @@ export function Vocabulary() {
 
   return (
     <>
-      <div className={v.topRow}>
+      <div className={v.titleRow}>
+        <Title>{t.screens.vocabulary}</Title>
         <button type="button" className={ui.pill} disabled={!online} onClick={() => navigate('/import')} data-testid="import">
           Import
         </button>
       </div>
-      <Title>{t.screens.vocabulary}</Title>
       <button type="button" className={`${ui.search} ${v.searchButton}`} onClick={() => navigate('/search')} data-testid="search-open">
         <MagnifyingGlass size={20} />
         Search words…

@@ -1,0 +1,28 @@
+.warning {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--recall-textSecondary);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px 8px;
+}
+
+.aboutName {
+  font-size: 17px;
+}
+
+.aboutBuild,
+.aboutText {
+  font-size: 14px;
+  color: var(--recall-textSecondary);
+}
+
+.aboutText {
+  margin: 12px 0 0;
+  line-height: 1.4;
+}
