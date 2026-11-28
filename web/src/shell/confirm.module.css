@@ -1,27 +1,67 @@
-.typeText {
-  margin: 0 0 12px;
-  color: var(--recall-textSecondary);
+.content {
+  background: var(--recall-actionSheet);
+  border: 1px solid var(--recall-control);
+  border-radius: 32px;
 }
 
-.typeConfirm {
+.dialog {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  padding: 21px 16px 16px;
+}
+
+.title {
+  margin: 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.text {
+  margin: 4px 14px 0;
+  font-size: 16px;
+  color: var(--recall-textSecondary);
 }
 
 .typeInput {
   min-height: 44px;
-  border-radius: 10px;
+  margin-top: 16px;
+  border-radius: 12px;
   border: 1px solid var(--recall-separator);
   background: var(--recall-fill);
   color: var(--recall-text);
   font: inherit;
   font-size: 17px;
-  padding: 0 12px;
+  padding: 0 14px;
 }
 
-.typeButtons {
+.buttons {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: 8px;
+  margin-top: 20px;
+}
+
+.button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--recall-control);
+  color: var(--recall-text);
+  font-size: 17px;
+  cursor: pointer;
+  transition: var(--press-out);
+}
+
+.danger {
+  color: var(--recall-danger);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button:not(:disabled):active {
+  opacity: 0.5;
+  transition: var(--press-in);
 }

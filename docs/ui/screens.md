@@ -88,6 +88,12 @@ screens by these numbers.
   chip, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
+- A confirm dialog (`confirm` and `confirmTyping` in
+  `web/src/shell/confirm.tsx`) follows the dialog of the reference app: a card
+  320px wide in the middle of the screen with a 32px radius, the title in 17px
+  semibold and the text in 16px under it, then the action and Cancel one under
+  the other as pills 48px high, the action in `danger` when it deletes or
+  resets.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.
 
 ## Study (03-07, 25, 26)
