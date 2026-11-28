@@ -1,4 +1,4 @@
-exclude: ^(vendor|internal/server/assets/app|internal/server/assets/sw|docs/design/screens)/
+exclude: ^(vendor|internal/server/assets/app|internal/server/assets/sw)/
 
 repos:
   - repo: builtin

@@ -107,6 +107,10 @@ Documents by part: [storage](docs/design/storage.md),
 - `docs/adr/` - one decision per file, with rejected options.
 - `docs/decisions.md` - small code decisions, one or two lines each.
 - All docs, CLAUDE.md and the spec are written in English, plain and simple.
+- `docs/spec.md`, `docs/plan.md`, `docs/decisions.md` and the mockups in
+  `docs/design/screens/` live only on the device: they are in `.gitignore`. Git
+  keeps only what scrawl keeps in `docs/`: `adr/`, `design/*.md`, `ui/` (and
+  `plans/`, `quirks.md`, `screenshots/` when they appear).
 
 ## Commands
 
