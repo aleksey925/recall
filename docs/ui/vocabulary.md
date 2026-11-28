@@ -51,6 +51,10 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 
 ## Category (09)
 
+- The top of the screen, own or not (09, 27): the category icon, the same 22px
+  mark as on the main screen, and the name. The language is the first part of
+  the line above the words, by its name: "Greek · Words · 20", and for a
+  category that is not own also " · 45% learned" once it is started.
 - The "Share with everyone" switch with a caption about the number of learners
   (`learners` from the snapshot).
 - Reset progress and Clear category ask for confirmation with the number of

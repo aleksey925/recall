@@ -5,10 +5,11 @@ import { useNavigate } from 'react-router';
 import { exportCategory } from '../api/importing';
 import { vocab } from '../api/vocab';
 import type { Category, Word } from '../api/types';
+import { IconMark } from '../icons/IconTile';
 import { wordCount } from '../learn/categories';
 import { categoryProgress, wordCards } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
-import { BackHeader, LangChip } from '../shell/Bits';
+import { BackHeader } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
@@ -76,7 +77,7 @@ export function SharedCategory({ category }: { category: Category }) {
         fallback="/vocabulary"
         title={
           <>
-            <LangChip lang={category.lang} />
+            <IconMark icon={category.icon} name={category.name} />
             <span>{category.name}</span>
           </>
         }
@@ -101,7 +102,7 @@ export function SharedCategory({ category }: { category: Category }) {
           Export to CSV
         </Row>
       </Group>
-      <WordList words={words} lang={category.lang} label={`Words · ${words.length}${percent === null ? '' : ` · ${percent}% learned`}`} />
+      <WordList words={words} lang={category.lang} percent={percent} />
     </>
   );
 }

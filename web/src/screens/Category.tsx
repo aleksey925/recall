@@ -15,10 +15,12 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { exportCategory } from '../api/importing';
 import { vocab, type WriteResult } from '../api/vocab';
 import type { Word } from '../api/types';
+import { IconMark } from '../icons/IconTile';
+import { langName } from '../langs';
 import { recall, remember, wordCount } from '../learn/categories';
 import { wordCards, wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
-import { BackHeader, LangChip, OfflineNote, Switch } from '../shell/Bits';
+import { BackHeader, OfflineNote, Switch } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
 import { errorText } from '../shell/errors';
 import { Group, Row, WordRow } from '../shell/List';
@@ -53,7 +55,7 @@ export function CategoryScreen() {
   return <OwnCategory id={id} />;
 }
 
-export function WordList({ words, lang, label }: { words: Word[]; lang: string; label?: string }) {
+export function WordList({ words, lang, percent = null }: { words: Word[]; lang: string; percent?: number | null }) {
   const state = useLocal();
   const canSpeak = useCanSpeak(lang);
   const [order, setOrder] = useState<Order>(() => recall(orderKey, 'newest') as Order);
@@ -89,7 +91,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
   );
   return (
     <>
-      <Group label={label ?? `Words · ${words.length}`}>
+      <Group label={`${langName(lang)} · Words · ${words.length}${percent === null ? '' : ` · ${percent}% learned`}`}>
         <Row
           icon={<SortAscending size={24} />}
           hint={<span className={v.share}>{orderLabels[order]}</span>}
@@ -216,7 +218,7 @@ function OwnCategory({ id }: { id: number }) {
         fallback="/vocabulary"
         title={
           <>
-            <LangChip lang={category.lang} />
+            <IconMark icon={category.icon} name={category.name} />
             <span>{category.name}</span>
           </>
         }

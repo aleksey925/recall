@@ -98,6 +98,7 @@ test('a built-in category is read-only and has no learning switch of its own', a
 
     // assert
     await expect(page.getByTestId('shared-note')).toContainText('Built-in category');
+    await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
     await expect(page.getByTestId('word-row')).toHaveCount(3);
     await expect(page.getByRole('switch')).toHaveCount(0);
 });
