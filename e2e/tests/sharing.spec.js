@@ -19,8 +19,10 @@ test('a shared category is learned by bob and stays with him after alice deletes
     await signIn(bob, 'bob');
     await bob.goto(`/vocabulary/${id}`);
     await expect(bob.getByTestId('shared-note')).toContainText('Shared by alice');
-    await bob.getByTestId('learn-category').click();
-    await expect(bob.getByTestId('learn-category')).toHaveAttribute('aria-checked', 'true');
+    await bob.goto('/choose');
+    const choice = bob.getByTestId('choose-row').filter({hasText: name});
+    await choice.click();
+    await expect(choice.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     const wordId = await bob.evaluate(async (categoryId) => {
         const snap = await (await fetch('/api/offline/snapshot')).json();
         return snap.words.find((w) => w.category_id === categoryId).id;
@@ -81,19 +83,34 @@ test('bob cannot change alice\'s shared category', async ({page}) => {
     expect(['403 not_owner', 'none']).toContain(res);
 });
 
-test('a built-in category is read-only and can be learned', async ({page}) => {
+test('a built-in category is read-only and has no learning switch of its own', async ({page}) => {
+    // arrange
     await signIn(page);
     await page.goto('/vocabulary');
     await page.getByTestId('filter-builtin').click();
     const row = page.getByTestId('category-row').filter({hasText: 'Greetings'});
     await expect(row).toContainText('Built-in');
 
+    // act
     await row.click();
 
+    // assert
     await expect(page.getByTestId('shared-note')).toContainText('Built-in category');
     await expect(page.getByTestId('word-row')).toHaveCount(3);
-    await page.getByTestId('learn-category').click();
-    await expect(page.getByTestId('learn-category')).toHaveAttribute('aria-checked', 'true');
-    await page.getByTestId('learn-category').click();
-    await expect(page.getByTestId('learn-category')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('switch')).toHaveCount(0);
+});
+
+test('a built-in category is turned on and off in Choose categories', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/choose');
+    const choice = page.getByTestId('choose-row').filter({hasText: 'Greetings'});
+    const box = choice.getByRole('checkbox');
+    await expect(box).toHaveAttribute('aria-checked', 'false');
+
+    // act & assert
+    await choice.click();
+    await expect(box).toHaveAttribute('aria-checked', 'true');
+    await choice.click();
+    await expect(box).toHaveAttribute('aria-checked', 'false');
 });

@@ -25,6 +25,9 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
   is remembered (`recall.category.order`). By status: New, Paused, Review,
   Mastered, Known.
 - A tap on a word opens the word sheet, ▶ only plays the sound.
+- A category holds words and the progress on them; what to learn is chosen only
+  in Choose categories (02). So the screen of a category, own, built-in or
+  someone else's (09, 27), has no switch to learn it.
 
 ## Word (10, 14, 15, 28)
 
