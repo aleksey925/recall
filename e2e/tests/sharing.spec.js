@@ -12,7 +12,9 @@ test('a shared category is learned by bob and stays with him after alice deletes
 
     await signIn(alice, 'alice');
     const id = await seedCategory(alice, name, [[`κοινό ${info.project.name}`, 'общее']]);
-    await alice.goto(`/vocabulary/${id}`);
+    await alice.goto('/vocabulary');
+    await alice.getByTestId('category-row').filter({hasText: name}).click();
+    await expect(alice).toHaveURL(new RegExp(`/vocabulary/${id}$`));
     await alice.getByTestId('share').click();
     await expect(alice.getByTestId('share')).toHaveAttribute('aria-checked', 'true');
 
