@@ -54,25 +54,37 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 - The source is a file or text, picked by File / Text at the top. Text is
   pasted into a field and Preview sends it the same way as a file named "Pasted
   text"; a new category for it gets no name from the file.
+- The file is a .csv, .tsv or .txt. Under the form a card "What can be
+  imported" lists Recall CSV, Table, List and Anki, each with where such text
+  comes from and an example, then a line that a file and pasted text are read
+  the same way, and the encodings.
 - The base format is the one export writes: UTF-8, `;`, every field in quotes,
   no header; 1 word, 2 transcription, 3 translation, then pairs of an example
-  and its translation. With two columns in the whole file they are the word and
-  its translation.
+  and its translation. When most rows have two filled columns, the two are the
+  word and its translation; a row with more is an "extra columns" error, but in
+  a comma list the extra parts join the translation, as an unquoted comma.
 - Reading takes more than that (`internal/csvio`):
   - UTF-8 with or without a BOM, UTF-16, Windows-1251 and Windows-1252 (picked
     by whether the letters above ASCII stand inside Latin words);
   - LF, CRLF and CR line ends, no line end at the end;
-  - the separator found in the first 50 lines: `;`, tab, `|`, `-` / `–` / `—`,
-    `=`, `,`, `: `, in this order on a tie; `sep=X` from Excel in the first
-    line wins;
+  - the separator found in the first 50 lines: `;`, tab, `|`, a dash, an en or
+    em dash, or `=` with spaces around, `,`, a colon with a space after. The
+    one that splits the most lines wins; on a tie, the one standing first in
+    more lines, so a tab beats `;` inside a translation; `sep=X` from Excel in
+    the first line wins over all;
+  - a line break inside quotes, up to 20 lines;
   - fields with or without quotes, curly quotes around every field of a line,
     Excel's `="..."`;
-  - a header row of known names (word, translation, слово, перевод, ...), which
-    also sets the order of the columns;
+  - a header row with at least the word and the translation among known names
+    (word, translation, слово, перевод, ...), which also sets the order of the
+    columns; unknown names in it are skipped, and columns after it are pairs of
+    examples;
+  - a Markdown table: the outer `|` and the `|---|` line are dropped;
   - an Anki export, known by its `#separator:`, `#html:`, `#... column:` lines:
     its own columns are dropped, the first two fields are the word and the
     translation, HTML is stripped;
-  - a transcription in `[...]` or `/.../` after the word;
+  - a transcription in `[...]` or `/.../` after the word, when the list has no
+    transcription column;
   - spaces trimmed and joined, no-break spaces, invisible characters and split
     accents (NFC).
 - A broken line is an error row of its own ("broken quotes", "no translation");

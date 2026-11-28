@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -22,7 +23,11 @@ var (
 	ErrTooMany   = fmt.Errorf("the file has more than %d rows", MaxRows)
 )
 
-const problemQuotes = "broken quotes"
+const (
+	problemQuotes  = "broken quotes"
+	problemColumns = "extra columns"
+	maxJoined      = 20
+)
 
 type Example struct {
 	Text        string
@@ -84,18 +89,55 @@ type parsed struct {
 	broken bool
 }
 
+func record(all []string, at int, sep separator) (fields []string, broken bool, last int) {
+	fields, broken, open := sep.split(all[at])
+	var text strings.Builder
+	text.WriteString(all[at])
+	for next := at + 1; open && next < len(all) && next-at <= maxJoined; next++ {
+		text.WriteString("\n" + all[next])
+		joined, joinedBroken, joinedOpen := sep.split(text.String())
+		if !joinedOpen {
+			return joined, joinedBroken, next
+		}
+	}
+	return fields, broken, at
+}
+
 func readRows(all []string, from int, lay layout) (rows []Row, header bool, err error) {
-	var named []role
-	var lines []parsed
-	width := 0
+	lines, named, err := collect(all, from, lay)
+	if err != nil {
+		return nil, false, err
+	}
+	narrow, wide := 0, 0
+	for _, entry := range lines {
+		if filled(entry.fields) >= 3 {
+			wide++
+		} else {
+			narrow++
+		}
+	}
+	twoColumns := named == nil && !lay.anki && narrow >= wide
+	rows = make([]Row, 0, len(lines))
+	for _, entry := range lines {
+		row := makeRow(entry, rolesFor(named, lay, twoColumns, len(entry.fields)), lay.markup)
+		if twoColumns && filled(entry.fields) > 2 && row.Problem == "" {
+			fitTwoColumns(&row, entry.fields, lay)
+		}
+		rows = append(rows, row)
+	}
+	return rows, named != nil, nil
+}
+
+func collect(all []string, from int, lay layout) (lines []parsed, named []role, err error) {
 	for i := from; i < len(all); i++ {
-		if strings.TrimSpace(all[i]) == "" {
+		if strings.TrimSpace(all[i]) == "" || divider.MatchString(all[i]) {
 			continue
 		}
-		fields, broken := lay.sep.split(all[i])
-		if len(lines) == 0 && !header && !lay.anki {
+		line := i + 1
+		fields, broken, last := record(all, i, lay.sep)
+		i = last
+		if len(lines) == 0 && named == nil && !lay.anki {
 			if named = headerRoles(fields); named != nil {
-				header = true
 				continue
 			}
 		}
@@ -103,28 +145,39 @@ func readRows(all []string, from int, lay layout) (rows []Row, header bool, err 
 			continue
 		}
 		if len(lines) == MaxRows {
-			return nil, false, ErrTooMany
+			return nil, nil, ErrTooMany
 		}
-		lines = append(lines, parsed{line: i + 1, fields: fields, broken: broken})
-		width = max(width, filled(fields))
+		lines = append(lines, parsed{line: line, fields: fields, broken: broken})
 	}
-	rows = make([]Row, 0, len(lines))
-	for _, entry := range lines {
-		rows = append(rows, makeRow(entry, rolesFor(named, lay, width, len(entry.fields)), lay.markup))
-	}
-	return rows, header, nil
+	return lines, named, nil
 }
 
-func rolesFor(named []role, lay layout, width, count int) []role {
+func fitTwoColumns(row *Row, fields []string, lay layout) {
+	if lay.sep.name != "comma" {
+		row.Problem = problemColumns
+		return
+	}
+	parts := make([]string, 0, len(fields)-1)
+	for _, field := range fields[1:] {
+		if value := clean(field, lay.markup); value != "" {
+			parts = append(parts, value)
+		}
+	}
+	row.Translation = strings.Join(parts, ", ")
+}
+
+func rolesFor(named []role, lay layout, twoColumns bool, count int) []role {
+	var roles []role
 	switch {
 	case lay.anki:
 		return ankiRoles(lay.skip, count)
 	case named != nil:
-		return named
-	case width <= 2:
+		roles = slices.Clone(named)
+	case twoColumns:
 		return []role{roleTerm, roleTranslation}
+	default:
+		roles = []role{roleTerm, roleTranscription, roleTranslation}
 	}
-	roles := []role{roleTerm, roleTranscription, roleTranslation}
 	for len(roles) < count {
 		roles = append(roles, roleExample, roleExampleTranslation)
 	}
@@ -156,7 +209,7 @@ func makeRow(entry parsed, roles []role, markup bool) Row {
 		}
 	}
 	row.Examples = pairExamples(texts, translations)
-	if row.Transcription == "" {
+	if !slices.Contains(roles, roleTranscription) {
 		row.Term, row.Transcription = splitTranscription(row.Term)
 	}
 	return row

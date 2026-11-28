@@ -91,7 +91,7 @@ func singleByte(data []byte) (text, encoding string, err error) {
 func cyrillicLike(data []byte) bool {
 	cyrillic, latin := 0, 0
 	for i, b := range data {
-		if b < 0x80 {
+		if b < 0xC0 && b != 0xA8 && b != 0xB8 {
 			continue
 		}
 		if (i > 0 && asciiLetter(data[i-1])) || (i+1 < len(data) && asciiLetter(data[i+1])) {

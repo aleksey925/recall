@@ -74,19 +74,6 @@
   margin: 18px 16px 8px;
 }
 
-.format {
-  background: var(--recall-card);
-  border-radius: 18px;
-  padding: 14px 16px;
-  font-size: 15px;
-  color: var(--recall-textSecondary);
-  line-height: 1.5;
-}
-
-.format p {
-  margin: 10px 0 0;
-}
-
 .code {
   margin: 0;
   background: var(--recall-bg);
@@ -95,6 +82,7 @@
   padding: 10px 12px;
   font-size: 13px;
   overflow-x: auto;
+  tab-size: 4;
 }
 
 .fileIcon {
@@ -349,4 +337,37 @@
 
 .drop[hidden] {
   display: none;
+}
+
+.formats {
+  background: var(--recall-card);
+  border-radius: 18px;
+  padding: 0 16px;
+}
+
+.formatItem {
+  padding: 14px 0;
+}
+
+.formatItem + .formatItem {
+  border-top: 1px solid var(--recall-separator);
+}
+
+.formatTitle {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.formatText {
+  margin: 4px 0 10px;
+  color: var(--recall-textSecondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.formatsNote {
+  color: var(--recall-textSecondary);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 8px 16px 0;
 }

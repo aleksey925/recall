@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 var separators = []separator{
@@ -97,19 +98,51 @@ func separatorOf(char string) *separator {
 }
 
 func detect(data []string) separator {
-	best, bestCount := separators[0], 0
-	for _, sep := range separators {
-		count := 0
+	counts := make([]int, len(separators))
+	for i, sep := range separators {
 		for _, line := range data {
-			if fields, _ := sep.split(line); filled(fields) >= 2 {
-				count++
+			if fields, _, _ := sep.split(line); filled(fields) >= 2 {
+				counts[i]++
 			}
 		}
-		if count > bestCount {
-			best, bestCount = sep, count
+	}
+	best := slices.Max(counts)
+	if best == 0 {
+		return separators[0]
+	}
+	votes := make([]int, len(separators))
+	for _, line := range data {
+		if winner := leftmost(line, counts, best); winner >= 0 {
+			votes[winner]++
 		}
 	}
-	return best
+	return separators[slices.Index(votes, slices.Max(votes))]
+}
+
+func leftmost(line string, counts []int, best int) int {
+	winner, shortest := -1, 0
+	for i, sep := range separators {
+		if counts[i] != best {
+			continue
+		}
+		fields, broken, _ := sep.split(line)
+		if broken || filled(fields) < 2 {
+			continue
+		}
+		if n := firstFilled(fields); winner < 0 || n < shortest {
+			winner, shortest = i, n
+		}
+	}
+	return winner
+}
+
+func firstFilled(fields []string) int {
+	for _, field := range fields {
+		if trimmed := strings.TrimSpace(field); trimmed != "" {
+			return utf8.RuneCountInString(trimmed)
+		}
+	}
+	return 0
 }
 
 func sample(all []string, from int) []string {
@@ -145,12 +178,10 @@ func headerRoles(fields []string) []role {
 		if name == "" {
 			continue
 		}
-		r, ok := headerNames[name]
-		if !ok {
-			return nil
+		if r, ok := headerNames[name]; ok {
+			roles[i] = r
+			known++
 		}
-		roles[i] = r
-		known++
 	}
 	if known < 2 || !slices.Contains(roles, roleTerm) || !slices.Contains(roles, roleTranslation) {
 		return nil

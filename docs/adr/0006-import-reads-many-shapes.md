@@ -17,7 +17,7 @@ reworked by hand before import, and one broken quote failed the whole file.
 - Each line is parsed on its own, so a broken line becomes an error row and the
   rest is imported. Whether rows have two columns (word, translation) or three
   and more (word, transcription, translation, examples) is decided once for the
-  whole file.
+  whole file, by most of its rows.
 - The preview shows how the text was read, so a wrong guess is seen before
   import.
 - `csvio.Write` stays strict: export always writes the base format.

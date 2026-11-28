@@ -38,6 +38,29 @@ const rules: readonly { value: Rule; label: string; text: string }[] = [
   { value: 'add', label: 'Add as a separate word', text: 'Import a second copy with its own progress.' },
 ];
 
+const formats: readonly { title: string; text: string; example: string }[] = [
+  {
+    title: 'Recall CSV',
+    text: 'What export writes: fields in quotes, separated by ;. Word, transcription, translation, then pairs of an example and its translation.',
+    example: '"μπορώ";"боро";"мочь"\n"ο πατέρας";"о патэрас";"отец";"Ο πατέρας μου είναι γιατρός.";"Мой отец врач."',
+  },
+  {
+    title: 'Table',
+    text: 'Cells copied from Excel, Numbers or Google Sheets, or a table saved from them as .csv or .tsv. Two columns are the word and its translation; a header row sets the order.',
+    example: 'word\ttranslation\nσπίτι\tдом',
+  },
+  {
+    title: 'List',
+    text: 'Lines from notes or chats: a word and its translation, split by a dash, = or a colon. A transcription may follow the word in [ ].',
+    example: 'νερό - вода\napple [ˈæpəl] - яблоко',
+  },
+  {
+    title: 'Anki',
+    text: 'A deck exported as “Notes in Plain Text” (.txt). The first two fields are the word and its translation; tags and HTML are dropped.',
+    example: '#separator:tab\n#html:true\nσπίτι\tдом\tnouns',
+  },
+];
+
 const shortRules = rules.map((r) => ({ value: r.value, label: r.value === 'add' ? 'Add' : r.label }));
 
 function baseName(file: string): string {
@@ -430,14 +453,25 @@ export function Import() {
       {!online && <OfflineNote text="Import works online." />}
       {error !== '' && <p className={ui.error}>{error}</p>}
       <div className={s.source}>
-        <Segmented value={source} options={sources} onChange={setSource} testId="import-source" />
+        <Segmented
+          value={source}
+          options={sources}
+          onChange={(value) => {
+            setSource(value);
+            setFile(null);
+          }}
+          testId="import-source"
+        />
       </div>
       {source === 'text' && (
         <>
           <textarea
             className={s.paste}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setFile(null);
+            }}
             placeholder={'μπορώ;боро;мочь\nσπίτι\tдом\nνερό - вода'}
             aria-label="Words to import"
             autoCapitalize="off"
@@ -471,10 +505,12 @@ export function Import() {
           <UploadSimple size={28} />
         </span>
         <span className={s.dropText}>
-          <b>{busy ? 'Reading the file…' : file === null ? 'Choose a CSV file' : file.name}</b>
-          <span className={s.dropHint}>or drop it here</span>
+          <b>{busy ? 'Reading the file…' : file === null ? 'Choose a file' : file.name}</b>
+          <span>
+            .csv, .tsv or .txt<span className={s.dropHint}>, or drop it here</span>
+          </span>
         </span>
-        <input type="file" accept=".csv,text/csv" hidden disabled={!online || busy} onChange={(e) => choose(e.target.files?.[0])} data-testid="import-file" />
+        <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden disabled={!online || busy} onChange={(e) => choose(e.target.files?.[0])} data-testid="import-file" />
       </label>
       <Group label="Save words to">
         <Row
@@ -502,18 +538,20 @@ export function Import() {
           New category
         </Row>
       </Group>
-      <div className={s.label}>Format</div>
-      <div className={s.format}>
-        <pre className={s.code}>{'"μπορώ";"боро";"мочь"\n"ο πατέρας";"о патэрас";"отец";"Ο πατέρας μου είναι γιατρός.";"Мой отец врач."'}</pre>
-        <p>
-          One line per word: 1 word · 2 transcription · 3 translation · then pairs “example ; translation”. With two columns,
-          they are the word and its translation.
-        </p>
-        <p>
-          Also read: tabs or commas instead of <b>;</b>, fields with or without quotes, a header row, an Anki export, lines like
-          “word - translation”, UTF-16 and Windows encodings.
-        </p>
+      <div className={s.label}>What can be imported</div>
+      <div className={s.formats} data-testid="import-formats">
+        {formats.map((f) => (
+          <div key={f.title} className={s.formatItem}>
+            <div className={s.formatTitle}>{f.title}</div>
+            <div className={s.formatText}>{f.text}</div>
+            <pre className={s.code}>{f.example}</pre>
+          </div>
+        ))}
       </div>
+      <p className={s.formatsNote}>
+        A file or pasted text in any of these forms; both are read the same way. Encodings: UTF-8, UTF-16, Windows-1251 and
+        Windows-1252. A broken line is shown as an error and does not stop the rest.
+      </p>
       <Sheet open={picker} onClose={() => setPicker(false)}>
         <Group>
           {own.map((c) => (

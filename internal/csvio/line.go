@@ -24,14 +24,21 @@ type separator struct {
 	tokens []string
 }
 
-func (s separator) split(line string) (fields []string, broken bool) {
-	if s.char != 0 {
-		fields, broken = splitQuoted(line, s.char)
-	} else {
+func (s separator) split(line string) (fields []string, broken, open bool) {
+	switch {
+	case s.char == '|':
+		trimmed := strings.TrimSpace(line)
+		trimmed = strings.TrimSuffix(strings.TrimPrefix(trimmed, "|"), "|")
+		fields, broken, open = splitQuoted(trimmed, s.char)
+	case s.char != 0:
+		fields, broken, open = splitQuoted(line, s.char)
+	default:
 		fields = splitToken(line, s.tokens)
 	}
-	return unwrapCurly(fields), broken
+	return unwrapCurly(fields), broken, open
 }
+
+var divider = regexp.MustCompile(`^[\s|:-]*-{3,}[\s|:-]*$`)
 
 func splitToken(line string, tokens []string) []string {
 	at, size := -1, 0
@@ -54,20 +61,20 @@ func unquote(field string) string {
 	return field
 }
 
-func splitQuoted(line string, sep rune) (fields []string, broken bool) {
+func splitQuoted(line string, sep rune) (fields []string, broken, open bool) {
 	runes := []rune(line)
 	i := 0
 	for {
 		var b strings.Builder
 		start := i
-		for start < len(runes) && runes[start] == ' ' && sep != ' ' {
+		for start < len(runes) && (runes[start] == ' ' || runes[start] == '\t') && runes[start] != sep {
 			start++
 		}
 		if start < len(runes) && runes[start] == '"' {
 			var closed bool
 			i, closed = readQuoted(runes, start+1, &b)
 			if !closed {
-				return append(fields, b.String()), true
+				return append(fields, b.String()), true, true
 			}
 			tail := i
 			for tail < len(runes) && runes[tail] != sep {
@@ -83,7 +90,7 @@ func splitQuoted(line string, sep rune) (fields []string, broken bool) {
 		}
 		fields = append(fields, b.String())
 		if i >= len(runes) {
-			return fields, broken
+			return fields, broken, false
 		}
 		i++
 	}

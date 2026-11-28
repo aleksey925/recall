@@ -5,6 +5,9 @@
   --recall-fill: #F2F2F7;
   --recall-separator: #E5E5EA;
   --recall-segmentActive: #FFFFFF;
+  --recall-segmentTrack: #7676801F;
+  --recall-segmentThumb: #FFFFFF;
+  --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
   --recall-tabBar: #F9F9F9;
   --recall-text: #1D1D1F;
   --recall-textSecondary: #6E6E73;
@@ -38,6 +41,9 @@
   --recall-fill: #2A2A2D;
   --recall-separator: #2C2C2E;
   --recall-segmentActive: #232326;
+  --recall-segmentTrack: #7676803D;
+  --recall-segmentThumb: #636366;
+  --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
   --recall-tabBar: #161618;
   --recall-text: #F5F5F7;
   --recall-textSecondary: #9A9AA0;
@@ -72,6 +78,9 @@
     --recall-fill: #2A2A2D;
     --recall-separator: #2C2C2E;
     --recall-segmentActive: #232326;
+    --recall-segmentTrack: #7676803D;
+    --recall-segmentThumb: #636366;
+    --recall-segmentShadow: 0 3px 8px #0000001F, 0 3px 1px #0000000A;
     --recall-tabBar: #161618;
     --recall-text: #F5F5F7;
     --recall-textSecondary: #9A9AA0;
