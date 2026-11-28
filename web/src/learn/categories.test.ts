@@ -25,7 +25,6 @@ describe('sourceTag', () => {
     { name: 'own', patch: { owner: 'alice' }, want: ' · Mine' },
     { name: 'shared by you', patch: { owner: 'alice', shared: true }, want: ' · Shared' },
     { name: "someone else's", patch: { owner: 'bob', shared: true }, want: ' · Shared' },
-    { name: 'built-in', patch: { owner: null }, want: '' },
   ])('tags a category that is $name', ({ patch, want }) => {
     // act & assert
     expect(sourceTag(category(1, patch), 'alice')).toBe(want);

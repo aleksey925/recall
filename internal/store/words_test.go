@@ -142,17 +142,8 @@ func TestDeleteWordDropsEveryonesCards(t *testing.T) {
 func TestCopyWordMovesProgress(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	base := mkBase(t, s, "Basics", "el")
-	w := inTx(t, s, func(tx *Tx) (Word, error) {
-		id, err := tx.insertWord(nil, "el", WordFields{Term: "νερό", Translation: "вода"})
-		if err != nil {
-			return Word{}, err
-		}
-		if _, err = tx.link(id, base.ID); err != nil {
-			return Word{}, err
-		}
-		return tx.wordRow(id)
-	})
+	shared := mkShared(t, s, alice, "Basics", "el")
+	w := mkWord(t, s, alice, shared.ID, "νερό")
 	putCard(t, s, bob, w.ID, Forward)
 	mine := mkCategory(t, s, bob, "Mine", "el")
 	english := mkCategory(t, s, bob, "English", "en")

@@ -170,11 +170,6 @@ func run(ctx context.Context, opts *serveOptions) error {
 			log.Printf("[WARN] close the database: %v", closeErr)
 		}
 	}()
-	st := store.New(database)
-	if syncErr := library.Sync(ctx, st, opts.Library.Dir); syncErr != nil {
-		return syncErr
-	}
-
 	authSvc, err := auth.NewService(auth.Config{
 		Users:      opts.Auth.Users,
 		UsersFile:  opts.Auth.UsersFile,
@@ -184,6 +179,10 @@ func run(ctx context.Context, opts *serveOptions) error {
 	})
 	if err != nil {
 		return fmt.Errorf("setup auth: %w", err)
+	}
+	st := store.New(database)
+	if syncErr := library.Sync(ctx, st, opts.Library.Dir, authSvc.Users()); syncErr != nil {
+		return syncErr
 	}
 
 	srv := &server.Web{

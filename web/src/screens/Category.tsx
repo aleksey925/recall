@@ -63,7 +63,7 @@ export function CategoryScreen() {
       {own && !online && <OfflineNote text="Changing the category works online. Learning works offline." />}
       {!own && (
         <p className={v.footnote} data-testid="shared-note">
-          {category.owner === null ? 'Built-in category' : `Shared by ${category.owner}`} · read-only
+          Shared by {category.owner} · read-only
         </p>
       )}
       <WordList words={words} categoryId={category.id} lang={category.lang} percent={percent} />

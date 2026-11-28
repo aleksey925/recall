@@ -23,7 +23,7 @@ type Category struct {
 	Lang       string  `json:"lang"`
 	Icon       *string `json:"icon"`
 	Shared     bool    `json:"shared"`
-	LibraryKey *string `json:"library_key,omitempty"`
+	LibraryKey *string `json:"-"`
 	CreatedAt  int64   `json:"created_at"`
 	UpdatedAt  int64   `json:"updated_at"`
 	Learners   *int    `json:"learners,omitempty"`
@@ -34,7 +34,7 @@ type Category struct {
 func (c Category) OwnedBy(user string) bool { return c.Owner != nil && *c.Owner == user }
 
 func (c Category) ReadableBy(user string) bool {
-	return c.DeletedAt == nil && (c.Owner == nil || c.Shared || *c.Owner == user)
+	return c.DeletedAt == nil && c.Owner != nil && (c.Shared || *c.Owner == user)
 }
 
 const categoryColumns = "id, owner, name, lang, icon, shared, library_key, created_at, updated_at, deleted_at, rev"

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -138,3 +139,7 @@ func dummyHash(users map[string]credential) func() []byte {
 }
 
 const maxDummyCost = 14
+
+func (s *Service) Users() []string {
+	return slices.Sorted(maps.Keys(s.users))
+}

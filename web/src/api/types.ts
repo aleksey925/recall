@@ -16,12 +16,11 @@ export interface Settings {
 
 export interface Category {
   id: number;
-  owner: string | null;
+  owner: string;
   name: string;
   lang: string;
   icon: string | null;
   shared: boolean;
-  library_key?: string;
   created_at: number;
   updated_at: number;
   learners?: number;
@@ -35,7 +34,7 @@ export interface Example {
 
 export interface Word {
   id: number;
-  owner: string | null;
+  owner: string;
   lang: string;
   categories: number[];
   term: string;

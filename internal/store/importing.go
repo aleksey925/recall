@@ -214,9 +214,11 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 	undo.Previous = append(undo.Previous, previousWord{
 		ID: existing.ID, Transcription: existing.Transcription, Translation: existing.Translation, Examples: existing.Examples,
 	})
-	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, updated_at = ?, rev = ?
-		WHERE id = ?`, next.Transcription, next.Translation, search.Norm(next.Translation), examplesJSON(next.Examples),
-		tx.now, tx.rev, existing.ID)
+	changed := next.Transcription != existing.Transcription || next.Translation != existing.Translation ||
+		!slices.Equal(next.Examples, existing.Examples)
+	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, edited = edited OR ?,
+		updated_at = ?, rev = ? WHERE id = ?`, next.Transcription, next.Translation, search.Norm(next.Translation),
+		examplesJSON(next.Examples), changed, tx.now, tx.rev, existing.ID)
 	return err
 }
 

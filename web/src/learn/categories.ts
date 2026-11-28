@@ -1,11 +1,8 @@
 import type { Category, Word } from '../api/types';
 
-export type Source = 'mine' | 'sharedByYou' | 'builtin' | 'others';
+export type Source = 'mine' | 'sharedByYou' | 'others';
 
 export function sourceOf(c: Category, user: string): Source {
-  if (c.owner === null) {
-    return 'builtin';
-  }
   if (c.owner !== user) {
     return 'others';
   }
@@ -19,8 +16,6 @@ export function sourceTag(c: Category, user: string): string {
     case 'sharedByYou':
     case 'others':
       return ' · Shared';
-    case 'builtin':
-      return '';
   }
 }
 
@@ -36,7 +31,7 @@ export function usableLang(lang: string, langs: readonly string[]): string {
   return langs.includes(lang) ? lang : '';
 }
 
-const sourceOrder: Record<Source, number> = { mine: 0, sharedByYou: 0, builtin: 1, others: 2 };
+const sourceOrder: Record<Source, number> = { mine: 0, sharedByYou: 0, others: 1 };
 
 export function compareCategories(user: string) {
   return (a: Category, b: Category): number =>

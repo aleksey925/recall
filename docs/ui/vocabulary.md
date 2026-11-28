@@ -14,13 +14,15 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 - Add category is one row in its own card under the filters. Below it the
   categories stand in one card per language, with the language name and "N
   categories" above it, also when there is one language.
-- Category order inside a language: own, built-in, someone else's shared,
+- A person sees only own categories and the shared categories of other people.
+  The categories of the library (README, Built-in categories) are own ones:
+  each person has a copy of them, the same as any category made by hand.
+- Category order inside a language: own, then someone else's shared,
   alphabetically (the same as on screen 02).
 - A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
   characters of the first word of the name when there is no icon; "N words",
-  and " · Mine" or " · Shared" for own and shared categories, never "Built-in";
-  the progress on the right for every category, `textFaint` at 0%, `accentText`
-  at 100%.
+  and " · Mine" or " · Shared" for own and shared categories; the progress on
+  the right for every category, `textFaint` at 0%, `accentText` at 100%.
 - Choose categories (02) shows the same language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill, its choice
   kept apart (`recall.choose.lang`). In place of "N categories" a language has
@@ -47,9 +49,9 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
 - The icons are Twemoji (CC-BY 4.0, `web/src/icons/LICENSE`; the credit is in
   Menu > About), the files in `web/src/icons/svg/`. The list with groups and
   keywords is `internal/icons/icons.json`, read by Go and the frontend. The
-  server checks that an icon is known, and gives a built-in category the icon
-  whose keyword matches the earliest word of its name (Animals - elephant), or
-  none.
+  server checks that an icon is known, and gives a category of the library the
+  icon whose keyword matches the earliest word of its name (Animals -
+  elephant), or none.
 
 ## Category (09, 27)
 
@@ -59,8 +61,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   its name: "Greek · Words · 20", and for a category that is not own also " ·
   45% learned" once it is started.
 - The screen holds only the words; every action on the category is in 31. A
-  category that is not own has a line under the top: "Built-in category" or
-  "Shared by bob", " · read-only".
+  category that is not own has a line under the top: "Shared by bob ·
+  read-only".
 - An own category has "+ Word" at the bottom, as on Vocabulary: the word form
   with this category already chosen. A category that is not own has none.
   Without a network "+ Word" is inactive, and an own category shows "Changing
@@ -77,15 +79,15 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   is not own. A long press opens the word actions (32). ▶ only plays the sound.
   Search (16) does the same.
 - A category holds words and the progress on them; what to learn is chosen only
-  in Choose categories (02). So the screen of a category, own, built-in or
-  someone else's (09, 27), has no switch to learn it.
+  in Choose categories (02). So the screen of a category, own or someone else's
+  (09, 27), has no switch to learn it.
 
 ## Category actions (31)
 
 - Opened by ••• on the category screen, and by a long press on a category on
   Vocabulary (08). On top: the icon, the name, and "Greek · 20 words · Mine"
-  (Shared, Built-in, Shared by bob). A shared own category adds the number of
-  learners (`learners` from the snapshot): "Shared · 2 people learning".
+  (Shared, Shared by bob). A shared own category adds the number of learners
+  (`learners` from the snapshot): "Shared · 2 people learning".
 - An own category, in groups: Edit category, Make a copy, the "Share with
   everyone" switch, Import words, Export to CSV; Reset progress, Clear
   category; Delete category.

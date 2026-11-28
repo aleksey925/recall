@@ -25,8 +25,8 @@ data.
 - **Works without a network**: learning, search and the vocabulary open with no
   connection; answers are sent when it is back
 - **Fuzzy search** over all words, which ignores accents, case and small typos
-- **Categories** of your own, built-in ones from CSV files on the server, and
-  categories other people share with everyone
+- **Categories** of your own, ready ones from CSV files on the server that
+  everyone gets as their own, and categories other people share with everyone
 - **Import and export** of CSV files in the ReWord format, with a preview and
   rules for words you already have
 - **Pictures and examples** for words, with `#highlighted#` parts
@@ -210,12 +210,18 @@ pause of 15 minutes.
 
 A built-in category is a CSV file in `LIBRARY_DIR`, at
 `<language>/<category name>.csv`, such as `el/Greetings.csv`. The folder name
-is the language code (`el`, `en`, `pt-BR`). Everyone sees these categories and
-can learn them; nobody can change them in the app.
+is the language code (`el`, `en`, `pt-BR`). At start every user from the
+configuration gets an own copy of each such category and can change it as any
+other own category: add, edit and delete words, rename or delete the category.
 
-They are read again at every start. New words are added and empty fields are
-filled; a word removed from the file stays, so nobody loses progress. A file
-with an error is skipped whole, and the reason is in the log.
+The files are read again at every start. A new word in a file goes to everyone
+who still has that category; a changed transcription, translation or example
+reaches every copy of the word its user has not edited. A word or a category a
+user deleted does not come back. A word removed from the file stays, so nobody
+loses progress. A file with an error is skipped whole, and the reason is in the
+log. A new user added to the configuration gets the copies at the next start.
+When a user already has a category with the same name, the copy is named
+"Greetings (2)".
 
 Recall picks the icon of a built-in category by the English words of its name:
 `Animals.csv` gets an elephant, `Cafe & Restaurant.csv` a cup of coffee. A

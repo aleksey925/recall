@@ -102,6 +102,7 @@ func (s *Store) PurgeUser(ctx context.Context, user string) error {
 			"DELETE FROM images WHERE owner = ?1 AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
 			"DELETE FROM actions WHERE user_name = ?1",
 			"DELETE FROM undo_log WHERE user_name = ?1",
+			"DELETE FROM library_given WHERE user_name = ?1",
 			"DELETE FROM user_settings WHERE user_name = ?1",
 		} {
 			if _, err = tx.exec(query, user); err != nil {

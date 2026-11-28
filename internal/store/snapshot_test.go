@@ -37,7 +37,7 @@ func TestFullSnapshotHoldsWhatTheUserCanRead(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	f := isolationFixture(t, s)
-	base := mkBase(t, s, "Basics", "el")
+	mkBase(t, s, "Basics", "el")
 	putCard(t, s, bob, f.sharedWd.ID, Forward)
 	putCard(t, s, alice, f.sharedWd.ID, Forward)
 
@@ -46,7 +46,7 @@ func TestFullSnapshotHoldsWhatTheUserCanRead(t *testing.T) {
 
 	// assert
 	assert.True(t, snap.Full)
-	assert.Equal(t, map[int64]bool{f.shared.ID: false, f.bobs.ID: false, base.ID: false}, categoryIDs(snap.Categories))
+	assert.Equal(t, map[int64]bool{f.shared.ID: false, f.bobs.ID: false}, categoryIDs(snap.Categories))
 	assert.Equal(t, map[int64]bool{f.sharedWd.ID: false}, wordIDs(snap.Words))
 	require.Len(t, snap.Cards, 1)
 	assert.Equal(t, f.sharedWd.ID, snap.Cards[0].WordID)

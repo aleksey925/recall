@@ -15,7 +15,8 @@ internal/store/          repositories; all SQL lives only here
 internal/srs/            review steps and ease, the card rules
 internal/search/         Norm - normalization for term_norm, duplicates, import
 internal/csvio/          CSV parsing and writing, import plan and merge
-internal/library/        built-in categories, data/<language>/*.csv embedded
+internal/library/        built-in categories, data/<language>/*.csv embedded,
+                         copied to every user at start
 internal/icons/          category icons and their keywords, read by Go and web
 internal/auth/           users, sessions, CSRF, rate limit
 internal/theme/themes/   the light and dark themes, the only source of colors

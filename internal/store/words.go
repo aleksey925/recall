@@ -259,26 +259,35 @@ func (tx *Tx) UpdateWord(user string, id int64, categoryIDs []int64, f WordField
 	if imgErr := tx.checkImage(user, f.ImageID); imgErr != nil {
 		return Word{}, imgErr
 	}
+	changed := f.Term != w.Term || f.Transcription != w.Transcription || f.Translation != w.Translation ||
+		!equalPtr(f.ImageID, w.ImageID) || !slices.Equal(f.Examples, w.Examples)
 	if _, err = tx.exec(`UPDATE words SET term = ?, term_norm = ?, transcription = ?, translation = ?,
-		trans_norm = ?, image_id = ?, examples = ?, updated_at = ?, rev = ? WHERE id = ?`,
+		trans_norm = ?, image_id = ?, examples = ?, edited = edited OR ?, updated_at = ?, rev = ? WHERE id = ?`,
 		f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
-		f.ImageID, examplesJSON(f.Examples), tx.now, tx.rev, id); err != nil {
+		f.ImageID, examplesJSON(f.Examples), changed, tx.now, tx.rev, id); err != nil {
 		return Word{}, err
 	}
-	for _, categoryID := range categoryIDs {
-		if _, err = tx.link(id, categoryID); err != nil {
-			return Word{}, err
-		}
-	}
-	for _, categoryID := range w.Categories {
-		if slices.Contains(categoryIDs, categoryID) {
-			continue
-		}
-		if _, err = tx.removeLinks("word_id = ? AND category_id = ?", id, categoryID); err != nil {
-			return Word{}, err
-		}
+	if moveErr := tx.moveLinks(id, w.Categories, categoryIDs); moveErr != nil {
+		return Word{}, moveErr
 	}
 	return tx.wordRow(id)
+}
+
+func (tx *Tx) moveLinks(wordID int64, from, to []int64) error {
+	for _, categoryID := range to {
+		if _, err := tx.link(wordID, categoryID); err != nil {
+			return err
+		}
+	}
+	for _, categoryID := range from {
+		if slices.Contains(to, categoryID) {
+			continue
+		}
+		if _, err := tx.removeLinks("word_id = ? AND category_id = ?", wordID, categoryID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (tx *Tx) DeleteWord(user string, id, categoryID int64) (Removed, error) {

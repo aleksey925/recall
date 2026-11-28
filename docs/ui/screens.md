@@ -3,38 +3,38 @@
 The screens of the app and their routes. The other docs in `docs/ui/` refer to
 screens by these numbers.
 
-| No. | Screen                                    | Route                             |
-| --- | ----------------------------------------- | --------------------------------- |
-| 01  | Main                                      | `/`                               |
-| 02  | Choose categories                         | `/choose`                         |
-| 03  | New word - front                          | `/study/learn`                    |
-| 04  | New word - revealed                       | `/study/learn`                    |
-| 05  | Review - reverse direction                | `/study/review`                   |
-| 06  | Review - revealed                         | `/study/review`                   |
-| 07  | Card actions                              | sheet over 03-06                  |
-| 08  | Vocabulary                                | `/vocabulary`                     |
-| 09  | Category                                  | `/vocabulary/:id`                 |
-| 10  | New word (form)                           | `/words/new`                      |
-| 11  | New category                              | sheet                             |
-| 12  | Menu                                      | `/menu`                           |
-| 13  | Settings                                  | `/settings`                       |
-| 14  | New word - already exists                 | `/words/new`                      |
-| 15  | Duplicate - actions                       | sheet over 14                     |
-| 16  | Search                                    | `/search`                         |
-| 17  | Search - empty                            | `/search`                         |
-| 20  | Import - pick a file                      | `/import`                         |
-| 21  | Import - preview                          | `/import`                         |
-| 22  | Category export to CSV                    | sheet over 08, 09, 27             |
-| 23  | Import - duplicates and merge             | `/import`                         |
-| 24  | Login                                     | `/login` (rendered by the server) |
-| 25  | Daily goal reached                        | `/study/*`                        |
-| 26  | Nothing to review                         | `/study/review`                   |
-| 27  | Built-in / someone else's shared category | `/vocabulary/:id`                 |
-| 28  | Edit word, read-only when not own         | `/words/:id/edit`                 |
-| 29  | Main - offline                            | `/`                               |
-| 30  | Vocabulary - offline                      | `/vocabulary`                     |
-| 31  | Category actions                          | sheet over 08, 09, 27             |
-| 32  | Word actions                              | sheet over 09, 16, 27             |
+| No. | Screen                            | Route                             |
+| --- | --------------------------------- | --------------------------------- |
+| 01  | Main                              | `/`                               |
+| 02  | Choose categories                 | `/choose`                         |
+| 03  | New word - front                  | `/study/learn`                    |
+| 04  | New word - revealed               | `/study/learn`                    |
+| 05  | Review - reverse direction        | `/study/review`                   |
+| 06  | Review - revealed                 | `/study/review`                   |
+| 07  | Card actions                      | sheet over 03-06                  |
+| 08  | Vocabulary                        | `/vocabulary`                     |
+| 09  | Category                          | `/vocabulary/:id`                 |
+| 10  | New word (form)                   | `/words/new`                      |
+| 11  | New category                      | sheet                             |
+| 12  | Menu                              | `/menu`                           |
+| 13  | Settings                          | `/settings`                       |
+| 14  | New word - already exists         | `/words/new`                      |
+| 15  | Duplicate - actions               | sheet over 14                     |
+| 16  | Search                            | `/search`                         |
+| 17  | Search - empty                    | `/search`                         |
+| 20  | Import - pick a file              | `/import`                         |
+| 21  | Import - preview                  | `/import`                         |
+| 22  | Category export to CSV            | sheet over 08, 09, 27             |
+| 23  | Import - duplicates and merge     | `/import`                         |
+| 24  | Login                             | `/login` (rendered by the server) |
+| 25  | Daily goal reached                | `/study/*`                        |
+| 26  | Nothing to review                 | `/study/review`                   |
+| 27  | Someone else's shared category    | `/vocabulary/:id`                 |
+| 28  | Edit word, read-only when not own | `/words/:id/edit`                 |
+| 29  | Main - offline                    | `/`                               |
+| 30  | Vocabulary - offline              | `/vocabulary`                     |
+| 31  | Category actions                  | sheet over 08, 09, 27             |
+| 32  | Word actions                      | sheet over 09, 16, 27             |
 
 ## Look
 

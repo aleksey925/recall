@@ -86,25 +86,24 @@ test('bob cannot change alice\'s shared category', async ({page}) => {
     expect(['403 not_owner', 'none']).toContain(res);
 });
 
-test('a built-in category is read-only and has no learning switch of its own', async ({page}) => {
+test('a category from the library is the user own one, with own words', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
     const row = page.getByTestId('category-row').filter({hasText: 'Greetings'});
-    await expect(row).toContainText('3 words');
-    await expect(row).not.toContainText('Built-in');
+    await expect(row).toContainText('3 words · Mine');
 
     // act
     await row.click();
 
     // assert
-    await expect(page.getByTestId('shared-note')).toContainText('Built-in category');
+    await expect(page.getByTestId('shared-note')).toHaveCount(0);
     await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
     await expect(page.getByTestId('word-row')).toHaveCount(3);
-    await expect(page.getByRole('switch')).toHaveCount(0);
+    await expect(page.getByTestId('category-add-word')).toBeVisible();
 });
 
-test('a right click on a built-in category in Vocabulary opens its menu, which has no editing', async ({page}) => {
+test('a right click on a category from the library opens the menu of an own category', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
@@ -114,13 +113,13 @@ test('a right click on a built-in category in Vocabulary opens its menu, which h
 
     // assert
     const menu = page.getByTestId('category-menu');
-    await expect(menu).toContainText('Greek · 3 words · Built-in');
-    const items = await menu.locator('[data-testid]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
-    expect(items).toEqual(['copy-category', 'export', 'reset-my-progress']);
+    await expect(menu).toContainText('Greek · 3 words · Mine');
+    await expect(menu.getByTestId('edit-category')).toBeVisible();
+    await expect(menu.getByTestId('delete-category')).toBeVisible();
     await expect(page).toHaveURL(/\/vocabulary$/);
 });
 
-test('a word of a built-in category opens in the word form that cannot be changed', async ({page}) => {
+test('a word of a category from the library opens in a form that can change it', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
@@ -132,14 +131,30 @@ test('a word of a built-in category opens in the word form that cannot be change
     // assert
     await expect(page).toHaveURL(/\/words\/\d+\/edit$/);
     await expect(page.getByTestId('word-term-input')).toHaveValue('καλημέρα');
-    await expect(page.getByTestId('word-term-input')).not.toBeEditable();
-    await expect(page.getByTestId('example-text')).not.toBeEditable();
-    await expect(page.getByTestId('word-save')).toHaveCount(0);
-    await expect(page.getByTestId('word-delete')).toHaveCount(0);
-    await expect(page.getByTestId('add-example')).toHaveCount(0);
+    await expect(page.getByTestId('word-term-input')).toBeEditable();
+    await expect(page.getByTestId('word-save')).toBeVisible();
+    await expect(page.getByTestId('word-delete')).toBeVisible();
 });
 
-test('a built-in category is turned on and off in Choose categories', async ({page}) => {
+test('every user has an own copy of a category from the library', async ({page, browser}) => {
+    // arrange
+    await signIn(page);
+    const bob = await (await browser.newContext()).newPage();
+    await signIn(bob, 'bob');
+
+    // act
+    const [alices, bobs] = await Promise.all([page, bob].map((p) => p.evaluate(async () => {
+        const snap = await (await fetch('/api/offline/snapshot')).json();
+        return snap.categories.filter((c) => c.name === 'Greetings').map((c) => ({id: c.id, owner: c.owner}));
+    })));
+
+    // assert
+    expect(alices).toEqual([{id: alices[0].id, owner: 'alice'}]);
+    expect(bobs).toEqual([{id: bobs[0].id, owner: 'bob'}]);
+    expect(alices[0].id).not.toBe(bobs[0].id);
+});
+
+test('a category from the library is turned on and off in Choose categories', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/choose');

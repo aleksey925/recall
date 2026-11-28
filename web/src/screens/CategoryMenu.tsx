@@ -30,9 +30,7 @@ function sourceLabel(category: Category, user: string): string {
     case 'sharedByYou':
       return 'Shared';
     case 'others':
-      return `Shared by ${category.owner ?? ''}`;
-    case 'builtin':
-      return 'Built-in';
+      return `Shared by ${category.owner}`;
   }
 }
 

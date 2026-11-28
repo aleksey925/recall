@@ -24,7 +24,7 @@ type file struct {
 	data            []byte
 }
 
-func Sync(ctx context.Context, st *store.Store, extraDir string) error {
+func Sync(ctx context.Context, st *store.Store, extraDir string, users []string) error {
 	builtIn, err := fs.Sub(embedded, "data")
 	if err != nil {
 		return fmt.Errorf("open the embedded library: %w", err)
@@ -46,7 +46,22 @@ func Sync(ctx context.Context, st *store.Store, extraDir string) error {
 			log.Printf("[WARN] library: skip %s: %v", f.key, syncErr)
 		}
 	}
+	for _, user := range users {
+		if seedErr := seed(ctx, st, user); seedErr != nil {
+			return fmt.Errorf("give the library to %s: %w", user, seedErr)
+		}
+	}
 	return nil
+}
+
+func seed(ctx context.Context, st *store.Store, user string) error {
+	return st.Tx(ctx, func(tx *store.Tx) error {
+		res, err := tx.SeedLibrary(user)
+		if err == nil && (res.Categories > 0 || res.Words > 0 || res.Updated > 0) {
+			log.Printf("[INFO] library: %s got %d categories, %d words, %d words updated", user, res.Categories, res.Words, res.Updated)
+		}
+		return err
+	})
 }
 
 func collect(src fs.FS) ([]file, error) {

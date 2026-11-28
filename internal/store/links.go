@@ -11,8 +11,7 @@ type Link struct {
 }
 
 func readableBy(alias string) string {
-	return "(" + alias + ".owner IS NULL OR " + alias + ".shared = 1 OR " + alias + ".owner = :user) AND " +
-		alias + ".deleted_at IS NULL"
+	return "(" + alias + ".shared = 1 OR " + alias + ".owner = :user) AND " + alias + ".deleted_at IS NULL"
 }
 
 func readableWord() string {

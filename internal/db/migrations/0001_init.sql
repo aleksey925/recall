@@ -23,6 +23,7 @@ CREATE TABLE categories (
   icon        TEXT,
   shared      INTEGER NOT NULL DEFAULT 0,
   library_key TEXT UNIQUE,
+  template_id INTEGER REFERENCES categories(id),
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL,
   deleted_at  INTEGER,
@@ -31,6 +32,7 @@ CREATE TABLE categories (
 CREATE UNIQUE INDEX categories_name ON categories(owner, lang, name_norm)
   WHERE deleted_at IS NULL AND owner IS NOT NULL;
 CREATE INDEX categories_rev ON categories(rev);
+CREATE INDEX categories_template ON categories(owner, template_id);
 
 CREATE TABLE images (
   id         INTEGER PRIMARY KEY,
@@ -51,6 +53,8 @@ CREATE TABLE words (
   trans_norm    TEXT NOT NULL,
   image_id      INTEGER REFERENCES images(id),
   examples      TEXT NOT NULL DEFAULT '[]',
+  template_id   INTEGER REFERENCES words(id),
+  edited        INTEGER NOT NULL DEFAULT 0,
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
   deleted_at    INTEGER,
@@ -59,6 +63,7 @@ CREATE TABLE words (
 CREATE INDEX words_owner_term ON words(owner, lang, term_norm);
 CREATE INDEX words_rev ON words(rev);
 CREATE INDEX words_image ON words(image_id);
+CREATE INDEX words_template ON words(template_id);
 
 CREATE TABLE word_categories (
   word_id     INTEGER NOT NULL REFERENCES words(id),
@@ -122,4 +127,11 @@ CREATE TABLE undo_log (
   kind       TEXT NOT NULL,
   payload    TEXT NOT NULL,
   expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE library_given (
+  user_name   TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  template_id INTEGER NOT NULL,
+  PRIMARY KEY (user_name, kind, template_id)
 );
