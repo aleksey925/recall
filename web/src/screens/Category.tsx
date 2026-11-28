@@ -52,7 +52,7 @@ export function CategoryScreen() {
         }
         end={
           <button type="button" className={ui.round} aria-label="Category actions" onClick={() => setMenu(true)} data-testid="category-actions">
-            <DotsThree size={22} weight="bold" />
+            <DotsThree size={34} weight="bold" />
           </button>
         }
       />

@@ -147,6 +147,9 @@ screens by these numbers.
   and Learning in `learning` once it was started by hand (Start learning) or
   came back from the pile after Show again. A review card shows "2nd review ·
   Greek → Russian" in `review`.
+- The right side keeps one line, as in the reference app: the centers of Undo
+  and the card actions button are 24px from the right edge of the card, and the
+  right edge of Listen is on the right edge of the card actions button.
 - Daily goal reached, No new words left and Nothing to review (25, 26) stand in
   place of the card, under the tabs, the counter and Undo, so the last answer
   can still be undone.
