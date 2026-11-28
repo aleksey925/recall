@@ -122,7 +122,7 @@ export function SharedCategory({ category }: { category: Category }) {
           Export to CSV
         </Row>
       </Group>
-      <WordList words={words} lang={category.lang} label={`Words · ${words.length}${percent === '-' ? '' : ` · ${percent.replace(' ', '')} learned`}`} />
+      <WordList words={words} lang={category.lang} label={`Words · ${words.length}${percent === null ? '' : ` · ${percent.replace(' ', '')} learned`}`} />
     </>
   );
 }

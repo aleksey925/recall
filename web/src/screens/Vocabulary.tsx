@@ -101,7 +101,7 @@ export function Vocabulary() {
               key={c.id}
               icon={<LangChip lang={c.lang} neutral={c.lang !== shown[0]?.lang} />}
               hint={`${wordCount(words.length)} · ${sourceLabel(c, user)}`}
-              end={<span className={v.percent}>{categoryPercent(words, state.cards, state.settings)}</span>}
+              end={<span className={v.percent}>{categoryPercent(words, state.cards, state.settings) ?? '-'}</span>}
               to={`/vocabulary/${c.id}`}
               testId="category-row"
             >

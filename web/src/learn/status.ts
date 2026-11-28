@@ -49,9 +49,9 @@ export function wordStatus(word: Word, cards: Map<string, Card>, settings: Setti
   return { kind: 'review', label: days === 1 ? 'Review in 1 day' : `Review in ${days} days`, color: 'review' };
 }
 
-export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string {
+export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string | null {
   if (words.length === 0) {
-    return '-';
+    return null;
   }
   let started = false;
   let done = 0;
@@ -66,7 +66,7 @@ export function categoryPercent(words: Word[], cards: Map<string, Card>, setting
     }
   }
   if (!started) {
-    return '-';
+    return null;
   }
   return `${Math.floor((done * 100) / words.length)} %`;
 }

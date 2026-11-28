@@ -56,13 +56,14 @@ export function Choose() {
             {list.map((category) => {
               const words = (state.wordsByCategory.get(category.id) ?? []).map((id) => state.words.get(id)).filter((w) => w !== undefined);
               const on = state.study.has(category.id);
+              const percent = categoryPercent(words, state.cards, state.settings);
               return (
                 <Row
                   key={category.id}
                   hint={`${wordCount(words.length)}${category.owner !== null && category.owner !== session.user ? ` · by ${category.owner}` : category.owner === null ? ' · Built-in' : ''}`}
                   end={
                     <>
-                      <span className={c.pct}>{categoryPercent(words, state.cards, state.settings)}</span>
+                      {percent !== null && <span className={c.pct}>{percent}</span>}
                       <span className={on ? `${ui.box} ${ui.boxOn}` : ui.box} role="checkbox" aria-checked={on}>
                         {on && <Check size={16} weight="bold" />}
                       </span>
