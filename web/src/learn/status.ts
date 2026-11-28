@@ -2,6 +2,7 @@ import type { Card, Settings, Word } from '../api/types';
 import { cardKey } from '../api/types';
 
 import { daysUntil } from './day';
+import { isLearning } from './queue';
 
 type StatusKind = 'new' | 'paused' | 'learning' | 'review' | 'mastered' | 'known';
 
@@ -29,7 +30,7 @@ function activeCards(cards: Card[], settings: Settings): Card[] {
 export function wordStatus(word: Word, cards: Map<string, Card>, settings: Settings, now: Date = new Date()): WordStatus {
   const list = activeCards(wordCards(cards, word.id), settings);
   const fwd = list.find((c) => c.direction === 'fwd');
-  if (fwd?.state === 'queued' && fwd.priority > 0) {
+  if (isLearning(fwd)) {
     return { kind: 'learning', label: 'Learning', color: 'learning' };
   }
   if (fwd === undefined || fwd.state === 'queued') {

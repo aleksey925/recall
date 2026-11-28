@@ -113,7 +113,7 @@ type wordRequest struct {
 	Translation   string          `json:"translation"`
 	Examples      []store.Example `json:"examples"`
 	ImageID       *int64          `json:"image_id"`
-	StartLearning *bool           `json:"start_learning"`
+	StartLearning bool            `json:"start_learning"`
 }
 
 func (req wordRequest) fields() store.WordFields {
@@ -128,9 +128,8 @@ func (wb *Web) apiCreateWord(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	paused := req.StartLearning != nil && !*req.StartLearning
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		word, err := tx.CreateWord(user, req.CategoryIDs, req.fields(), paused)
+		word, err := tx.CreateWord(user, req.CategoryIDs, req.fields(), req.StartLearning)
 		return result{"id": word.ID}, err
 	})
 }

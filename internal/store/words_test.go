@@ -79,9 +79,9 @@ func TestCreateWordTrimsAndDropsEmptyExamples(t *testing.T) {
 	assert.Equal(t, "πατερασ", norm)
 }
 
-func TestCreatePausedWordGetsAPausedCard(t *testing.T) {
+func TestCreateWordStartedByHandIsLearning(t *testing.T) {
 	// arrange
-	s, _ := newStore(t)
+	s, clock := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 
 	// act
@@ -92,9 +92,25 @@ func TestCreatePausedWordGetsAPausedCard(t *testing.T) {
 	// assert
 	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
 	require.Len(t, cards, 1)
-	assert.Equal(t, StatePaused, cards[0].State)
+	assert.Equal(t, StateQueued, cards[0].State)
+	assert.Equal(t, clock.now.Unix(), cards[0].Priority)
 	assert.Equal(t, Forward, cards[0].Direction)
 	assert.InEpsilon(t, easeStart, cards[0].Ease, 0)
+}
+
+func TestCreateWordNotStartedHasNoCards(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+
+	// act
+	w := inTx(t, s, func(tx *Tx) (Word, error) {
+		return tx.CreateWord(alice, []int64{c.ID}, WordFields{Term: "a", Translation: "b"}, false)
+	})
+
+	// assert
+	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
+	assert.Empty(t, cards)
 }
 
 func TestWordCategoriesChangeWithinOneLanguage(t *testing.T) {

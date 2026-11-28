@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, ClipboardText, Copy, type Icon, ListBullets, MinusCircle, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ClipboardText, Copy, type Icon, ListBullets, MinusCircle, PencilSimple, Plus, Prohibit, Trash } from '@phosphor-icons/react';
 import { type ReactNode, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -63,6 +63,16 @@ function useWordActions(
       group: 1,
       run: () => void run(async () => {
         await act(session, 'start', { word_id: word.id });
+      }),
+    },
+    (status.kind === 'new' || status.kind === 'learning') && {
+      key: 'pause',
+      icon: Prohibit,
+      label: "Don't learn this word",
+      online: false,
+      group: 1,
+      run: () => void run(async () => {
+        await act(session, 'pause', { word_id: word.id });
       }),
     },
     (fresh || status.kind === 'learning') && {

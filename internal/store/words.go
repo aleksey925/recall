@@ -185,7 +185,7 @@ func (tx *Tx) targetCategories(user string, ids []int64) (string, error) {
 	return lang, nil
 }
 
-func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, paused bool) (Word, error) {
+func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, start bool) (Word, error) {
 	lang, err := tx.targetCategories(user, categoryIDs)
 	if err != nil {
 		return Word{}, err
@@ -205,8 +205,8 @@ func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, paused 
 			return Word{}, err
 		}
 	}
-	if paused {
-		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StatePaused, Ease: easeStart}); err != nil {
+	if start {
+		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StateQueued, Priority: tx.now, Ease: easeStart}); err != nil {
 			return Word{}, err
 		}
 	}

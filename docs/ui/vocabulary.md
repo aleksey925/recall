@@ -67,9 +67,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   Review, Mastered, Known.
 - The status of a word is its strip and the line above it: New and Paused in
   `textFaint`, Learning in `learning`, "Review in 3 days" in `review`, Mastered
-  and Known in `mastered`. Learning is a word started by hand (Start learning
-  in 32, or taken off pause on its form) and not yet learned in Learn new;
-  Reset word progress makes it New again.
+  and Known in `mastered`. Learning is a word that is in learning and not yet
+  learned (see [the study screen](screens.md#study-03-07-25-26)); Reset word
+  progress makes it New again. Paused is a new word that Learn new does not
+  show (Don't learn this word).
 - A tap on a word opens its form (28). A long press opens the word actions
   (32). ▶ only plays the sound. Search (16) does the same.
 - A category holds words and the progress on them; what to learn is chosen only
@@ -116,32 +117,34 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   word in one category, and it sends that category to the server.
 - An image is uploaded right after it is chosen, already compressed (WebP,
   otherwise JPEG; up to 1024 px and 512 KB).
-- On the edit screen the "Learning paused" switch puts a `pause` or `start`
-  action into the queue after saving. It is inactive for a word that already
-  has progress: `start` and `pause` only work on words without it.
-- The question mark next to the learning switch opens a help sheet, as in the
-  reference app: the name of the switch as a 24px bold title and the text in a
-  card of `fill` with an 8px radius (`HelpSheet` in `web/src/shell/Sheet.tsx`,
-  for any help of this kind).
+- A new word has the "Start learning this word" switch: on, the word is created
+  as Learning; off, it is New. It is off at first and keeps its last place
+  (`recall.startLearning`). The edit screen has no learning switch: the word
+  actions (32) start or pause a word.
+- The question mark next to the switch opens a help sheet, as in the reference
+  app: the name of the switch as a 24px bold title and the text in a card of
+  `fill` with an 8px radius (`HelpSheet` in `web/src/shell/Sheet.tsx`, for any
+  help of this kind).
 
 ## Word actions (32)
 
 - Opened by a long press on a word. On top: the word and "translation · in
   Animals, Pets" with all its categories.
 - Items, in groups: Edit, Copy to category…, Show in category (away from the
-  screen of that category); Start learning (New or Paused word), Mark as
-  already known (word without progress), Reset word progress (word with cards);
-  Remove from Animals or Delete word. Edit, Copy, Remove and Delete need a
-  network.
+  screen of that category); Start learning (New or Paused word), Don't learn
+  this word (New or Learning word), Mark as already known (word without
+  progress), Reset word progress (word with cards); Remove from Animals or
+  Delete word. Edit, Copy, Remove and Delete need a network.
 - Copy to category… lists the categories of the word's language that do not
   hold it yet; the word goes there as the same word.
 - For a word in several categories the last item is Remove from that category,
   and only on the screen of a category: the word stays in its other categories.
   From Search such a word has neither item. A word in one category has Delete
   word. Both show a toast with Undo.
-- Start learning, Mark as already known and Reset word progress are queue
-  actions and work without a network; Known and Reset show a toast with Undo,
-  Start learning only changes the status to Learning.
+- Start learning, Don't learn this word, Mark as already known and Reset word
+  progress are queue actions and work without a network; Known and Reset show a
+  toast with Undo, Start learning and Don't learn this word only change the
+  status, to Learning or Paused.
 
 ## Import (20, 21, 23)
 

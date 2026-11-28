@@ -12,6 +12,7 @@ import {
   PencilSimple,
   Play,
   Plus,
+  Prohibit,
   SquaresFour,
   Trash,
 } from '@phosphor-icons/react';
@@ -23,7 +24,7 @@ import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
-import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
+import { allowedNewWords, dueCards, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, whenText } from '../learn/queue';
 import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
 import targetIcon from '../icons/emoji/target.svg';
@@ -53,7 +54,6 @@ export interface Item {
   wordId: number;
   direction: Direction;
   retrain?: boolean;
-  seen?: boolean;
 }
 
 type Done = 'goal' | 'no-new' | 'no-review';
@@ -105,17 +105,18 @@ export class Deck {
     this.again = this.again.filter((a) => state.words.has(a.item.wordId));
     const newItem = (id: number): Item => ({ kind: 'new', wordId: id, direction: 'fwd' });
     const reviewItem = (c: Card): Item => ({ kind: 'review', wordId: c.word_id, direction: c.direction });
-    const dueAgain = this.again.find((a) => a.at <= this.shown);
+    const goal = learnedToday(state) >= this.target(state);
+    if (mode === 'learn' && goal) {
+      return 'goal';
+    }
+    const pile = goal ? this.again.filter((a) => a.item.kind !== 'new') : this.again;
+    const dueAgain = pile.find((a) => a.at <= this.shown);
     if (dueAgain !== undefined) {
       return dueAgain.item;
     }
     if (mode === 'review') {
       const first = this.reviews(state)[0];
-      return first === undefined ? (this.again[0]?.item ?? 'no-review') : reviewItem(first);
-    }
-    const goal = learnedToday(state) >= this.target(state);
-    if (mode === 'learn' && goal) {
-      return this.again[0]?.item ?? 'goal';
+      return first === undefined ? (pile[0]?.item ?? 'no-review') : reviewItem(first);
     }
     const fresh = this.fresh(state);
     if (mode === 'learn') {
@@ -123,7 +124,7 @@ export class Deck {
       if (first !== undefined && !this.later.has(first)) {
         return newItem(first);
       }
-      return this.again[0]?.item ?? (first === undefined ? 'no-new' : newItem(first));
+      return pile[0]?.item ?? (first === undefined ? 'no-new' : newItem(first));
     }
     const reviews = this.reviews(state);
     const canNew = !goal && fresh[0] !== undefined;
@@ -133,21 +134,23 @@ export class Deck {
     if (reviews[0] !== undefined) {
       return reviewItem(reviews[0]);
     }
-    return this.again[0]?.item ?? (goal ? 'goal' : 'no-review');
+    return pile[0]?.item ?? (goal ? 'goal' : 'no-review');
   }
 
   target(state: LocalState): number {
     return Math.max(state.settings.daily_goal, this.limit);
   }
 
-  answer(item: Item, good: boolean): Action | null {
+  answer(item: Item, good: boolean, state: LocalState): Action | null {
     const key = itemKey(item);
     this.shown++;
     this.again = this.again.filter((a) => itemKey(a.item) !== key);
     if (!good && (item.kind === 'new' || item.retrain === true)) {
-      this.again.push({ item: item.kind === 'new' ? { ...item, seen: true } : item, at: this.shown + againAfter });
-      this.history.push({ item, action: null, outcome: 'again' });
-      return null;
+      this.again.push({ item, at: this.shown + againAfter });
+      const start =
+        item.kind === 'new' && !isLearning(state.cards.get(cardKey(item.wordId, 'fwd'))) ? newAction('start', { word_id: item.wordId }) : null;
+      this.history.push({ item, action: start, outcome: 'again' });
+      return start;
     }
     if (item.kind === 'review' && good) {
       this.reviewed++;
@@ -199,7 +202,7 @@ export class Deck {
   }
 
   private fresh(state: LocalState): number[] {
-    const waiting = newWords(state).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
+    const waiting = allowedNewWords(state, this.target(state)).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
     return [...waiting.filter((id) => !this.later.has(id)), ...waiting.filter((id) => this.later.has(id))];
   }
 
@@ -351,7 +354,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     if (item === null) {
       return;
     }
-    const action = deck.answer(item, good);
+    const action = deck.answer(item, good, session.copy.state);
     if (action !== null) {
       void session.sync.enqueue(action);
     }
@@ -387,7 +390,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     setCurrent(entry.item);
   };
 
-  const skipWith = (kind: 'known' | 'reset' | 'later') => {
+  const skipWith = (kind: 'known' | 'reset' | 'later' | 'pause') => {
     if (item === null) {
       return;
     }
@@ -538,6 +541,11 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
               Show this word later
             </Row>
           )}
+          {item?.kind === 'new' && (
+            <Row icon={<Prohibit size={22} weight="light" />} onClick={() => skipWith('pause')} testId="card-pause">
+              Don't learn this word
+            </Row>
+          )}
           <Row icon={<ClipboardText size={22} weight="light" />} onClick={() => skipWith('known')} testId="card-known">
             Mark as already known
           </Row>
@@ -625,7 +633,7 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
     verdictTimer.current = window.setTimeout(() => onAnswer(good), good ? 600 : 1400);
   };
 
-  const learning = item.seen === true || wordStatus(word, state.cards, settings).kind === 'learning';
+  const learning = wordStatus(word, state.cards, settings).kind === 'learning';
   const status =
     item.kind === 'new'
       ? learning

@@ -139,14 +139,23 @@ screens by these numbers.
 - Show again (Learn new) and Missed it (Review) put the word into the session's
   pile: it comes back after 4 other cards, or at once when no other card is
   left, until it gets Got it. Missed it on a review card sends one `missed`
-  answer, which sets its next review; its repeats in the pile send nothing. The
-  end screens (25, 26) wait until the pile is empty. "N words reviewed" and the
-  review bar count only Got it, also on a word from the pile; a missed word
-  stays in the rest of the bar until it is got.
-- The top line of a card shows its status. A new word is New in `textFaint`,
-  and Learning in `learning` once it was started by hand (Start learning) or
-  came back from the pile after Show again. A review card shows "2nd review" in
-  `review`, with no languages.
+  answer, which sets its next review; its repeats in the pile send nothing. No
+  new words left and Nothing to review wait until the pile is empty. Daily goal
+  reached does not: the words of the pile stay Learning and come first next
+  time. "N words reviewed" and the review bar count only Got it, also on a word
+  from the pile; a missed word stays in the rest of the bar until it is got.
+- Learning is the set of words being learned. A new word gets in by Show again
+  (the queue action `start`, sent only when the word is not Learning yet), by
+  Start learning in the word actions, or by the switch on a new word. It stays
+  Learning between sessions until Got it, which makes it learned. Got it on a
+  New word learns it at once.
+- Learn new shows the Learning words first, then New words while the words
+  learned today and the Learning words are fewer than the daily goal (with the
+  added words) plus 5. The 5 extra words keep other cards between the repeats
+  of a Show again word.
+- The top line of a card shows its status. A new word is New in `textFaint`, or
+  Learning in `learning`. A review card shows "2nd review" in `review`, with no
+  languages.
 - The right side keeps one line, as in the reference app: the centers of Undo
   and the card actions button are 24px from the right edge of the card, and the
   right edge of Listen is on the right edge of the card actions button.
@@ -177,12 +186,14 @@ screens by these numbers.
   over the status bar.
 - The card actions (07) are a menu sheet with the word and "translation · in
   Animals" (all its categories) on top, in groups: Edit, Copy to category…;
-  Show this word later (new word), Mark as already known, Reset word progress
-  (review card); Delete word (word in one category).
+  Show this word later and Don't learn this word (new word), Mark as already
+  known, Reset word progress (review card); Delete word (word in one category).
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
-  come after all other new words, the earliest first. Words started by hand
-  come before all others. Like all new words and reviews, both come only from
-  the categories chosen in Choose categories. In the session the word also
-  comes after the Show again words and leaves their queue; Undo shows the word
-  again, but does not put it back in that queue.
+  come after all other new words, the earliest first. Learning words come
+  before all others. Like all new words and reviews, both come only from the
+  categories chosen in Choose categories. In the session the word also comes
+  after the Show again words and leaves their queue; Undo shows the word again,
+  but does not put it back in that queue.
+- Don't learn this word is the queue action `pause`: the word becomes Paused,
+  and Learn new does not show it until Start learning in the word actions.

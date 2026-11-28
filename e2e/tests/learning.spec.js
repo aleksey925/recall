@@ -246,7 +246,32 @@ test('a word shown later goes after the other new words, and undo brings it back
     await expect.poll(() => pendingCount(page, 'alice')).toBe(0);
 });
 
-test('a new word shows New until its first answer, then Learning', async ({page}, info) => {
+test('Don\'t learn this word on a card pauses the word and shows the next one', async ({page}, info) => {
+    // arrange
+    await signIn(page);
+    const first = `σκύλος ${info.project.name}`;
+    const second = `γάτα ${info.project.name}`;
+    const id = await seedCategory(page, `Pause ${info.project.name}`, [[first, 'собака'], [second, 'кошка']]);
+    await startWords(page, [first, second]);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(first);
+
+    // act
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-pause').click();
+
+    // assert
+    await expect(page.getByTestId('card')).toContainText(second);
+    await expect.poll(async () => {
+        const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
+        const wordId = snap.words.find((w) => w.term === first).id;
+        return snap.cards.find((c) => c.word_id === wordId && c.direction === 'fwd')?.state;
+    }).toBe('paused');
+    await removeCategory(page, id);
+});
+
+test('a new word shows New until its first answer, then Learning, and stays Learning on the server', async ({page}, info) => {
     // arrange
     await signIn(page);
     const term = `καινούργιο ${info.project.name}`;
@@ -272,5 +297,11 @@ test('a new word shows New until its first answer, then Learning', async ({page}
     // assert
     await expect(page.getByTestId('card')).toContainText(term);
     await expect(page.getByTestId('card-status')).toHaveText('Learning');
+    await expect.poll(async () => {
+        const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
+        const wordId = snap.words.find((w) => w.term === term).id;
+        const card = snap.cards.find((c) => c.word_id === wordId && c.direction === 'fwd');
+        return card === undefined ? null : {state: card.state, learning: card.priority > 0};
+    }).toEqual({state: 'queued', learning: true});
     await removeCategory(page, id);
 });

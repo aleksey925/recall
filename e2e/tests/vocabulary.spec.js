@@ -136,7 +136,7 @@ test('the question mark next to the learning switch explains it', async ({page})
 
     await page.getByTestId('word-learning-help').click();
 
-    await expect(page.getByTestId('word-learning-hint')).toContainText('the word is paused');
+    await expect(page.getByTestId('word-learning-hint')).toContainText('comes first in Learn new');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('word-learning-hint')).toHaveCount(0);
     await expect(page.getByTestId('word-term-input')).toBeVisible();
@@ -155,6 +155,62 @@ test('a failed undo shows why', async ({page, context}, info) => {
 
     await expect(page.getByTestId('toast')).toContainText('No connection');
     await context.setOffline(false);
+});
+
+test('a word added with Start learning is Learning, and the switch keeps its place for the next word', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await createCategory(page, `Switch ${info.project.name}`);
+    await page.getByTestId('category-add-word').click();
+    await expect(page.getByTestId('word-learning')).not.toBeChecked();
+    await page.getByTestId('word-term-input').fill('τρέχω');
+    await page.getByTestId('word-translation-input').fill('бежать');
+
+    // act
+    await page.getByTestId('word-learning').check();
+    await page.getByTestId('word-save').click();
+
+    // assert
+    await expect(page.getByTestId('word-row').filter({hasText: 'τρέχω'})).toContainText('Learning');
+    await page.getByTestId('category-add-word').click();
+    await expect(page.getByTestId('word-learning')).toBeChecked();
+});
+
+test('the edit screen of a word has no learning switch', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await createCategory(page, `No switch ${info.project.name}`);
+    await addWord(page, 'γράφω', 'писать');
+
+    // act
+    await page.getByTestId('word-row').click();
+
+    // assert
+    await expect(page.getByTestId('word-term-input')).toHaveValue('γράφω');
+    await expect(page.getByTestId('word-learning')).toHaveCount(0);
+});
+
+test('Don\'t learn this word pauses a new word, and Start learning brings it back', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await createCategory(page, `Pause ${info.project.name}`);
+    await addWord(page, 'κολυμπάω', 'плавать');
+    const row = page.getByTestId('word-row');
+
+    // act
+    await row.click({button: 'right'});
+    await page.getByTestId('word-pause').click();
+
+    // assert
+    await expect(row).toContainText('Paused');
+
+    // act
+    await row.click({button: 'right'});
+
+    // assert
+    await expect(page.getByTestId('word-pause')).toHaveCount(0);
+    await page.getByTestId('word-start').click();
+    await expect(row).toContainText('Learning');
 });
 
 test('a word started by hand shows Learning without a toast, and its reset shows New again', async ({page}, info) => {

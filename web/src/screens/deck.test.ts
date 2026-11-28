@@ -124,16 +124,16 @@ describe('Deck', () => {
     const copy = copyWith([card(1), card(2), card(3), card(4), card(5)]);
     const deck = new Deck();
     const missed = deck.next('review', copy.state) as Item;
-    const kinds = [deck.answer(missed, false)?.action];
+    const kinds = [deck.answer(missed, false, copy.state)?.action];
 
     // act
     for (let i = 0; i < 4; i++) {
-      kinds.push(deck.answer(deck.next('review', copy.state) as Item, true)?.action);
+      kinds.push(deck.answer(deck.next('review', copy.state) as Item, true, copy.state)?.action);
     }
     const back = deck.next('review', copy.state);
-    kinds.push(deck.answer(back as Item, false)?.action);
+    kinds.push(deck.answer(back as Item, false, copy.state)?.action);
     const again = deck.next('review', copy.state);
-    kinds.push(deck.answer(again as Item, true)?.action);
+    kinds.push(deck.answer(again as Item, true, copy.state)?.action);
 
     // assert
     expect(back).toEqual({ ...missed, retrain: true });
@@ -149,11 +149,11 @@ describe('Deck', () => {
     const seen: [number, number][] = [];
 
     // act
-    deck.answer(deck.next('review', copy.state) as Item, false);
+    deck.answer(deck.next('review', copy.state) as Item, false, copy.state);
     seen.push([deck.reviewed, deck.progress(1)]);
-    deck.answer(deck.next('review', copy.state) as Item, true);
+    deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
     seen.push([deck.reviewed, deck.progress(0)]);
-    deck.answer(deck.next('review', copy.state) as Item, true);
+    deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
     seen.push([deck.reviewed, deck.progress(0)]);
     deck.undo();
     seen.push([deck.reviewed, deck.progress(0)]);
@@ -173,27 +173,13 @@ describe('Deck', () => {
     const deck = new Deck();
     const item: Item = { kind: 'review', wordId: 1, direction: 'fwd', retrain: true };
     deck.again.push({ item, at: 0 });
-    deck.answer(item, true);
+    deck.answer(item, true, copy.state);
 
     // act
     deck.undo();
 
     // assert
     expect(deck.next('review', copy.state)).toEqual(item);
-  });
-
-  test('learn mode shows the Show again words before the daily goal', () => {
-    // arrange
-    const copy = copyWith([card(1, { learned_at: Math.floor(Date.now() / 1000), due_at: later })], 1);
-    const deck = new Deck();
-    const item: Item = { kind: 'new', wordId: 2, direction: 'fwd' };
-    deck.again.push({ item, at: 10 });
-
-    // act
-    const next = deck.next('learn', copy.state);
-
-    // assert
-    expect(next).toEqual(item);
   });
 
   test('mixed mode shows a new word after enough reviews', () => {
@@ -238,7 +224,7 @@ describe('Deck', () => {
     const copy = copyWith([]);
     const deck = new Deck();
     const first = deck.next('learn', copy.state) as Item;
-    deck.answer(first, false);
+    deck.answer(first, false, copy.state);
     copy.applyChanges(snapshot({ words: [{ id: first.wordId, deleted: true }] }));
 
     // act
@@ -251,17 +237,59 @@ describe('Deck', () => {
 });
 
 describe('Deck answers', () => {
-  test('a new word that gets Show again comes back marked as seen', () => {
+  test('Show again on a new word starts learning it and puts it into the pile', () => {
     // arrange
     const copy = copyWith([]);
     const deck = new Deck();
     const first = deck.next('learn', copy.state) as Item;
 
     // act
-    deck.answer(first, false);
+    const action = deck.answer(first, false, copy.state);
 
     // assert
-    expect(deck.again.map((a) => a.item)).toEqual([{ ...first, seen: true }]);
+    expect(action).toMatchObject({ action: 'start', word_id: first.wordId });
+    expect(deck.again.map((a) => a.item)).toEqual([first]);
+  });
+
+  test('Show again on a word in learning sends nothing', () => {
+    // arrange
+    const copy = copyWith([card(1, { state: 'queued', priority: 5, due_at: null })]);
+    const deck = new Deck();
+    const first = deck.next('learn', copy.state) as Item;
+
+    // act
+    const action = deck.answer(first, false, copy.state);
+
+    // assert
+    expect(first.wordId).toBe(1);
+    expect(action).toBeNull();
+  });
+
+  test('learn mode shows the goal screen while Show again words wait', () => {
+    // arrange
+    const copy = copyWith([card(1, { learned_at: Math.floor(Date.now() / 1000), due_at: later })], 1);
+    const deck = new Deck();
+    deck.again.push({ item: { kind: 'new', wordId: 2, direction: 'fwd' }, at: 0 });
+
+    // act
+    const next = deck.next('learn', copy.state);
+
+    // assert
+    expect(next).toBe('goal');
+  });
+
+  test('mixed mode at the goal keeps missed reviews and drops new words from the pile', () => {
+    // arrange
+    const copy = copyWith([card(1, { learned_at: Math.floor(Date.now() / 1000), due_at: later })], 1);
+    const deck = new Deck();
+    const missed: Item = { kind: 'review', wordId: 3, direction: 'fwd', retrain: true };
+    deck.again.push({ item: { kind: 'new', wordId: 2, direction: 'fwd' }, at: 0 }, { item: missed, at: 0 });
+
+    // act
+    const next = deck.next('mixed', copy.state);
+
+    // assert
+    expect(next).toEqual(missed);
   });
 });
 

@@ -7,7 +7,7 @@ import { card, category, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
 import { dayStart } from './day';
-import { dueCards, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
+import { allowedNewWords, dueCards, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
 
 function copyWith(patch: Parameters<typeof snapshot>[0]) {
   const copy = new LocalCopy(applyAction);
@@ -94,6 +94,45 @@ describe('newWords', () => {
 
     // assert
     expect(order).toEqual([10]);
+  });
+});
+
+describe('allowedNewWords', () => {
+  test('words in learning all come, new words fill the target and five more', () => {
+    // arrange
+    const start = dayStart(now).getTime() / 1000;
+    const state = copyWith({
+      categories: [category(1)],
+      words: Array.from({ length: 12 }, (_, i) => word(i + 1, 1)),
+      study_set: [study(1)],
+      cards: [
+        card(1, { learned_at: start + 10 }),
+        card(11, { state: 'queued', priority: 100, due_at: null }),
+        card(12, { state: 'queued', priority: 200, due_at: null }),
+      ],
+    });
+
+    // act
+    const words = allowedNewWords(state, 2, now);
+
+    // assert
+    expect(words).toEqual([12, 11, 2, 3, 4, 5]);
+  });
+
+  test('words in learning come even when they fill more than the room', () => {
+    // arrange
+    const state = copyWith({
+      categories: [category(1)],
+      words: Array.from({ length: 8 }, (_, i) => word(i + 1, 1)),
+      study_set: [study(1)],
+      cards: Array.from({ length: 7 }, (_, i) => card(i + 1, { state: 'queued', priority: i + 1, due_at: null })),
+    });
+
+    // act
+    const words = allowedNewWords(state, 1, now);
+
+    // assert
+    expect(words).toEqual([7, 6, 5, 4, 3, 2, 1]);
   });
 });
 

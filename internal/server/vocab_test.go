@@ -191,7 +191,7 @@ func TestWordLifecycle(t *testing.T) {
 	assert.NotEmpty(t, decode[writeResponse](t, deleted).UndoID)
 }
 
-func TestPausedWord(t *testing.T) {
+func TestWordStartedOnCreate(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)
 	s := ts.login(alice)
@@ -199,13 +199,15 @@ func TestPausedWord(t *testing.T) {
 
 	// act
 	rec := ts.call(s, http.MethodPost, "/api/words",
-		`{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"a","translation":"b","start_learning":false}`)
+		`{"category_ids":[`+strconv.FormatInt(c, 10)+`],"term":"a","translation":"b","start_learning":true}`)
 
 	// assert
 	require.Equal(t, http.StatusOK, rec.Code)
 	cards := decode[writeResponse](t, rec).Changes["cards"].([]any)
 	require.Len(t, cards, 1)
-	assert.Equal(t, "paused", cards[0].(map[string]any)["state"])
+	card := cards[0].(map[string]any)
+	assert.Equal(t, "queued", card["state"])
+	assert.Positive(t, card["priority"])
 }
 
 func jpegBytes(t *testing.T, width, height int) []byte {

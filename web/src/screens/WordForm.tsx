@@ -4,9 +4,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { imageURL, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
-import { act } from '../learn/act';
 import { categoriesOf, categoryNames, recall, remember } from '../learn/categories';
-import { wordCards } from '../learn/status';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
@@ -24,6 +22,7 @@ import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
 
 const lastCategoryKey = 'recall.lastCategory';
+const startLearningKey = 'recall.startLearning';
 const duplicateDelay = 300;
 
 export function WordFormScreen() {
@@ -83,9 +82,7 @@ function WordForm({ word }: { word?: Word }) {
   const [translation, setTranslation] = useState(word?.translation ?? '');
   const [examples, setExamples] = useState<Example[]>(word?.examples ?? []);
   const [imageId, setImageId] = useState<number | null>(word?.image_id ?? null);
-  const fwd = word === undefined ? undefined : wordCards(state.cards, word.id).find((c) => c.direction === 'fwd');
-  const [learning, setLearning] = useState(fwd?.state !== 'paused');
-  const started = fwd !== undefined && fwd.state !== 'queued' && fwd.state !== 'paused';
+  const [learning, setLearning] = useState(() => recall(startLearningKey, '0') === '1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [picker, setPicker] = useState(false);
@@ -146,12 +143,9 @@ function WordForm({ word }: { word?: Word }) {
     try {
       if (word === undefined) {
         await vocab.createWord(session, { ...input, start_learning: learning });
+        remember(startLearningKey, learning ? '1' : '0');
       } else {
         await vocab.updateWord(session, word.id, input);
-        const paused = fwd?.state === 'paused';
-        if (learning === paused) {
-          await act(session, learning ? 'start' : 'pause', { word_id: word.id });
-        }
       }
       remember(lastCategoryKey, String(category.id));
       close();
@@ -340,35 +334,30 @@ function WordForm({ word }: { word?: Word }) {
           New example
         </Row>
       </Group>
-      <div className={f.gap} />
-      <Group>
-        <div className={f.toggleRow}>
-          <span className={f.toggleLabel}>{word === undefined ? 'Start learning this word' : 'Learning paused'}</span>
-          <button
-            type="button"
-            className={f.help}
-            aria-label="What does it mean?"
-            onClick={() => setHelp(true)}
-            data-testid="word-learning-help"
-          >
-            <Question size={24} />
-          </button>
-          <Switch
-            checked={word === undefined ? learning : !learning}
-            onChange={(value) => setLearning(word === undefined ? value : !value)}
-            label={word === undefined ? 'Start learning this word' : 'Learning paused'}
-            disabled={started}
-            testId="word-learning"
-          />
-        </div>
-      </Group>
-      <HelpSheet open={help} onClose={() => setHelp(false)} title={word === undefined ? 'Start learning this word' : 'Learning paused'} testId="word-learning-hint">
-        {word === undefined
-          ? 'On: the word goes to Learn new in the usual order. Off: the word is paused and is not shown in Learn new until you start learning it.'
-          : started
-            ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
-            : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
-      </HelpSheet>
+      {word === undefined && (
+        <>
+          <div className={f.gap} />
+          <Group>
+            <div className={f.toggleRow}>
+              <span className={f.toggleLabel}>Start learning this word</span>
+              <button
+                type="button"
+                className={f.help}
+                aria-label="What does it mean?"
+                onClick={() => setHelp(true)}
+                data-testid="word-learning-help"
+              >
+                <Question size={24} />
+              </button>
+              <Switch checked={learning} onChange={setLearning} label="Start learning this word" testId="word-learning" />
+            </div>
+          </Group>
+          <HelpSheet open={help} onClose={() => setHelp(false)} title="Start learning this word" testId="word-learning-hint">
+            On: the word is Learning and comes first in Learn new. Off: the word is New and comes in Learn new in the usual
+            order.
+          </HelpSheet>
+        </>
+      )}
       {word !== undefined && word.categories.length === 1 && (
         <>
           <div className={f.gap} />
