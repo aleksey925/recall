@@ -178,7 +178,9 @@ func collectWords(ctx context.Context, q rowsQuerier, since int64, args []any, r
 	if since < 0 {
 		query += " AND w.deleted_at IS NULL"
 	} else {
-		query += " AND ((w.rev > :since AND w.rev <= :until) OR (w.deleted_at IS NULL AND c.rev > :since AND c.rev <= :until))"
+		query += " AND w.id IN (SELECT id FROM words WHERE rev > :since AND rev <= :until" +
+			" UNION ALL SELECT cw.id FROM categories cc JOIN words cw ON cw.category_id = cc.id" +
+			" WHERE cc.rev > :since AND cc.rev <= :until AND cw.deleted_at IS NULL)"
 	}
 	rows, err := q.QueryContext(ctx, query+" ORDER BY w.id", args...)
 	if err != nil {
