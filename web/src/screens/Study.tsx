@@ -317,8 +317,10 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
       return;
     }
     busy.current = true;
+    node.dataset.moving = 'true';
     const release = () => {
       busy.current = false;
+      delete node.dataset.moving;
     };
     void enterCard(node).finished.then(release, release);
   }, [serial]);

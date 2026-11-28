@@ -534,6 +534,12 @@
   z-index: -1;
   border-radius: 14px;
   opacity: 0;
+  transition: opacity 0s 120ms;
+}
+
+.answer,
+.answerHint {
+  transition: color 0s 120ms;
 }
 
 .got::before {
@@ -547,15 +553,30 @@
 .answer:active::before,
 .answer.filled::before {
   opacity: 1;
+  transition: none;
 }
 
 .answer:active,
 .answer.filled {
   color: var(--recall-onAccent);
   opacity: 1;
+  transition: none;
 }
 
 .answer:active .answerHint,
 .answer.filled .answerHint {
   color: inherit;
+  transition: none;
+}
+
+.card[data-moving] .answer:active::before {
+  opacity: 0;
+}
+
+.card[data-moving] .answer:active {
+  color: var(--recall-text);
+}
+
+.card[data-moving] .answer:active .answerHint {
+  color: var(--recall-textSecondary);
 }

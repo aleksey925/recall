@@ -95,12 +95,15 @@ and the keyboard. The code is in `web/src/shell/`.
   again, or the end of an exercise on a reverse card
   ([screens](screens.md#study-03-07-25-26)).
 - A button fills green (Got it) or red (Missed it / Show again) as soon as it
-  is touched. 80 ms after the tap the card flies toward the side of the button
-  (Got it left, Missed it right), speeding up and turning 12° around its bottom
-  center, in 160 ms. When it is gone, the next card grows from 0.83 around its
-  center and fades in, in 370 ms. The answer is recorded and the counter
-  changes when the next card appears; leaving the screen during the flight
-  still records it.
+  is touched. The fill goes out 120 ms after the finger lifts: iOS drops
+  `:active` before the tap arrives, and the answer keeps the fill on from the
+  tap, so the button does not blink. While the next card grows in, a touched
+  button does not fill, as the tap is ignored then. 80 ms after the tap the
+  card flies toward the side of the button (Got it left, Missed it right),
+  speeding up and turning 12° around its bottom center, in 160 ms. When it is
+  gone, the next card grows from 0.83 around its center and fades in, in 370
+  ms. The answer is recorded and the counter changes when the next card
+  appears; leaving the screen during the flight still records it.
 - Undo takes the current card away at once, and the previous one comes in as a
   next card does.
 - The flying card is a copy of the card (`web/src/screens/cardMotion.ts`), as

@@ -305,3 +305,36 @@ test('a new word shows New until its first answer, then Learning, and stays Lear
     }).toEqual({state: 'queued', learning: true});
     await removeCategory(page, id);
 });
+
+test('a press on an answer fills the button, but not while the next card grows in', async ({page}, info) => {
+    // arrange
+    await signIn(page);
+    const terms = ['πάνω', 'κάτω', 'μέσα'].map((term) => `${term} ${info.project.name}`);
+    const id = await seedCategory(page, `Moving ${info.project.name}`, terms.map((term) => [term, 'где']));
+    await startWords(page, terms);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(terms[0]);
+    const got = page.getByTestId('answer-got');
+    const press = async () => {
+        const box = await got.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        const seen = await got.evaluate((b) => ({
+            moving: b.closest('[data-testid=card]').dataset.moving === 'true',
+            fill: getComputedStyle(b, '::before').opacity,
+        }));
+        await page.mouse.up();
+        return seen;
+    };
+    await settled(page);
+
+    // act
+    const still = await press();
+    await expect(page.getByTestId('card')).toContainText(terms[1]);
+    const moving = await press();
+
+    // assert
+    expect([still, moving]).toEqual([{moving: false, fill: '1'}, {moving: true, fill: '0'}]);
+    await removeCategory(page, id);
+});
