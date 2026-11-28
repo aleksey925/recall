@@ -67,3 +67,19 @@ test('signing out returns to the sign-in page', async ({page}) => {
     const user = await page.evaluate(() => localStorage.getItem('recall.user'));
     expect(user).toBeNull();
 });
+
+test('reset all progress waits for the word to be typed', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/menu');
+
+    // act
+    await page.getByTestId('menu-reset').click();
+
+    // assert
+    await expect(page.getByTestId('confirm-ok')).toBeDisabled();
+    await page.getByTestId('confirm-input').fill('RESET');
+    await expect(page.getByTestId('confirm-ok')).toBeEnabled();
+    await page.getByTestId('confirm-cancel').click();
+    await expect(page.getByTestId('confirm-ok')).toHaveCount(0);
+});

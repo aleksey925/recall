@@ -7,7 +7,7 @@ import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
 import { LangChip } from '../shell/Bits';
-import { WordGroup, WordRow } from '../shell/List';
+import { Group, WordRow } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -140,12 +140,12 @@ export function Search() {
       )}
       {best.length > 0 && (
         <>
-          <WordGroup label="Best match">{best.map(row)}</WordGroup>
+          <Group label="Best match" flush>{best.map(row)}</Group>
         </>
       )}
       {close.length > 0 && (
         <>
-          <WordGroup label="Close matches · ranked by similarity">{close.map(row)}</WordGroup>
+          <Group label="Close matches · ranked by similarity" flush>{close.map(row)}</Group>
         </>
       )}
       {hits.length > 0 && (

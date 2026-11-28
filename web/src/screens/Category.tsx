@@ -21,7 +21,7 @@ import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { BackHeader, LangChip, OfflineNote, Switch } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
 import { errorText } from '../shell/errors';
-import { Group, Row, WordGroup, WordRow } from '../shell/List';
+import { Group, Row, WordRow } from '../shell/List';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { speech } from '../tts/speech';
@@ -87,7 +87,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
         </Row>
       </Group>
       {sorted.length > 0 && (
-        <WordGroup>
+        <Group flush>
           {sorted.map((word) => {
             const status = wordStatus(word, state.cards, state.settings);
             return (
@@ -104,7 +104,7 @@ export function WordList({ words, lang, label }: { words: Word[]; lang: string; 
               />
             );
           })}
-        </WordGroup>
+        </Group>
       )}
       <WordSheet wordId={open} onClose={() => setOpen(null)} />
     </>

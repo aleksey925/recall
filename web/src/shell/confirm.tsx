@@ -26,6 +26,7 @@ function Dialog({ title, text, action, cancel, danger, word, onDone }: DialogPro
           placeholder={word}
           aria-label={`Type ${word}`}
           autoCapitalize="characters"
+          data-autofocus
           data-testid="confirm-input"
         />
       )}
@@ -39,7 +40,7 @@ function Dialog({ title, text, action, cancel, danger, word, onDone }: DialogPro
         >
           {action}
         </button>
-        <button type="button" className={s.button} onClick={() => onDone(false)} data-testid="confirm-cancel">
+        <button type="button" className={s.button} onClick={() => onDone(false)} data-autofocus={word === undefined ? true : undefined} data-testid="confirm-cancel">
           {cancel}
         </button>
       </div>

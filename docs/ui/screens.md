@@ -80,20 +80,24 @@ screens by these numbers.
   in `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
   41px. Mantine gives 1.55, and with it every row and block of text stood
   taller and looser.
-- A list of words (a category, search) is one group, `WordGroup` and `WordRow`
-  in `web/src/shell/List.tsx`, so both screens draw it the same: a row per word
-  with a 4px strip of the status color 8px from the left, the status in 14px,
-  the word in 16px bold and the translation in 16px, with 3px between the
-  lines, 81px high in a category; in search the first line holds the language
-  chip, 84px.
+- A list of words (a category, search) is one group, `Group` with `flush` and
+  `WordRow` in `web/src/shell/List.tsx`, so both screens draw it the same: a
+  row per word with a 4px strip of the status color 8px from the left, the
+  status in 14px, the word in 16px bold and the translation in 16px, with 3px
+  between the lines, 81px high in a category; in search the first line holds
+  the language chip, 84px.
 - The dark theme takes the colors of the reference app: background `#0A0A0A`,
   card `#19191A`, separator `#323232`, secondary text `#8E9296`.
 - A confirm dialog (`confirm` and `confirmTyping` in
   `web/src/shell/confirm.tsx`) follows the dialog of the reference app: a card
   320px wide in the middle of the screen with a 32px radius, the title in 17px
   semibold and the text in 16px under it, then the action and Cancel one under
-  the other as pills 48px high, the action in `danger` when it deletes or
-  resets.
+  the other as pills 48px high, the action in `danger` when it loses something
+  (delete, reset, clear, discard, stop sharing, sign out with unsynced
+  answers). `confirmTyping` adds a field under the text, and the action stays
+  inactive until the word (RESET) is typed. There is no close button: Cancel, a
+  tap outside the card or Escape closes it as Cancel. Focus starts on Cancel,
+  or on the field in `confirmTyping`, never on the action.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.
 
 ## Study (03-07, 25, 26)

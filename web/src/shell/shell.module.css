@@ -185,14 +185,8 @@ button.row:not(:disabled):active {
   color: var(--recall-danger);
 }
 
-.words {
-  background: var(--recall-card);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.group + .words {
-  margin-top: 16px;
+.flush {
+  padding: 0;
 }
 
 .wordRow {
@@ -411,7 +405,7 @@ button.row:not(:disabled):active {
   margin: 0 4px 20px;
   padding: 20px 16px;
   border-radius: 8px;
-  background: var(--recall-actionSheet);
+  background: var(--recall-fill);
   font-size: 16px;
 }
 

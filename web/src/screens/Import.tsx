@@ -411,7 +411,7 @@ export function Import() {
                 <span className={disabled ? `${ui.box} ${s.boxDashed}` : on ? `${ui.box} ${ui.boxOn}` : ui.box}>
                   {on && !disabled && <Check size={16} weight="bold" />}
                 </span>
-                <span className={shell.rowBody}>
+                <span className={`${shell.rowBody} ${s.rowText}`}>
                   <span>
                     <b>{row.term}</b> <span className={s.muted}>{row.transcription}</span>
                   </span>

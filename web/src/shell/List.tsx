@@ -10,11 +10,11 @@ export function Title({ children }: { children: ReactNode }) {
   return <h1 className={s.title}>{children}</h1>;
 }
 
-export function Group({ children, label }: { children: ReactNode; label?: string }) {
+export function Group({ children, label, flush = false }: { children: ReactNode; label?: string; flush?: boolean }) {
   return (
     <>
       {label !== undefined && <div className={s.groupLabel}>{label}</div>}
-      <div className={s.group}>{children}</div>
+      <div className={flush ? `${s.group} ${s.flush}` : s.group}>{children}</div>
     </>
   );
 }
@@ -72,15 +72,6 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
 
 export function Note({ children }: { children: ReactNode }) {
   return <p className={s.note}>{children}</p>;
-}
-
-export function WordGroup({ children, label }: { children: ReactNode; label?: string }) {
-  return (
-    <>
-      {label !== undefined && <div className={s.groupLabel}>{label}</div>}
-      <div className={s.words}>{children}</div>
-    </>
-  );
 }
 
 interface WordRowProps {

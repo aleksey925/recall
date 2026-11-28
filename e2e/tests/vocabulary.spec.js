@@ -107,6 +107,9 @@ test('the question mark next to the learning switch explains it', async ({page})
     await page.getByTestId('word-learning-help').click();
 
     await expect(page.getByTestId('word-learning-hint')).toContainText('the word is paused');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('word-learning-hint')).toHaveCount(0);
+    await expect(page.getByTestId('word-term-input')).toBeVisible();
 });
 
 test('a failed undo shows why', async ({page, context}, info) => {

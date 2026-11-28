@@ -140,7 +140,7 @@
   border-top: 1px solid var(--recall-separator);
 }
 
-.rowOff .rowBody {
+.rowOff .rowText {
   opacity: 0.5;
 }
 

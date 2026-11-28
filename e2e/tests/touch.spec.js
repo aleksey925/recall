@@ -100,6 +100,10 @@ test('a word form with changes asks before it closes, an untouched one closes at
     await page.getByTestId('confirm-cancel').click();
     await expect(page.getByTestId('word-term-input')).toHaveValue('νερό');
     await page.getByTestId('sheet-close').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('confirm-ok')).toHaveCount(0);
+    await expect(page.getByTestId('word-term-input')).toHaveValue('νερό');
+    await page.getByTestId('sheet-close').click();
     await page.getByTestId('confirm-ok').click();
     await expect(page).toHaveURL(/\/vocabulary$/);
 
