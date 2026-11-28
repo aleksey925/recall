@@ -32,6 +32,10 @@ export interface SyncState {
   pending: number;
 }
 
+function rejected(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 400 || error.status === 413);
+}
+
 export class Sync {
   private readonly user: string;
   private readonly db: CopyDB;
@@ -44,7 +48,7 @@ export class Sync {
   private pullTimer: ReturnType<typeof setInterval> | undefined;
   private offlineTimer: ReturnType<typeof setInterval> | undefined;
   private failures = 0;
-  private inFlight = new Set<string>();
+  private sent = new Set<string>();
   private stopped = false;
 
   constructor(user: string, db: CopyDB, copy: LocalCopy) {
@@ -127,7 +131,6 @@ export class Sync {
   private async round(): Promise<void> {
     this.set({ status: 'syncing' });
     try {
-      this.inFlight.clear();
       await this.send();
       await this.pull();
       this.failures = 0;
@@ -136,8 +139,6 @@ export class Sync {
       this.offlineTimer = undefined;
     } catch (error) {
       this.failed(error);
-    } finally {
-      this.inFlight.clear();
     }
   }
 
@@ -146,25 +147,47 @@ export class Sync {
     for (let start = 0; start < queue.length; start += batchSize) {
       const batch = queue.slice(start, start + batchSize);
       for (const a of batch) {
-        this.inFlight.add(a.id);
+        this.sent.add(a.id);
       }
-      const res = await withFreshCsrf(() => requestJSON<ActionsResponse>('POST', '/api/actions', { actions: batch }));
+      let res: ActionsResponse;
+      try {
+        res = await withFreshCsrf(() => requestJSON<ActionsResponse>('POST', '/api/actions', { actions: batch }));
+      } catch (error) {
+        if (!rejected(error)) {
+          throw error;
+        }
+        console.error('the server rejected actions', error);
+        await this.drop(batch.map((a) => a.id));
+        continue;
+      }
       const done = res.results.map((r) => r.id);
       await removeFromQueue(this.db, done);
       await applySnapshot(this.db, { ...res.changes, full: false }, true);
       this.copy.applyChanges(res.changes, done);
+      this.forget(done);
       this.set({ pending: this.copy.state.queue.length });
     }
   }
 
-  async cancel(actionId: string): Promise<boolean> {
-    if (this.inFlight.has(actionId) || !this.copy.state.queue.some((a) => a.id === actionId)) {
-      return false;
-    }
-    await removeFromQueue(this.db, [actionId]);
-    this.copy.dropQueued([actionId]);
+  private async drop(ids: readonly string[]): Promise<void> {
+    await removeFromQueue(this.db, ids);
+    this.copy.dropQueued(ids);
+    this.forget(ids);
     this.set({ pending: this.copy.state.queue.length });
     this.announce();
+  }
+
+  private forget(ids: readonly string[]): void {
+    for (const id of ids) {
+      this.sent.delete(id);
+    }
+  }
+
+  async cancel(actionId: string): Promise<boolean> {
+    if (this.sent.has(actionId) || !this.copy.state.queue.some((a) => a.id === actionId)) {
+      return false;
+    }
+    await this.drop([actionId]);
     return true;
   }
 
