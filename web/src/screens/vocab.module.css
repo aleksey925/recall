@@ -5,12 +5,37 @@
   text-align: left;
 }
 
-.percent {
-  font-size: 16px;
-  color: var(--recall-textSecondary);
-  white-space: nowrap;
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 14px;
 }
 
+.chips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.filters button {
+  padding: 0 12px;
+}
+
+.filters > button:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  gap: 5px;
+}
+
+.add {
+  color: var(--recall-accent);
+}
+
+.listEnd {
+  height: 96px;
+}
 .share {
   font-size: 16px;
   color: var(--recall-accent);

@@ -68,6 +68,22 @@ func TestCreateCategoryAnswersWithChanges(t *testing.T) {
 	assert.Len(t, res.Changes["study_set"], 1)
 }
 
+func TestCategoryIconComesBackInChanges(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	id := ts.mkCategory(s, "Animals")
+
+	// act
+	rec := ts.call(s, http.MethodPatch, idPath("/api/categories/{id}", id), `{"icon":"elephant"}`)
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	categories := decode[writeResponse](t, rec).Changes["categories"].([]any)
+	require.Len(t, categories, 1)
+	assert.Equal(t, "elephant", categories[0].(map[string]any)["icon"])
+}
+
 func TestVocabularyErrors(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)
@@ -86,6 +102,8 @@ func TestVocabularyErrors(t *testing.T) {
 			status: http.StatusConflict, code: "name_taken"},
 		{name: "empty name", method: http.MethodPost, target: "/api/categories", body: `{"name":" ","lang":"el"}`,
 			status: http.StatusBadRequest, code: "validation", field: "name"},
+		{name: "unknown icon", method: http.MethodPost, target: "/api/categories", body: `{"name":"Zoo","lang":"el","icon":"unicorn"}`,
+			status: http.StatusBadRequest, code: "validation", field: "icon"},
 		{name: "language of a full category", method: http.MethodPatch, target: idPath("/api/categories/{id}", full),
 			body: `{"lang":"en"}`, status: http.StatusConflict, code: "lang_locked"},
 		{name: "move to another language", method: http.MethodPatch, target: idPath("/api/words/{id}", word),

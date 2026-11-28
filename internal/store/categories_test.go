@@ -29,7 +29,7 @@ func TestCategoryNameUniqueness(t *testing.T) {
 
 			// act
 			err := txErr(s, func(tx *Tx) error {
-				_, createErr := tx.CreateCategory(tt.second[0], tt.second[1], tt.second[2])
+				_, createErr := tx.CreateCategory(tt.second[0], tt.second[1], tt.second[2], "")
 				return createErr
 			})
 
@@ -58,9 +58,10 @@ func TestDeletedCategoryNameIsFreeAgain(t *testing.T) {
 
 func TestCreateCategoryValidates(t *testing.T) {
 	tests := []struct {
-		name, catName, lang, field string
+		name, catName, lang, icon, field string
 	}{
 		{name: "empty name", catName: "  ", lang: "el", field: "name"},
+		{name: "unknown icon", catName: "Verbs", lang: "el", icon: "unicorn", field: "icon"},
 		{name: "long name", catName: string(make([]rune, 101)), lang: "el", field: "name"},
 		{name: "bad language", catName: "Verbs", lang: "not a code", field: "lang"},
 		{name: "empty language", catName: "Verbs", lang: "", field: "lang"},
@@ -71,7 +72,10 @@ func TestCreateCategoryValidates(t *testing.T) {
 			s, _ := newStore(t)
 
 			// act
-			err := txErr(s, func(tx *Tx) error { _, createErr := tx.CreateCategory(alice, tt.catName, tt.lang); return createErr })
+			err := txErr(s, func(tx *Tx) error {
+				_, createErr := tx.CreateCategory(alice, tt.catName, tt.lang, tt.icon)
+				return createErr
+			})
 
 			// assert
 			var verr *ValidationError
@@ -308,4 +312,55 @@ func TestStopSharingGivesLearnersCopiesWithProgress(t *testing.T) {
 			assert.ElementsMatch(t, []string{"Verbs", "Verbs (2)"}, names)
 		})
 	}
+}
+
+func TestCreateCategoryKeepsTheIcon(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+
+	// act
+	c := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(alice, "Animals", "el", "elephant") })
+
+	// assert
+	assert.Equal(t, new("elephant"), c.Icon)
+}
+
+func TestUpdateCategoryIcon(t *testing.T) {
+	tests := []struct {
+		name string
+		icon string
+		want *string
+	}{
+		{name: "another icon", icon: "dog", want: new("dog")},
+		{name: "no icon", icon: "", want: nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			s, _ := newStore(t)
+			c := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(alice, "Animals", "el", "elephant") })
+
+			// act
+			got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.UpdateCategory(alice, c.ID, CategoryPatch{Icon: &tt.icon}) })
+
+			// assert
+			assert.Equal(t, tt.want, got.Icon)
+		})
+	}
+}
+
+func TestCopyCategoryKeepsTheIcon(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	src := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(alice, "Animals", "el", "elephant") })
+	require.NoError(t, txErr(s, func(tx *Tx) error {
+		_, err := tx.UpdateCategory(alice, src.ID, CategoryPatch{Shared: new(true)})
+		return err
+	}))
+
+	// act
+	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(bob, src.ID) })
+
+	// assert
+	assert.Equal(t, src.Icon, dst.Icon)
 }

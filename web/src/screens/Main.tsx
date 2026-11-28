@@ -1,34 +1,59 @@
 import { ClockCounterClockwise, Lightbulb, PencilSimple, PlusCircle, WifiSlash } from '@phosphor-icons/react';
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import type { Category } from '../api/types';
+import { IconMark } from '../icons/IconTile';
+import { compareCategories } from '../learn/categories';
 import { dueCards, learnedToday } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
-import { langLabel } from '../langs';
-import { useLocal, useSyncState } from '../offline/hooks';
+import { useLocal, useSession, useSyncState } from '../offline/hooks';
 import { Group, Header, Row } from '../shell/List';
-import ui from '../shell/ui.module.css';
 
 import s from './main.module.css';
 
+const maxMarks = 12;
+
+function ChosenMarks({ list }: { list: readonly Category[] }) {
+  const strip = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (el === null) {
+      return undefined;
+    }
+    const check = () => setCut(el.scrollWidth > el.clientWidth);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [list]);
+  return (
+    <span ref={strip} className={cut ? `${s.marks} ${s.marksCut}` : s.marks}>
+      {list.slice(0, maxMarks).map((c) => (
+        <IconMark key={c.id} icon={c.icon} name={c.name} />
+      ))}
+    </span>
+  );
+}
+
 export function Main() {
+  const { user } = useSession();
   const state = useLocal();
   const sync = useSyncState();
   const tick = useDueTick(state);
   const learned = useMemo(() => learnedToday(state), [state, tick]);
   const review = useMemo(() => dueCards(state).length, [state, tick]);
-  const byLang = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const id of state.study.keys()) {
-      const lang = state.categories.get(id)?.lang;
-      if (lang !== undefined) {
-        counts.set(lang, (counts.get(lang) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [state.study, state.categories]);
-  const chosen = byLang.reduce((n, [, c]) => n + c, 0);
+  const chosenList = useMemo(
+    () =>
+      [...state.study.keys()]
+        .map((id) => state.categories.get(id))
+        .filter((c) => c !== undefined)
+        .sort(compareCategories(user)),
+    [state.study, state.categories, user],
+  );
+  const chosen = chosenList.length;
   const empty = chosen === 0;
-  const to = (mode: string) => (empty ? '/choose?hint' : `/study/${mode}`);
+  const to = (mode: string) => (empty ? '/choose' : `/study/${mode}`);
 
   return (
     <>
@@ -53,21 +78,11 @@ export function Main() {
       {sync.online && sync.pending > 0 && <div className={s.syncing}>Syncing…</div>}
       <div className={s.label}>Spaced repetition</div>
       <Group>
-        <Row
-          icon={<PencilSimple size={22} />}
-          to="/choose"
-          end={
-            <span className={s.chips}>
-              {byLang.map(([lang, n], i) => (
-                <span key={lang} className={i === 0 ? ui.langChip : `${ui.langChip} ${ui.chipNeutral}`}>
-                  {langLabel(lang)} · {n}
-                </span>
-              ))}
-            </span>
-          }
-          testId="main-choose"
-        >
-          {chosen === 1 ? '1 category chosen' : `${chosen} categories chosen`}
+        <Row icon={<PencilSimple size={22} />} to="/choose" testId="main-choose">
+          <span className={s.chosen}>
+            <span className={s.chosenText}>{chosen === 1 ? '1 category chosen' : `${chosen} categories chosen`}</span>
+            <ChosenMarks list={chosenList} />
+          </span>
         </Row>
         <Row icon={<PlusCircle size={22} className={s.learn} />} hint={`Learned today: ${learned} of ${state.settings.daily_goal}`} to={to('learn')} testId="main-learn">
           Learn new words

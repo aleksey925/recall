@@ -1,26 +1,27 @@
-.hint {
-  text-align: center;
-  color: var(--recall-textSecondary);
+.selectAll {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--recall-accent);
+  font: inherit;
   font-size: 14px;
-  margin: 0 0 8px;
+  cursor: pointer;
+  transition: var(--press-out);
 }
 
-.groupHead {
+.selectAll:active {
+  opacity: 0.5;
+  transition: var(--press-in);
+}
+
+.box {
+  margin-left: 6px;
+}
+
+.filters {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-  margin: 14px 0 6px;
 }
 
-.groupName {
-  flex: 1;
-  color: var(--recall-textSecondary);
-  font-size: 14px;
-}
-
-.pct {
-  color: var(--recall-textSecondary);
-  font-size: 14px;
-  margin-right: 6px;
+.filters > button {
+  min-width: 0;
 }

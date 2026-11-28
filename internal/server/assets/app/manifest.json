@@ -8,6 +8,92 @@
       "assets/index.css"
     ],
     "assets": [
+      "assets/abc.svg",
+      "assets/airplane.svg",
+      "assets/apple.svg",
+      "assets/backpack.svg",
+      "assets/beach.svg",
+      "assets/bed.svg",
+      "assets/beetle.svg",
+      "assets/bicycle.svg",
+      "assets/books.svg",
+      "assets/brain.svg",
+      "assets/bread.svg",
+      "assets/briefcase.svg",
+      "assets/broom.svg",
+      "assets/building.svg",
+      "assets/bulb.svg",
+      "assets/bus.svg",
+      "assets/calendar.svg",
+      "assets/camera.svg",
+      "assets/car.svg",
+      "assets/carrot.svg",
+      "assets/cart.svg",
+      "assets/cat.svg",
+      "assets/chart.svg",
+      "assets/cheese.svg",
+      "assets/cherries.svg",
+      "assets/christmas.svg",
+      "assets/cinema.svg",
+      "assets/city.svg",
+      "assets/clock.svg",
+      "assets/closed-book.svg",
+      "assets/coffee.svg",
+      "assets/couch.svg",
+      "assets/dog.svg",
+      "assets/duck.svg",
+      "assets/elephant.svg",
+      "assets/family.svg",
+      "assets/fish.svg",
+      "assets/flower.svg",
+      "assets/footprints.svg",
+      "assets/gear.svg",
+      "assets/gift.svg",
+      "assets/globe.svg",
+      "assets/graduation.svg",
+      "assets/guitar.svg",
+      "assets/handshake.svg",
+      "assets/heart.svg",
+      "assets/hospital.svg",
+      "assets/house.svg",
+      "assets/id-card.svg",
+      "assets/key.svg",
+      "assets/laptop.svg",
+      "assets/luggage.svg",
+      "assets/microscope.svg",
+      "assets/money.svg",
+      "assets/museum.svg",
+      "assets/music.svg",
+      "assets/notebook.svg",
+      "assets/numbers.svg",
+      "assets/open-book.svg",
+      "assets/palette.svg",
+      "assets/party.svg",
+      "assets/pencil.svg",
+      "assets/people.svg",
+      "assets/pill.svg",
+      "assets/pizza.svg",
+      "assets/plate.svg",
+      "assets/postbox.svg",
+      "assets/question.svg",
+      "assets/rocket.svg",
+      "assets/ruler.svg",
+      "assets/school.svg",
+      "assets/seedling.svg",
+      "assets/smile.svg",
+      "assets/soccer.svg",
+      "assets/speech.svg",
+      "assets/star.svg",
+      "assets/stethoscope.svg",
+      "assets/sunflower.svg",
+      "assets/theater.svg",
+      "assets/tooth.svg",
+      "assets/train.svg",
+      "assets/tree.svg",
+      "assets/tshirt.svg",
+      "assets/wave.svg",
+      "assets/weather.svg",
+      "assets/wine.svg",
       "assets/inter-cyrillic-ext-wght-normal.woff2",
       "assets/inter-cyrillic-wght-normal.woff2",
       "assets/inter-greek-ext-wght-normal.woff2",
@@ -44,5 +130,349 @@
   "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2": {
     "file": "assets/inter-vietnamese-wght-normal.woff2",
     "src": "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2"
+  },
+  "src/icons/svg/abc.svg": {
+    "file": "assets/abc.svg",
+    "src": "src/icons/svg/abc.svg"
+  },
+  "src/icons/svg/airplane.svg": {
+    "file": "assets/airplane.svg",
+    "src": "src/icons/svg/airplane.svg"
+  },
+  "src/icons/svg/apple.svg": {
+    "file": "assets/apple.svg",
+    "src": "src/icons/svg/apple.svg"
+  },
+  "src/icons/svg/backpack.svg": {
+    "file": "assets/backpack.svg",
+    "src": "src/icons/svg/backpack.svg"
+  },
+  "src/icons/svg/beach.svg": {
+    "file": "assets/beach.svg",
+    "src": "src/icons/svg/beach.svg"
+  },
+  "src/icons/svg/bed.svg": {
+    "file": "assets/bed.svg",
+    "src": "src/icons/svg/bed.svg"
+  },
+  "src/icons/svg/beetle.svg": {
+    "file": "assets/beetle.svg",
+    "src": "src/icons/svg/beetle.svg"
+  },
+  "src/icons/svg/bicycle.svg": {
+    "file": "assets/bicycle.svg",
+    "src": "src/icons/svg/bicycle.svg"
+  },
+  "src/icons/svg/books.svg": {
+    "file": "assets/books.svg",
+    "src": "src/icons/svg/books.svg"
+  },
+  "src/icons/svg/brain.svg": {
+    "file": "assets/brain.svg",
+    "src": "src/icons/svg/brain.svg"
+  },
+  "src/icons/svg/bread.svg": {
+    "file": "assets/bread.svg",
+    "src": "src/icons/svg/bread.svg"
+  },
+  "src/icons/svg/briefcase.svg": {
+    "file": "assets/briefcase.svg",
+    "src": "src/icons/svg/briefcase.svg"
+  },
+  "src/icons/svg/broom.svg": {
+    "file": "assets/broom.svg",
+    "src": "src/icons/svg/broom.svg"
+  },
+  "src/icons/svg/building.svg": {
+    "file": "assets/building.svg",
+    "src": "src/icons/svg/building.svg"
+  },
+  "src/icons/svg/bulb.svg": {
+    "file": "assets/bulb.svg",
+    "src": "src/icons/svg/bulb.svg"
+  },
+  "src/icons/svg/bus.svg": {
+    "file": "assets/bus.svg",
+    "src": "src/icons/svg/bus.svg"
+  },
+  "src/icons/svg/calendar.svg": {
+    "file": "assets/calendar.svg",
+    "src": "src/icons/svg/calendar.svg"
+  },
+  "src/icons/svg/camera.svg": {
+    "file": "assets/camera.svg",
+    "src": "src/icons/svg/camera.svg"
+  },
+  "src/icons/svg/car.svg": {
+    "file": "assets/car.svg",
+    "src": "src/icons/svg/car.svg"
+  },
+  "src/icons/svg/carrot.svg": {
+    "file": "assets/carrot.svg",
+    "src": "src/icons/svg/carrot.svg"
+  },
+  "src/icons/svg/cart.svg": {
+    "file": "assets/cart.svg",
+    "src": "src/icons/svg/cart.svg"
+  },
+  "src/icons/svg/cat.svg": {
+    "file": "assets/cat.svg",
+    "src": "src/icons/svg/cat.svg"
+  },
+  "src/icons/svg/chart.svg": {
+    "file": "assets/chart.svg",
+    "src": "src/icons/svg/chart.svg"
+  },
+  "src/icons/svg/cheese.svg": {
+    "file": "assets/cheese.svg",
+    "src": "src/icons/svg/cheese.svg"
+  },
+  "src/icons/svg/cherries.svg": {
+    "file": "assets/cherries.svg",
+    "src": "src/icons/svg/cherries.svg"
+  },
+  "src/icons/svg/christmas.svg": {
+    "file": "assets/christmas.svg",
+    "src": "src/icons/svg/christmas.svg"
+  },
+  "src/icons/svg/cinema.svg": {
+    "file": "assets/cinema.svg",
+    "src": "src/icons/svg/cinema.svg"
+  },
+  "src/icons/svg/city.svg": {
+    "file": "assets/city.svg",
+    "src": "src/icons/svg/city.svg"
+  },
+  "src/icons/svg/clock.svg": {
+    "file": "assets/clock.svg",
+    "src": "src/icons/svg/clock.svg"
+  },
+  "src/icons/svg/closed-book.svg": {
+    "file": "assets/closed-book.svg",
+    "src": "src/icons/svg/closed-book.svg"
+  },
+  "src/icons/svg/coffee.svg": {
+    "file": "assets/coffee.svg",
+    "src": "src/icons/svg/coffee.svg"
+  },
+  "src/icons/svg/couch.svg": {
+    "file": "assets/couch.svg",
+    "src": "src/icons/svg/couch.svg"
+  },
+  "src/icons/svg/dog.svg": {
+    "file": "assets/dog.svg",
+    "src": "src/icons/svg/dog.svg"
+  },
+  "src/icons/svg/duck.svg": {
+    "file": "assets/duck.svg",
+    "src": "src/icons/svg/duck.svg"
+  },
+  "src/icons/svg/elephant.svg": {
+    "file": "assets/elephant.svg",
+    "src": "src/icons/svg/elephant.svg"
+  },
+  "src/icons/svg/family.svg": {
+    "file": "assets/family.svg",
+    "src": "src/icons/svg/family.svg"
+  },
+  "src/icons/svg/fish.svg": {
+    "file": "assets/fish.svg",
+    "src": "src/icons/svg/fish.svg"
+  },
+  "src/icons/svg/flower.svg": {
+    "file": "assets/flower.svg",
+    "src": "src/icons/svg/flower.svg"
+  },
+  "src/icons/svg/footprints.svg": {
+    "file": "assets/footprints.svg",
+    "src": "src/icons/svg/footprints.svg"
+  },
+  "src/icons/svg/gear.svg": {
+    "file": "assets/gear.svg",
+    "src": "src/icons/svg/gear.svg"
+  },
+  "src/icons/svg/gift.svg": {
+    "file": "assets/gift.svg",
+    "src": "src/icons/svg/gift.svg"
+  },
+  "src/icons/svg/globe.svg": {
+    "file": "assets/globe.svg",
+    "src": "src/icons/svg/globe.svg"
+  },
+  "src/icons/svg/graduation.svg": {
+    "file": "assets/graduation.svg",
+    "src": "src/icons/svg/graduation.svg"
+  },
+  "src/icons/svg/guitar.svg": {
+    "file": "assets/guitar.svg",
+    "src": "src/icons/svg/guitar.svg"
+  },
+  "src/icons/svg/handshake.svg": {
+    "file": "assets/handshake.svg",
+    "src": "src/icons/svg/handshake.svg"
+  },
+  "src/icons/svg/heart.svg": {
+    "file": "assets/heart.svg",
+    "src": "src/icons/svg/heart.svg"
+  },
+  "src/icons/svg/hospital.svg": {
+    "file": "assets/hospital.svg",
+    "src": "src/icons/svg/hospital.svg"
+  },
+  "src/icons/svg/house.svg": {
+    "file": "assets/house.svg",
+    "src": "src/icons/svg/house.svg"
+  },
+  "src/icons/svg/id-card.svg": {
+    "file": "assets/id-card.svg",
+    "src": "src/icons/svg/id-card.svg"
+  },
+  "src/icons/svg/key.svg": {
+    "file": "assets/key.svg",
+    "src": "src/icons/svg/key.svg"
+  },
+  "src/icons/svg/laptop.svg": {
+    "file": "assets/laptop.svg",
+    "src": "src/icons/svg/laptop.svg"
+  },
+  "src/icons/svg/luggage.svg": {
+    "file": "assets/luggage.svg",
+    "src": "src/icons/svg/luggage.svg"
+  },
+  "src/icons/svg/microscope.svg": {
+    "file": "assets/microscope.svg",
+    "src": "src/icons/svg/microscope.svg"
+  },
+  "src/icons/svg/money.svg": {
+    "file": "assets/money.svg",
+    "src": "src/icons/svg/money.svg"
+  },
+  "src/icons/svg/museum.svg": {
+    "file": "assets/museum.svg",
+    "src": "src/icons/svg/museum.svg"
+  },
+  "src/icons/svg/music.svg": {
+    "file": "assets/music.svg",
+    "src": "src/icons/svg/music.svg"
+  },
+  "src/icons/svg/notebook.svg": {
+    "file": "assets/notebook.svg",
+    "src": "src/icons/svg/notebook.svg"
+  },
+  "src/icons/svg/numbers.svg": {
+    "file": "assets/numbers.svg",
+    "src": "src/icons/svg/numbers.svg"
+  },
+  "src/icons/svg/open-book.svg": {
+    "file": "assets/open-book.svg",
+    "src": "src/icons/svg/open-book.svg"
+  },
+  "src/icons/svg/palette.svg": {
+    "file": "assets/palette.svg",
+    "src": "src/icons/svg/palette.svg"
+  },
+  "src/icons/svg/party.svg": {
+    "file": "assets/party.svg",
+    "src": "src/icons/svg/party.svg"
+  },
+  "src/icons/svg/pencil.svg": {
+    "file": "assets/pencil.svg",
+    "src": "src/icons/svg/pencil.svg"
+  },
+  "src/icons/svg/people.svg": {
+    "file": "assets/people.svg",
+    "src": "src/icons/svg/people.svg"
+  },
+  "src/icons/svg/pill.svg": {
+    "file": "assets/pill.svg",
+    "src": "src/icons/svg/pill.svg"
+  },
+  "src/icons/svg/pizza.svg": {
+    "file": "assets/pizza.svg",
+    "src": "src/icons/svg/pizza.svg"
+  },
+  "src/icons/svg/plate.svg": {
+    "file": "assets/plate.svg",
+    "src": "src/icons/svg/plate.svg"
+  },
+  "src/icons/svg/postbox.svg": {
+    "file": "assets/postbox.svg",
+    "src": "src/icons/svg/postbox.svg"
+  },
+  "src/icons/svg/question.svg": {
+    "file": "assets/question.svg",
+    "src": "src/icons/svg/question.svg"
+  },
+  "src/icons/svg/rocket.svg": {
+    "file": "assets/rocket.svg",
+    "src": "src/icons/svg/rocket.svg"
+  },
+  "src/icons/svg/ruler.svg": {
+    "file": "assets/ruler.svg",
+    "src": "src/icons/svg/ruler.svg"
+  },
+  "src/icons/svg/school.svg": {
+    "file": "assets/school.svg",
+    "src": "src/icons/svg/school.svg"
+  },
+  "src/icons/svg/seedling.svg": {
+    "file": "assets/seedling.svg",
+    "src": "src/icons/svg/seedling.svg"
+  },
+  "src/icons/svg/smile.svg": {
+    "file": "assets/smile.svg",
+    "src": "src/icons/svg/smile.svg"
+  },
+  "src/icons/svg/soccer.svg": {
+    "file": "assets/soccer.svg",
+    "src": "src/icons/svg/soccer.svg"
+  },
+  "src/icons/svg/speech.svg": {
+    "file": "assets/speech.svg",
+    "src": "src/icons/svg/speech.svg"
+  },
+  "src/icons/svg/star.svg": {
+    "file": "assets/star.svg",
+    "src": "src/icons/svg/star.svg"
+  },
+  "src/icons/svg/stethoscope.svg": {
+    "file": "assets/stethoscope.svg",
+    "src": "src/icons/svg/stethoscope.svg"
+  },
+  "src/icons/svg/sunflower.svg": {
+    "file": "assets/sunflower.svg",
+    "src": "src/icons/svg/sunflower.svg"
+  },
+  "src/icons/svg/theater.svg": {
+    "file": "assets/theater.svg",
+    "src": "src/icons/svg/theater.svg"
+  },
+  "src/icons/svg/tooth.svg": {
+    "file": "assets/tooth.svg",
+    "src": "src/icons/svg/tooth.svg"
+  },
+  "src/icons/svg/train.svg": {
+    "file": "assets/train.svg",
+    "src": "src/icons/svg/train.svg"
+  },
+  "src/icons/svg/tree.svg": {
+    "file": "assets/tree.svg",
+    "src": "src/icons/svg/tree.svg"
+  },
+  "src/icons/svg/tshirt.svg": {
+    "file": "assets/tshirt.svg",
+    "src": "src/icons/svg/tshirt.svg"
+  },
+  "src/icons/svg/wave.svg": {
+    "file": "assets/wave.svg",
+    "src": "src/icons/svg/wave.svg"
+  },
+  "src/icons/svg/weather.svg": {
+    "file": "assets/weather.svg",
+    "src": "src/icons/svg/weather.svg"
+  },
+  "src/icons/svg/wine.svg": {
+    "file": "assets/wine.svg",
+    "src": "src/icons/svg/wine.svg"
   }
 }

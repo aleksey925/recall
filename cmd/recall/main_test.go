@@ -160,7 +160,7 @@ func seedData(t *testing.T, dir string, shared bool) {
 	require.NoError(t, err)
 	defer d.Close(ctx)
 	require.NoError(t, store.New(d).Tx(ctx, func(tx *store.Tx) error {
-		c, createErr := tx.CreateCategory("alice", "Verbs", "el")
+		c, createErr := tx.CreateCategory("alice", "Verbs", "el", "")
 		if createErr != nil {
 			return createErr
 		}

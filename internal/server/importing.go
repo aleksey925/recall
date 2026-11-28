@@ -37,6 +37,7 @@ type importTarget struct {
 	CategoryID int64  `json:"category_id,omitempty"`
 	Name       string `json:"name"`
 	Lang       string `json:"lang"`
+	Icon       string `json:"icon,omitempty"`
 	New        bool   `json:"new"`
 }
 
@@ -172,6 +173,9 @@ func (wb *Web) importTarget(r *http.Request, user string) (importTarget, error) 
 	if err != nil {
 		return importTarget{}, err
 	}
+	if _, err = store.CleanIcon(r.FormValue("icon")); err != nil {
+		return importTarget{}, err
+	}
 	taken, err := wb.Store.CategoryNameTaken(r.Context(), user, name, lang)
 	if err != nil {
 		return importTarget{}, err
@@ -179,7 +183,7 @@ func (wb *Web) importTarget(r *http.Request, user string) (importTarget, error) 
 	if taken {
 		return importTarget{}, store.ErrNameTaken
 	}
-	return importTarget{Name: name, Lang: lang, New: true}, nil
+	return importTarget{Name: name, Lang: lang, Icon: r.FormValue("icon"), New: true}, nil
 }
 
 func toExamples(examples []csvio.Example) []store.Example {
@@ -314,7 +318,8 @@ func (wb *Web) apiImportApply(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, store.ImportRow{Line: row.Line, Rule: rule, Fields: store.WordFields{
 			Term: row.Term, Transcription: row.Transcription, Translation: row.Translation, Examples: row.Examples}})
 	}
-	target := store.ImportTarget{CategoryID: plan.Target.CategoryID, Name: plan.Target.Name, Lang: plan.Target.Lang}
+	target := store.ImportTarget{CategoryID: plan.Target.CategoryID, Name: plan.Target.Name, Lang: plan.Target.Lang,
+		Icon: plan.Target.Icon}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
 		summary, undoID, err := tx.Import(user, target, rows, req.StartLearning)
 		return result{"undo_id": undoID, "summary": summary}, err

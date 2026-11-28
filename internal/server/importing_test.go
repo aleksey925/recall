@@ -236,6 +236,22 @@ func TestImportUndo(t *testing.T) {
 	assert.Equal(t, "знать", words["ξέρω"].Translation)
 }
 
+func TestImportIntoANewCategoryKeepsItsIcon(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Fresh", "lang": "el", "icon": "dog"}))
+
+	// act
+	rec := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[1]}`)
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	categories := decode[writeResponse](t, rec).Changes["categories"].([]any)
+	require.Len(t, categories, 1)
+	assert.Equal(t, "dog", categories[0].(map[string]any)["icon"])
+}
+
 func TestImportUndoRemovesANewCategory(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)

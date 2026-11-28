@@ -28,8 +28,9 @@ export interface WordInput {
 }
 
 export const vocab = {
-  createCategory: (s: Session, name: string, lang: string) => mutate(s, 'POST', '/api/categories', { name, lang }),
-  updateCategory: (s: Session, id: number, patch: { name?: string; lang?: string; shared?: boolean }) =>
+  createCategory: (s: Session, name: string, lang: string, icon: string) =>
+    mutate(s, 'POST', '/api/categories', { name, lang, icon }),
+  updateCategory: (s: Session, id: number, patch: { name?: string; lang?: string; icon?: string; shared?: boolean }) =>
     mutate(s, 'PATCH', `/api/categories/${id}`, patch),
   deleteCategory: (s: Session, id: number) => mutate(s, 'DELETE', `/api/categories/${id}`),
   clearCategory: (s: Session, id: number) => mutate(s, 'POST', `/api/categories/${id}/clear`),

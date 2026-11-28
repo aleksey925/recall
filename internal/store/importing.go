@@ -30,6 +30,7 @@ type ImportTarget struct {
 	CategoryID int64
 	Name       string
 	Lang       string
+	Icon       string
 }
 
 type ImportSummary struct {
@@ -112,7 +113,7 @@ func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLe
 	var category Category
 	var err error
 	if target.CategoryID == 0 {
-		if category, err = tx.NewCategory(user, target.Name, target.Lang, false); err != nil {
+		if category, err = tx.NewCategory(user, target.Name, target.Lang, target.Icon, false); err != nil {
 			return ImportSummary{}, "", err
 		}
 		undo.NewCategory = true

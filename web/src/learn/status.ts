@@ -49,24 +49,20 @@ export function wordStatus(word: Word, cards: Map<string, Card>, settings: Setti
   return { kind: 'review', label: days === 1 ? 'Review in 1 day' : `Review in ${days} days`, color: 'review' };
 }
 
-export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string | null {
+export function categoryProgress(words: Word[], cards: Map<string, Card>, settings: Settings): number {
   if (words.length === 0) {
+    return 0;
+  }
+  const done = words.filter((word) => {
+    const kind = wordStatus(word, cards, settings).kind;
+    return kind === 'mastered' || kind === 'known';
+  }).length;
+  return Math.floor((done * 100) / words.length);
+}
+
+export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string | null {
+  if (!words.some((word) => wordCards(cards, word.id).length > 0)) {
     return null;
   }
-  let started = false;
-  let done = 0;
-  for (const word of words) {
-    const list = wordCards(cards, word.id);
-    if (list.length > 0) {
-      started = true;
-    }
-    const status = wordStatus(word, cards, settings);
-    if (status.kind === 'mastered' || status.kind === 'known') {
-      done++;
-    }
-  }
-  if (!started) {
-    return null;
-  }
-  return `${Math.floor((done * 100) / words.length)} %`;
+  return `${categoryProgress(words, cards, settings)} %`;
 }

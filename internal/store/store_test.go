@@ -53,7 +53,7 @@ func txErr(s *Store, fn func(tx *Tx) error) error {
 
 func mkCategory(t *testing.T, s *Store, user, name, lang string) Category {
 	t.Helper()
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(user, name, lang) })
+	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(user, name, lang, "") })
 }
 
 func mkShared(t *testing.T, s *Store, user, name, lang string) Category {
@@ -66,7 +66,7 @@ func mkShared(t *testing.T, s *Store, user, name, lang string) Category {
 func mkBase(t *testing.T, s *Store, name, lang string) Category {
 	t.Helper()
 	key := lang + "/" + name + ".csv"
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, &key) })
+	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, nil, &key) })
 }
 
 func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) Word {
@@ -111,7 +111,7 @@ func TestRolledBackTransactionSpendsNoRev(t *testing.T) {
 
 	// act
 	err := txErr(s, func(tx *Tx) error {
-		if _, createErr := tx.CreateCategory(alice, "Verbs", "el"); createErr != nil {
+		if _, createErr := tx.CreateCategory(alice, "Verbs", "el", ""); createErr != nil {
 			return createErr
 		}
 		return boom
@@ -136,7 +136,7 @@ func TestRowsCarryTheRevOfTheirTransaction(t *testing.T) {
 	require.NoError(t, txErr(s, func(tx *Tx) error {
 		rev = tx.Rev()
 		var err error
-		created, err = tx.CreateCategory(alice, "Verbs", "el")
+		created, err = tx.CreateCategory(alice, "Verbs", "el", "")
 		return err
 	}))
 

@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/text/language"
 
+	"github.com/aleksey925/recall/internal/icons"
 	"github.com/aleksey925/recall/internal/search"
 )
 
@@ -20,6 +21,7 @@ type Category struct {
 	Owner      *string `json:"owner"`
 	Name       string  `json:"name"`
 	Lang       string  `json:"lang"`
+	Icon       *string `json:"icon"`
 	Shared     bool    `json:"shared"`
 	LibraryKey *string `json:"library_key,omitempty"`
 	CopiedFrom *int64  `json:"copied_from"`
@@ -36,19 +38,20 @@ func (c Category) ReadableBy(user string) bool {
 	return c.DeletedAt == nil && (c.Owner == nil || c.Shared || *c.Owner == user)
 }
 
-const categoryColumns = "id, owner, name, lang, shared, library_key, copied_from, created_at, updated_at, deleted_at, rev"
+const categoryColumns = "id, owner, name, lang, icon, shared, library_key, copied_from, created_at, updated_at, deleted_at, rev"
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scanCategory(row scanner) (Category, error) {
 	var c Category
-	var owner, libraryKey sql.NullString
+	var owner, icon, libraryKey sql.NullString
 	var copiedFrom, deletedAt sql.NullInt64
-	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &c.Shared, &libraryKey, &copiedFrom,
+	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon, &c.Shared, &libraryKey, &copiedFrom,
 		&c.CreatedAt, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
 		return Category{}, err
 	}
 	c.Owner = nullString(owner)
+	c.Icon = nullString(icon)
 	c.LibraryKey = nullString(libraryKey)
 	c.CopiedFrom = nullInt(copiedFrom)
 	c.DeletedAt = nullInt(deletedAt)
@@ -121,6 +124,16 @@ func CleanLang(lang string) (string, error) {
 	return tag.String(), nil
 }
 
+func CleanIcon(icon string) (*string, error) {
+	if icon == "" {
+		return nil, nil
+	}
+	if !icons.Known(icon) {
+		return nil, invalid("icon", "is not a known icon")
+	}
+	return &icon, nil
+}
+
 func (tx *Tx) nameTaken(user, lang, name string, except int64) (bool, error) {
 	var n int
 	err := tx.queryRow(`SELECT COUNT(*) FROM categories
@@ -151,27 +164,31 @@ func (tx *Tx) freeName(user, lang, name string) (string, error) {
 	}
 }
 
-func (tx *Tx) insertCategory(owner *string, name, lang string, copiedFrom *int64, libraryKey *string) (Category, error) {
+func (tx *Tx) insertCategory(owner *string, name, lang string, icon *string, copiedFrom *int64, libraryKey *string) (Category, error) {
 	var id int64
-	err := tx.queryRow(`INSERT INTO categories (owner, name, name_norm, lang, library_key, copied_from, created_at, updated_at, rev)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-		owner, name, search.Norm(name), lang, libraryKey, copiedFrom, tx.now, tx.now, tx.rev).Scan(&id)
+	err := tx.queryRow(`INSERT INTO categories (owner, name, name_norm, lang, icon, library_key, copied_from, created_at, updated_at, rev)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		owner, name, search.Norm(name), lang, icon, libraryKey, copiedFrom, tx.now, tx.now, tx.rev).Scan(&id)
 	if err != nil {
 		return Category{}, fmt.Errorf("insert category: %w", err)
 	}
 	return tx.categoryRow(id)
 }
 
-func (tx *Tx) CreateCategory(user, name, lang string) (Category, error) {
-	return tx.NewCategory(user, name, lang, true)
+func (tx *Tx) CreateCategory(user, name, lang, icon string) (Category, error) {
+	return tx.NewCategory(user, name, lang, icon, true)
 }
 
-func (tx *Tx) NewCategory(user, name, lang string, study bool) (Category, error) {
+func (tx *Tx) NewCategory(user, name, lang, icon string, study bool) (Category, error) {
 	name, err := CleanName(name)
 	if err != nil {
 		return Category{}, err
 	}
 	if lang, err = CleanLang(lang); err != nil {
+		return Category{}, err
+	}
+	cleanIcon, err := CleanIcon(icon)
+	if err != nil {
 		return Category{}, err
 	}
 	taken, err := tx.nameTaken(user, lang, name, 0)
@@ -181,7 +198,7 @@ func (tx *Tx) NewCategory(user, name, lang string, study bool) (Category, error)
 	if taken {
 		return Category{}, ErrNameTaken
 	}
-	c, err := tx.insertCategory(&user, name, lang, nil, nil)
+	c, err := tx.insertCategory(&user, name, lang, cleanIcon, nil, nil)
 	if err != nil {
 		return Category{}, err
 	}
@@ -197,7 +214,28 @@ func (tx *Tx) NewCategory(user, name, lang string, study bool) (Category, error)
 type CategoryPatch struct {
 	Name   *string
 	Lang   *string
+	Icon   *string
 	Shared *bool
+}
+
+func (tx *Tx) patchedFields(c Category, patch CategoryPatch) (name, lang string, icon *string, err error) {
+	name, lang, icon = c.Name, c.Lang, c.Icon
+	if patch.Name != nil {
+		if name, err = CleanName(*patch.Name); err != nil {
+			return "", "", nil, err
+		}
+	}
+	if patch.Lang != nil {
+		if lang, err = tx.changeLang(c, *patch.Lang); err != nil {
+			return "", "", nil, err
+		}
+	}
+	if patch.Icon != nil {
+		if icon, err = CleanIcon(*patch.Icon); err != nil {
+			return "", "", nil, err
+		}
+	}
+	return name, lang, icon, nil
 }
 
 func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Category, error) {
@@ -205,17 +243,11 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 	if err != nil {
 		return Category{}, err
 	}
-	name, lang, shared := c.Name, c.Lang, c.Shared
-	if patch.Name != nil {
-		if name, err = CleanName(*patch.Name); err != nil {
-			return Category{}, err
-		}
+	name, lang, icon, err := tx.patchedFields(c, patch)
+	if err != nil {
+		return Category{}, err
 	}
-	if patch.Lang != nil {
-		if lang, err = tx.changeLang(c, *patch.Lang); err != nil {
-			return Category{}, err
-		}
-	}
+	shared := c.Shared
 	if patch.Shared != nil {
 		shared = *patch.Shared
 	}
@@ -233,8 +265,8 @@ func (tx *Tx) UpdateCategory(user string, id int64, patch CategoryPatch) (Catego
 			return Category{}, ErrNameTaken
 		}
 	}
-	if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, shared = ?, updated_at = ?, rev = ?
-		WHERE id = ?`, name, search.Norm(name), lang, shared, tx.now, tx.rev, id); err != nil {
+	if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, icon = ?, shared = ?, updated_at = ?, rev = ?
+		WHERE id = ?`, name, search.Norm(name), lang, icon, shared, tx.now, tx.rev, id); err != nil {
 		return Category{}, err
 	}
 	return tx.categoryRow(id)
@@ -415,7 +447,7 @@ func (tx *Tx) copyCategoryFor(user string, src Category) (Category, error) {
 	if err != nil {
 		return Category{}, err
 	}
-	dst, err := tx.insertCategory(&user, name, src.Lang, &src.ID, nil)
+	dst, err := tx.insertCategory(&user, name, src.Lang, src.Icon, &src.ID, nil)
 	if err != nil {
 		return Category{}, err
 	}

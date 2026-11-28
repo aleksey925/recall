@@ -19,6 +19,7 @@ export interface Category {
   owner: string | null;
   name: string;
   lang: string;
+  icon: string | null;
   shared: boolean;
   library_key?: string;
   copied_from: number | null;

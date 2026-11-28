@@ -11,6 +11,7 @@ async function createCategory(page, name) {
     await page.goto('/vocabulary');
     await page.getByTestId('add-category').click();
     await page.getByTestId('category-name').fill(name);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
@@ -154,4 +155,42 @@ test('with a voice for the language the listen buttons work', async ({page}, inf
     await addWord(page, 'μιλάω', 'говорить');
 
     await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeEnabled();
+});
+
+test('a new category keeps the icon chosen in the search', async ({page}, info) => {
+    // arrange
+    const name = `Pets ${info.project.name}`;
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('add-category').click();
+    await page.getByTestId('category-name').fill(name);
+    await page.getByTestId('icon-search').fill('kitten');
+
+    // act
+    await page.getByTestId('icon-cat').click();
+    await page.getByTestId('category-save').click();
+
+    // assert
+    await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
+    await page.goto('/vocabulary');
+    const row = page.getByTestId('category-row').filter({hasText: name});
+    await expect(row.locator('img')).toHaveAttribute('src', /cat\.svg$/);
+    await expect(row).toContainText('0 words · Mine');
+});
+
+test('the language filter goes back to all languages, and a language card has its name above', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('filter-lang').click();
+    await page.getByTestId('lang-el').click();
+    await expect(page.getByTestId('filter-lang')).toContainText('Greek');
+
+    // act
+    await page.getByTestId('filter-lang').click();
+    await page.getByTestId('lang-all').click();
+
+    // assert
+    await expect(page.getByTestId('filter-lang')).toContainText('All languages');
+    await expect(page.getByTestId('lang-section').first()).toContainText('Greek');
 });

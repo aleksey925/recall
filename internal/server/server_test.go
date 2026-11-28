@@ -329,7 +329,7 @@ func TestSnapshotIsolation(t *testing.T) {
 	a := ts.login(alice)
 	b := ts.login(bob)
 	require.NoError(t, ts.store.Tx(context.Background(), func(tx *store.Tx) error {
-		_, err := tx.CreateCategory(alice, "Private", "el")
+		_, err := tx.CreateCategory(alice, "Private", "el", "")
 		return err
 	}))
 

@@ -82,7 +82,7 @@ export function Import() {
   const wanted = Number(query.get('category'));
   const [categoryId, setCategoryId] = useState<number | undefined>(own.find((c) => c.id === wanted)?.id ?? own[0]?.id);
   const [mode, setMode] = useState<'existing' | 'new'>(own.length === 0 ? 'new' : 'existing');
-  const [newTarget, setNewTarget] = useState<{ name: string; lang: string } | null>(null);
+  const [newTarget, setNewTarget] = useState<{ name: string; lang: string; icon: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<Source>('file');
   const [text, setText] = useState('');
@@ -579,11 +579,11 @@ export function Import() {
         open={newSheet}
         onClose={() => setNewSheet(false)}
         initialName={newTarget?.name ?? (file === null || file.name === pastedName ? '' : baseName(file.name))}
-        onPick={(name, lang) => {
-          setNewTarget({ name, lang });
+        onPick={(name, lang, icon) => {
+          setNewTarget({ name, lang, icon });
           setMode('new');
           if (file !== null) {
-            void buildPlan(file, { name, lang });
+            void buildPlan(file, { name, lang, icon });
           }
         }}
       />

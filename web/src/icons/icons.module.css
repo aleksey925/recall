@@ -1,0 +1,56 @@
+.tile {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--recall-iconTile);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image {
+  width: 25px;
+  height: 25px;
+}
+
+.letters {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--recall-iconLetters);
+}
+
+.large {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--recall-card);
+}
+
+.large .image {
+  width: 32px;
+  height: 32px;
+}
+
+.large .letters {
+  font-size: 16px;
+}
+
+.mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.markLetters {
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--recall-iconTile);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--recall-iconLetters);
+}

@@ -10,6 +10,7 @@ test('a CSV file is imported into a new category and exported back', async ({pag
     await page.goto('/import');
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(name);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
 
@@ -35,6 +36,7 @@ test('an import is undone from its toast', async ({page}, info) => {
     await page.goto('/import');
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(`Undo import ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`undo ${info.project.name}`))});
@@ -53,6 +55,7 @@ test('back walks through the import steps and then leaves the import', async ({p
     await page.getByTestId('import').click();
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(`Steps ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`steps ${info.project.name}`))});
@@ -72,6 +75,7 @@ test('an import started from a category returns to it and back leads to the voca
     await page.goto('/vocabulary');
     await page.getByTestId('add-category').click();
     await page.getByTestId('category-name').fill(`Return ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
@@ -93,6 +97,7 @@ test('after a reload on the preview the import starts over and close leaves it',
     await page.getByTestId('import').click();
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(`Reload ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await page.getByTestId('import-file').setInputFiles({name: 'verbs.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`reload ${info.project.name}`))});
@@ -111,6 +116,7 @@ test('pasted text with tabs and a header is imported, and a broken line is shown
     await page.goto('/import');
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(`Pasted ${tag}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await page.getByTestId('import-source-text').click();
@@ -133,6 +139,7 @@ test('Change on the preview of pasted text goes back to the same text', async ({
     await page.goto('/import');
     await page.getByTestId('import-new').click();
     await page.getByTestId('category-name').fill(`Change ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
     await page.getByTestId('lang-el').click();
     await page.getByTestId('category-save').click();
     await page.getByTestId('import-source-text').click();

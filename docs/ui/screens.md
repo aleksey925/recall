@@ -49,6 +49,11 @@ screens by these numbers.
   "Recall" in Inter 800 22px, 9px apart, in the middle of the tab header. The
   colors are the tokens `logo` and `logoBar1` to `logoBar3`. The logo is not a
   button. The label "Spaced repetition" is 12px above the card.
+- The row "N categories chosen" keeps its text on one line and fills the rest
+  with the icons of the chosen categories, in the order of Choose categories,
+  as many as fit (up to 12). When they do not all fit, the end of the strip
+  fades out. A category without an icon shows its first letters in a small
+  tile.
 
 - The content of a screen starts at `safe-area-inset-top + 4px` (`.content` and
   `.full` in `web/src/shell/shell.module.css`), and a screen adds no top margin

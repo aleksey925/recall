@@ -87,9 +87,9 @@ test('a built-in category is read-only and has no learning switch of its own', a
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
-    await page.getByTestId('filter-builtin').click();
     const row = page.getByTestId('category-row').filter({hasText: 'Greetings'});
-    await expect(row).toContainText('Built-in');
+    await expect(row).toContainText('3 words');
+    await expect(row).not.toContainText('Built-in');
 
     // act
     await row.click();
@@ -113,4 +113,28 @@ test('a built-in category is turned on and off in Choose categories', async ({pa
     await expect(box).toHaveAttribute('aria-checked', 'true');
     await choice.click();
     await expect(box).toHaveAttribute('aria-checked', 'false');
+});
+
+test('Deselect all and Select all turn every category of a language off and on', async ({page}, info) => {
+    // arrange
+    const lang = info.project.name === 'iphone' ? 'sv' : 'fi';
+    await signIn(page);
+    await seedCategory(page, `One ${info.project.name}`, [], lang);
+    await seedCategory(page, `Two ${info.project.name}`, [], lang);
+    await page.goto('/choose');
+    await page.getByTestId('filter-lang').click();
+    await page.getByTestId(`lang-${lang}`).click();
+    const boxes = page.getByTestId('choose-row').getByRole('checkbox');
+    const button = page.getByTestId(`select-all-${lang}`);
+    await expect(boxes).toHaveCount(2);
+
+    // act & assert
+    await expect(button).toHaveText('Deselect all');
+    await button.click();
+    await expect(boxes.nth(0)).toHaveAttribute('aria-checked', 'false');
+    await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'false');
+    await expect(button).toHaveText('Select all');
+    await button.click();
+    await expect(boxes.nth(0)).toHaveAttribute('aria-checked', 'true');
+    await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'true');
 });

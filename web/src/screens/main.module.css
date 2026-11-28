@@ -19,9 +19,32 @@
   margin-bottom: 2px;
 }
 
-.chips {
+.chosen {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
+}
+
+.chosenText {
+  flex: none;
+  white-space: nowrap;
+}
+
+.marks {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.marks > :first-child {
+  margin-left: auto;
+}
+
+.marksCut {
+  -webkit-mask-image: linear-gradient(to right, var(--recall-text) calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, var(--recall-text) calc(100% - 56px), transparent);
 }
 
 .learn {

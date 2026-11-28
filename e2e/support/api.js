@@ -1,5 +1,5 @@
-async function seedCategory(page, name, words) {
-    return page.evaluate(async ({name, words}) => {
+async function seedCategory(page, name, words, lang = 'el') {
+    return page.evaluate(async ({name, words, lang}) => {
         const me = await (await fetch('/api/me')).json();
         const call = async (method, path, body) => {
             const res = await fetch(path, {
@@ -8,12 +8,12 @@ async function seedCategory(page, name, words) {
             if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
             return res.json();
         };
-        const category = await call('POST', '/api/categories', {name, lang: 'el'});
+        const category = await call('POST', '/api/categories', {name, lang});
         for (const [term, translation] of words) {
             await call('POST', '/api/words', {category_id: category.id, term, translation, examples: []});
         }
         return category.id;
-    }, {name, words});
+    }, {name, words, lang});
 }
 
 async function localCards(page, user) {

@@ -37,6 +37,9 @@
   --recall-logoBar1: #D1D1D6;
   --recall-logoBar2: #AEAEB2;
   --recall-logoBar3: #7C7C80;
+  --recall-iconTile: #E5E5EA;
+  --recall-iconLetters: #5B6170;
+  --recall-accentText: #5856D6;
   --recall-loginBg: #000000;
   --recall-loginText: #FFFFFF;
   --recall-loginMark1: #1F1F1F;
@@ -89,6 +92,9 @@
   --recall-logoBar1: #3A3A40;
   --recall-logoBar2: #62626A;
   --recall-logoBar3: #9A9AA2;
+  --recall-iconTile: #26262B;
+  --recall-iconLetters: #AAB0C8;
+  --recall-accentText: #AAB8EC;
   --recall-loginBg: #000000;
   --recall-loginText: #FFFFFF;
   --recall-loginMark1: #1F1F1F;
@@ -142,6 +148,9 @@
     --recall-logoBar1: #3A3A40;
     --recall-logoBar2: #62626A;
     --recall-logoBar3: #9A9AA2;
+    --recall-iconTile: #26262B;
+    --recall-iconLetters: #AAB0C8;
+    --recall-accentText: #AAB8EC;
     --recall-loginBg: #000000;
     --recall-loginText: #FFFFFF;
     --recall-loginMark1: #1F1F1F;

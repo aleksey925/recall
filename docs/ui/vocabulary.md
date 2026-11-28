@@ -4,14 +4,47 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 
 ## Vocabulary (08, 30)
 
-- The filters All / Mine / Shared / Built-in and the language are remembered in
-  `localStorage` (`recall.vocabulary.filter`, `recall.vocabulary.lang`).
-- Category order: by language, inside it - own, built-in, someone else's
-  shared, alphabetically (the same as on screen 02).
-- The language label is colored for the first language group of the list, and
-  neutral for the others.
+- The filters All / Mine / Shared and the language are remembered in
+  `localStorage` (`recall.vocabulary.filter`, `recall.vocabulary.lang`). The
+  language is a pill at the right of the same row; when the row is too narrow
+  its name is cut, the chips never are. The list of languages starts with "All
+  languages", which brings back every language.
+- Add category is one row in its own card under the filters. Below it the
+  categories stand in one card per language, with the language name and "N
+  categories" above it, also when there is one language.
+- Category order inside a language: own, built-in, someone else's shared,
+  alphabetically (the same as on screen 02).
+- A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
+  characters of the first word of the name when there is no icon; "N words",
+  and " · Mine" or " · Shared" for own and shared categories, never "Built-in";
+  the progress on the right for every category, `textFaint` at 0%, `accentText`
+  at 100%.
+- Choose categories (02) shows the same language cards and rows
+  (`web/src/screens/CategoryList.tsx`) and the same language pill, its choice
+  kept apart (`recall.choose.lang`). In place of "N categories" a language has
+  Select all, or Deselect all when all its categories are chosen; a checkbox
+  stands after the progress.
+- The list ends 96px lower, so "+ Word" covers no row.
 - Without a network Import, Add category and "+ Word" are inactive, and there
   is a "Needs connection" banner above the list.
+
+## Category sheet (11)
+
+- The same sheet creates and edits a category, and picks a new one for import.
+  On top the icon in a 52px tile and the name; a tap on the tile scrolls to the
+  icons.
+- Language is a row that opens the list of languages with "Other language…". A
+  new category takes the language of the Vocabulary filter when one is chosen,
+  otherwise the last saved one (`recall.category.lang`). A category with words
+  keeps its language.
+- Icons: a search by keyword, "Suggested" by the words of the name while it is
+  typed, and the icons in groups, 6 in a row. A new category starts with
+  `notebook`.
+- The icons are Fluent Emoji Flat (MIT, `web/src/icons/LICENSE`), the files in
+  `web/src/icons/svg/`. The list with groups and keywords is
+  `internal/icons/icons.json`, read by Go and the frontend. The server checks
+  that an icon is known, and gives a built-in category the icon whose keyword
+  matches the earliest word of its name (Animals - elephant), or none.
 
 ## Category (09)
 

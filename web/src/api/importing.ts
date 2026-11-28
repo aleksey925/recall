@@ -33,7 +33,7 @@ export interface Plan {
   rows: PlanRow[];
 }
 
-export type Target = { categoryId: number } | { name: string; lang: string };
+export type Target = { categoryId: number } | { name: string; lang: string; icon: string };
 
 export const maxImportBytes = 5 << 20;
 
@@ -71,6 +71,7 @@ export async function makePlan(file: File, target: Target): Promise<Plan> {
   } else {
     form.append('name', target.name);
     form.append('lang', target.lang);
+    form.append('icon', target.icon);
   }
   return withFreshCsrf(async () => (await request('POST', '/api/import/plan', form)).json() as Promise<Plan>);
 }

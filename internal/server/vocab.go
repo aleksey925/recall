@@ -52,6 +52,7 @@ func (wb *Web) withID(fn func(w http.ResponseWriter, r *http.Request, id int64))
 type categoryRequest struct {
 	Name string `json:"name"`
 	Lang string `json:"lang"`
+	Icon string `json:"icon"`
 }
 
 func (wb *Web) apiCreateCategory(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +62,7 @@ func (wb *Web) apiCreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		c, err := tx.CreateCategory(user, req.Name, req.Lang)
+		c, err := tx.CreateCategory(user, req.Name, req.Lang, req.Icon)
 		return result{"id": c.ID}, err
 	})
 }
@@ -69,6 +70,7 @@ func (wb *Web) apiCreateCategory(w http.ResponseWriter, r *http.Request) {
 type categoryPatch struct {
 	Name   *string `json:"name"`
 	Lang   *string `json:"lang"`
+	Icon   *string `json:"icon"`
 	Shared *bool   `json:"shared"`
 }
 
@@ -79,7 +81,8 @@ func (wb *Web) apiUpdateCategory(w http.ResponseWriter, r *http.Request, id int6
 		return
 	}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		_, err := tx.UpdateCategory(user, id, store.CategoryPatch{Name: req.Name, Lang: req.Lang, Shared: req.Shared})
+		_, err := tx.UpdateCategory(user, id, store.CategoryPatch{Name: req.Name, Lang: req.Lang, Icon: req.Icon,
+			Shared: req.Shared})
 		return nil, err
 	})
 }
