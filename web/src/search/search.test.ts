@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { word } from '../offline/testdata';
 
-import { chip, distance, SearchIndex } from './search';
+import { distance, SearchIndex } from './search';
 
 const words = [
   word(1, 1, { term: 'αγαπώ', translation: 'любить', transcription: 'агапо' }),
@@ -24,9 +24,9 @@ function index(): SearchIndex {
   return idx;
 }
 
-function top(query: string): { id: number; rank: number; chip: string | null } | undefined {
+function top(query: string): { id: number; rank: number } | undefined {
   const hit = index().search(query)[0];
-  return hit === undefined ? undefined : { id: hit.word.id, rank: hit.rank, chip: chip(hit) };
+  return hit === undefined ? undefined : { id: hit.word.id, rank: hit.rank };
 }
 
 describe('search ranks', () => {
@@ -80,14 +80,6 @@ describe('search ranks', () => {
 
     // act & assert
     expect(idx.search('apple').map((h) => h.word.id)).toEqual([2, 1]);
-  });
-
-  test('chips name the kind of match', () => {
-    // act
-    const chips = ['αγαπώ', 'αγαπω', 'αγα', 'γαπ', 'αγαποω', 'aplicatoin'].map((q) => top(q)?.chip ?? null);
-
-    // assert
-    expect(chips).toEqual([null, 'accents ignored', 'starts with', 'contains', '1 letter off', '2 letters off']);
   });
 
   test('results stop at 50', () => {

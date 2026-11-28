@@ -7,7 +7,7 @@ import type { LocalCopy } from '../offline/copy';
 import { categoriesOf, categoryNames } from '../learn/categories';
 import { wordStatus } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
-import { chip, type Hit, maxQuery, SearchIndex } from '../search/search';
+import { type Hit, maxQuery, SearchIndex } from '../search/search';
 import { Group, WordRow } from '../shell/List';
 import { useBack, useSwipeAction } from '../shell/nav';
 import ui from '../shell/ui.module.css';
@@ -63,7 +63,6 @@ export function Search() {
   const row = (hit: Hit) => {
     const category = categoriesOf(hit.word, state.categories)[0];
     const status = wordStatus(hit.word, state.cards, state.settings);
-    const label = chip(hit);
     return (
       <WordRow
         key={hit.word.id}
@@ -76,13 +75,6 @@ export function Search() {
         }
         term={hit.word.term}
         translation={hit.word.translation}
-        end={
-          label !== null && (
-            <span className={hit.rank === 2 ? `${s.chip} ${s.chipGreen}` : hit.rank === 3 ? `${s.chip} ${s.chipAccent}` : s.chip} data-testid="search-chip">
-              {label}
-            </span>
-          )
-        }
         canPlay={voices.has(hit.word.lang)}
         onOpen={() => navigate(`/words/${hit.word.id}/edit`)}
         onMenu={() => setMenu(hit.word.id)}

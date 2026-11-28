@@ -14,7 +14,6 @@ test('search finds words by accents, typos and works offline', async ({page, con
     const plain = info.project.name === 'desktop' ? 'αγαπω' : 'αγαπαω';
     await page.getByTestId('search-input').fill(plain);
     await expect(page.getByTestId('search-hit').first()).toContainText(tag);
-    await expect(page.getByTestId('search-chip').first()).toHaveText('accents ignored');
 
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));

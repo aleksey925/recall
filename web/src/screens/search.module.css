@@ -55,25 +55,6 @@
   margin: 14px 4px;
 }
 
-.chip {
-  flex: none;
-  font-size: 13px;
-  border-radius: 8px;
-  padding: 3px 8px;
-  border: 1px solid var(--recall-control);
-  color: var(--recall-textTertiary);
-}
-
-.chipGreen {
-  border-color: var(--recall-mastered);
-  color: var(--recall-mastered);
-}
-
-.chipAccent {
-  border-color: var(--recall-accent);
-  color: var(--recall-accent);
-}
-
 .empty {
   display: flex;
   flex-direction: column;

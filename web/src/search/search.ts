@@ -11,7 +11,6 @@ export interface Hit {
   word: Word;
   rank: Rank;
   field: number;
-  off: number;
 }
 
 interface Field {
@@ -83,18 +82,18 @@ function allowedTypos(token: string): number {
   return length >= 4 ? 1 : 0;
 }
 
-function tokenRank(raw: string, normalized: string, f: Field): { rank: Rank; off: number } | null {
+function tokenRank(raw: string, normalized: string, f: Field): Rank | null {
   if (f.rawTokens.includes(raw) || f.raw === raw) {
-    return { rank: 1, off: 0 };
+    return 1;
   }
   if (f.tokens.includes(normalized) || f.norm === normalized) {
-    return { rank: 2, off: 0 };
+    return 2;
   }
   if (f.tokens.some((t) => t.startsWith(normalized)) || f.norm.startsWith(normalized)) {
-    return { rank: 3, off: 0 };
+    return 3;
   }
   if (f.norm.includes(normalized)) {
-    return { rank: 4, off: 0 };
+    return 4;
   }
   const limit = allowedTypos(normalized);
   if (limit === 0) {
@@ -104,7 +103,7 @@ function tokenRank(raw: string, normalized: string, f: Field): { rank: Rank; off
   for (const t of f.tokens) {
     off = Math.min(off, distance(normalized, t, limit));
   }
-  return off <= limit ? { rank: 5, off } : null;
+  return off <= limit ? 5 : null;
 }
 
 export class SearchIndex {
@@ -150,19 +149,17 @@ export class SearchIndex {
       let best: Hit | null = null;
       entry.fields.forEach((f, index) => {
         let rank: Rank = 1;
-        let off = 0;
         if (f.raw !== whole) {
           for (const p of pairs) {
             const r = tokenRank(p.raw, p.normalized, f);
             if (r === null) {
               return;
             }
-            rank = Math.max(rank, r.rank) as Rank;
-            off = Math.max(off, r.off);
+            rank = Math.max(rank, r) as Rank;
           }
         }
         if (best === null || rank < best.rank) {
-          best = { word: entry.word, rank, field: index, off };
+          best = { word: entry.word, rank, field: index };
         }
       });
       if (best !== null) {
@@ -177,20 +174,5 @@ export class SearchIndex {
         collator.compare(a.hit.word.term, b.hit.word.term),
     );
     return hits.slice(0, maxResults).map((h) => h.hit);
-  }
-}
-
-export function chip(hit: Hit): string | null {
-  switch (hit.rank) {
-    case 2:
-      return 'accents ignored';
-    case 3:
-      return 'starts with';
-    case 4:
-      return 'contains';
-    case 5:
-      return hit.off === 1 ? '1 letter off' : `${hit.off} letters off`;
-    default:
-      return null;
   }
 }

@@ -91,7 +91,6 @@ interface WordRowProps {
   meta: ReactNode;
   term: string;
   translation: string;
-  end?: ReactNode;
   canPlay: boolean;
   onOpen: () => void;
   onPlay: () => void;
@@ -99,7 +98,7 @@ interface WordRowProps {
   testId: string;
 }
 
-export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, onPlay, onMenu, testId }: WordRowProps) {
+export function WordRow({ color, meta, term, translation, canPlay, onOpen, onPlay, onMenu, testId }: WordRowProps) {
   const press = useLongPress(onMenu);
   return (
     <div
@@ -117,7 +116,6 @@ export function WordRow({ color, meta, term, translation, end, canPlay, onOpen, 
         <span className={s.wordTerm}>{term}</span>
         <span className={s.wordTranslation}>{translation}</span>
       </span>
-      {end}
       <button
         type="button"
         className={s.play}
