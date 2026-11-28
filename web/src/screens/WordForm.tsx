@@ -280,7 +280,7 @@ function WordForm({ word }: { word?: Word }) {
         />
       </label>
       {imageId !== null && (
-        <button type="button" className={ui.link} onClick={() => setImageId(null)}>
+        <button type="button" className={`${ui.link} ${f.removePicture}`} onClick={() => setImageId(null)}>
           Remove picture
         </button>
       )}

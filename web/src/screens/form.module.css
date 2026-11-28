@@ -68,7 +68,12 @@
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
-  margin-bottom: 4px;
+  margin-bottom: 14px;
+}
+
+.removePicture {
+  display: block;
+  margin: -14px 0 0;
 }
 
 .image img {
@@ -84,7 +89,7 @@
   background: var(--recall-card);
   border-radius: 18px;
   padding: 0 12px 0 16px;
-  margin: 10px 0 10px;
+  margin-bottom: 14px;
 }
 
 .exampleFields {
