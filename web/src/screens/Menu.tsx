@@ -110,7 +110,7 @@ export function Menu() {
       </Note>
       <Sheet open={about} onClose={() => setAbout(false)}>
         <div className={m.about}>
-          <div className={m.aboutName}>recall</div>
+          <div className={m.aboutName}>Recall</div>
           <div className={m.aboutBuild}>Build {version()}</div>
           <p className={m.aboutText}>Flashcards with spaced repetition for words of any language.</p>
         </div>

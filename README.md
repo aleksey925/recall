@@ -216,6 +216,10 @@ They are read again at every start. New words are added and empty fields are
 filled; a word removed from the file stays, so nobody loses progress. A file
 with an error is skipped whole, and the reason is in the log.
 
+Recall picks the icon of a built-in category by the English words of its name:
+`Animals.csv` gets an elephant, `Cafe & Restaurant.csv` a cup of coffee. A
+category whose name has no known word shows its first letters instead.
+
 ## Backups
 
 Recall copies the database to `<data dir>/backups/recall-<date>.db` once a day

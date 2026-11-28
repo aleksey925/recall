@@ -113,7 +113,9 @@ screens by these numbers.
   inactive until the word (RESET) is typed. There is no close button: Cancel, a
   tap outside the card or Escape closes it as Cancel. Focus starts on Cancel,
   or on the field in `confirmTyping`, never on the action.
-- Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar.
+- Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar. The
+  category icons are Fluent Emoji Flat
+  ([vocabulary](vocabulary.md#category-sheet-11)).
 
 ## Study (03-07, 25, 26)
 

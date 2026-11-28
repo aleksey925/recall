@@ -195,7 +195,7 @@
 
 .chips {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   margin: 12px 0 14px;
   scrollbar-width: none;
@@ -206,7 +206,7 @@
   min-height: 36px;
   border-radius: 18px;
   border: 0;
-  padding: 0 14px;
+  padding: 0 12px;
   background: var(--recall-card);
   color: var(--recall-text);
   font-size: 15px;
@@ -267,6 +267,11 @@
   font-size: 13px;
   color: var(--recall-textSecondary);
   margin: 0 8px 14px;
+}
+
+.value {
+  font-size: 16px;
+  color: var(--recall-accent);
 }
 
 .hintMark {

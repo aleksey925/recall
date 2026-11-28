@@ -11,17 +11,12 @@
   border-radius: 14px;
   background: none;
   cursor: pointer;
+  transition: var(--press-out);
 }
 
 .titleBox {
   flex: 1;
   min-width: 0;
-}
-
-.hint {
-  font-size: 13px;
-  color: var(--recall-textSecondary);
-  margin: 7px 16px 0;
 }
 
 .pickerAnchor {
@@ -83,6 +78,13 @@
   border-radius: 12px;
   background: none;
   cursor: pointer;
+  transition: var(--press-out);
+}
+
+.preview:active,
+.cell:active {
+  opacity: 0.5;
+  transition: var(--press-in);
 }
 
 .cell img {

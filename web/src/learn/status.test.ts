@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+
+import { type Card, cardKey } from '../api/types';
+import { card, settings, word } from '../offline/testdata';
+
+import { categoryProgress } from './status';
+
+function cardsOf(list: Card[]): Map<string, Card> {
+  return new Map(list.map((entry) => [cardKey(entry.word_id, entry.direction), entry]));
+}
+
+describe('categoryProgress', () => {
+  it('is 0 for a category without words', () => {
+    // act & assert
+    expect(categoryProgress([], new Map(), settings)).toBe(0);
+  });
+
+  it('counts known and mastered words and rounds down', () => {
+    // arrange
+    const words = [word(1, 1), word(2, 1), word(3, 1)];
+    const cards = cardsOf([card(1, { state: 'known' }), card(2, { state: 'review' })]);
+
+    // act
+    const got = categoryProgress(words, cards, settings);
+
+    // assert
+    expect(got).toBe(33);
+  });
+
+  it('is 100 when every word is learned', () => {
+    // arrange
+    const words = [word(1, 1), word(2, 1)];
+    const cards = cardsOf([card(1, { state: 'known' }), card(2, { state: 'mastered' })]);
+
+    // act
+    const got = categoryProgress(words, cards, settings);
+
+    // assert
+    expect(got).toBe(100);
+  });
+});

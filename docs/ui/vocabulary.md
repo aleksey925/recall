@@ -8,7 +8,8 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
   `localStorage` (`recall.vocabulary.filter`, `recall.vocabulary.lang`). The
   language is a pill at the right of the same row; when the row is too narrow
   its name is cut, the chips never are. The list of languages starts with "All
-  languages", which brings back every language.
+  languages", which brings back every language. A remembered language that no
+  category has any more counts as All languages.
 - Add category is one row in its own card under the filters. Below it the
   categories stand in one card per language, with the language name and "N
   categories" above it, also when there is one language.
@@ -33,13 +34,14 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 - The same sheet creates and edits a category, and picks a new one for import.
   On top the icon in a 52px tile and the name; a tap on the tile scrolls to the
   icons.
-- Language is a row that opens the list of languages with "Other language…". A
+- Language is a row with the language under it, 16px in the accent color, as a
+  value in Settings; it opens the list of languages with "Other language…". A
   new category takes the language of the Vocabulary filter when one is chosen,
   otherwise the last saved one (`recall.category.lang`). A category with words
-  keeps its language.
+  keeps its language, and only then a line under the row says so.
 - Icons: a search by keyword, "Suggested" by the words of the name while it is
-  typed, and the icons in groups, 6 in a row. A new category starts with
-  `notebook`.
+  typed (a word of 4 letters or more also matches the start of a keyword), and
+  the icons in groups, 6 in a row. A new category starts with `notebook`.
 - The icons are Fluent Emoji Flat (MIT, `web/src/icons/LICENSE`), the files in
   `web/src/icons/svg/`. The list with groups and keywords is
   `internal/icons/icons.json`, read by Go and the frontend. The server checks

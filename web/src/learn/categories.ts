@@ -12,17 +12,28 @@ export function sourceOf(c: Category, user: string): Source {
   return c.shared ? 'sharedByYou' : 'mine';
 }
 
-export function sourceLabel(c: Category, user: string): string {
+export function sourceTag(c: Category, user: string): string {
   switch (sourceOf(c, user)) {
     case 'mine':
-      return 'Mine';
+      return ' · Mine';
     case 'sharedByYou':
-      return 'Shared by you';
-    case 'builtin':
-      return 'Built-in';
     case 'others':
-      return `by ${c.owner ?? ''}`;
+      return ' · Shared';
+    case 'builtin':
+      return '';
   }
+}
+
+export function byLang(list: readonly Category[]): [string, Category[]][] {
+  const res = new Map<string, Category[]>();
+  for (const category of list) {
+    res.set(category.lang, [...(res.get(category.lang) ?? []), category]);
+  }
+  return [...res.entries()];
+}
+
+export function usableLang(lang: string, langs: readonly string[]): string {
+  return langs.includes(lang) ? lang : '';
 }
 
 const sourceOrder: Record<Source, number> = { mine: 0, sharedByYou: 0, builtin: 1, others: 2 };

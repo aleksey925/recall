@@ -1,9 +1,5 @@
-import { iconUrl } from './icons';
+import { iconUrl, initials } from './icons';
 import s from './icons.module.css';
-
-export function initials(name: string): string {
-  return [...(name.trim().split(/\s+/)[0] ?? '')].slice(0, 3).join('');
-}
 
 export function IconTile({ icon, name, large = false }: { icon: string | null; name: string; large?: boolean }) {
   const url = iconUrl(icon);

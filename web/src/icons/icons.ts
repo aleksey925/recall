@@ -44,7 +44,7 @@ export function suggestIcons(title: string, limit = 6): CategoryIcon[] {
   for (const word of words) {
     const forms = [word, singular(word)];
     for (const icon of icons) {
-      const fits = icon.keywords.some((k) => forms.includes(k) || (word.length >= 3 && k.startsWith(word)));
+      const fits = icon.keywords.some((k) => forms.includes(k) || (word.length >= 4 && k.startsWith(word)));
       if (fits && !found.includes(icon)) {
         found.push(icon);
       }
@@ -59,4 +59,8 @@ export function searchIcons(query: string): CategoryIcon[] {
     return [...icons];
   }
   return icons.filter((icon) => icon.id.includes(q) || icon.keywords.some((k) => k.includes(q)));
+}
+
+export function initials(name: string): string {
+  return [...(name.trim().split(/\s+/)[0] ?? '')].slice(0, 3).join('');
 }

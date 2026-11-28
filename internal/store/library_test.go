@@ -42,3 +42,17 @@ func TestSyncLibrarySetsTheIconOfAnOldCategory(t *testing.T) {
 	got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.categoryRow(old.ID) })
 	assert.Equal(t, new("elephant"), got.Icon)
 }
+
+func TestSyncLibraryLeavesAnUnchangedCategory(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	key := "el/Animals.csv"
+	first := inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })
+
+	// act
+	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })
+
+	// assert
+	got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.categoryRow(first.ID) })
+	assert.Equal(t, first, got)
+}

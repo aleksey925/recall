@@ -364,3 +364,17 @@ func TestCopyCategoryKeepsTheIcon(t *testing.T) {
 	// assert
 	assert.Equal(t, src.Icon, dst.Icon)
 }
+
+func TestUpdateCategoryWithoutIconKeepsIt(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CreateCategory(alice, "Animals", "el", "elephant") })
+
+	// act
+	got := inTx(t, s, func(tx *Tx) (Category, error) {
+		return tx.UpdateCategory(alice, c.ID, CategoryPatch{Shared: new(true)})
+	})
+
+	// assert
+	assert.Equal(t, c.Icon, got.Icon)
+}

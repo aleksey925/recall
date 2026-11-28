@@ -116,6 +116,10 @@
 }
 
 .groupLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
   font-size: 14px;
   color: var(--recall-textSecondary);
   padding: 0 16px;
@@ -551,4 +555,3 @@ body:has(.tabBar):not(:has(.page:not([data-closing]))) .toast {
     color: var(--recall-accent);
   }
 }
-.spacerBottom { height: 40px; }

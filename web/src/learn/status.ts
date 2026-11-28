@@ -59,10 +59,3 @@ export function categoryProgress(words: Word[], cards: Map<string, Card>, settin
   }).length;
   return Math.floor((done * 100) / words.length);
 }
-
-export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string | null {
-  if (!words.some((word) => wordCards(cards, word.id).length > 0)) {
-    return null;
-  }
-  return `${categoryProgress(words, cards, settings)} %`;
-}

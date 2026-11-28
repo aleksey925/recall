@@ -1,15 +1,15 @@
 import { MagnifyingGlass, Plus } from '@phosphor-icons/react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { compareCategories, recall, remember, sourceOf } from '../learn/categories';
-import { useLocal, useOnline, useSession } from '../offline/hooks';
+import { byLang, recall, remember, sourceOf, usableLang } from '../learn/categories';
+import { useOnline, useSession } from '../offline/hooks';
 import { OfflineNote } from '../shell/Bits';
 import { Group, Header, Row, Title } from '../shell/List';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
 
-import { byLang, CategoryCount, CategoryRow, LangFilter, LangSection } from './CategoryList';
+import { CategoryCount, CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import v from './vocab.module.css';
 
@@ -31,15 +31,14 @@ function savedFilter(): Filter {
 
 export function Vocabulary() {
   const { user } = useSession();
-  const state = useLocal();
   const online = useOnline();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>(savedFilter);
-  const [lang, setLang] = useState(() => recall(langKey, ''));
+  const [savedLang, setLang] = useState(() => recall(langKey, ''));
   const [newCategory, setNewCategory] = useState(false);
 
-  const all = useMemo(() => [...state.categories.values()].sort(compareCategories(user)), [state.categories, state.version, user]);
-  const langs = useMemo(() => [...new Set(all.map((c) => c.lang))].sort(), [all]);
+  const { all, langs } = useSortedCategories();
+  const lang = usableLang(savedLang, langs);
   const shown = all.filter((c) => {
     const source = sourceOf(c, user);
     const byFilter =
@@ -77,6 +76,7 @@ export function Vocabulary() {
               key={f.value}
               type="button"
               className={filter === f.value ? `${ui.filterChip} ${ui.filterChipActive}` : ui.filterChip}
+              aria-pressed={filter === f.value}
               onClick={() => choose(f.value)}
               data-testid={`filter-${f.value}`}
             >
@@ -84,7 +84,9 @@ export function Vocabulary() {
             </button>
           ))}
         </div>
-        <LangFilter value={lang} langs={langs} onChange={chooseLang} />
+        <div className={v.langSlot}>
+          <LangFilter value={lang} langs={langs} onChange={chooseLang} />
+        </div>
       </div>
       {!online && <OfflineNote text="Adding and editing words works online. Learning and search work offline." />}
       <Group>

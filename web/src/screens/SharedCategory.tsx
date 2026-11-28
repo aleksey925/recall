@@ -6,7 +6,7 @@ import { exportCategory } from '../api/importing';
 import { vocab } from '../api/vocab';
 import type { Category, Word } from '../api/types';
 import { wordCount } from '../learn/categories';
-import { categoryPercent, wordCards } from '../learn/status';
+import { categoryProgress, wordCards } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { BackHeader, LangChip } from '../shell/Bits';
 import { confirm } from '../shell/confirm';
@@ -29,7 +29,7 @@ export function SharedCategory({ category }: { category: Category }) {
     [state.wordsByCategory, state.words, category.id],
   );
   const started = words.some((w) => wordCards(state.cards, w.id).length > 0);
-  const percent = categoryPercent(words, state.cards, state.settings);
+  const percent = started ? categoryProgress(words, state.cards, state.settings) : null;
   const run = async (fn: () => Promise<void>) => {
     try {
       await fn();
@@ -101,7 +101,7 @@ export function SharedCategory({ category }: { category: Category }) {
           Export to CSV
         </Row>
       </Group>
-      <WordList words={words} lang={category.lang} label={`Words · ${words.length}${percent === null ? '' : ` · ${percent.replace(' ', '')} learned`}`} />
+      <WordList words={words} lang={category.lang} label={`Words · ${words.length}${percent === null ? '' : ` · ${percent}% learned`}`} />
     </>
   );
 }

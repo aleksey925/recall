@@ -1,4 +1,4 @@
-import { CaretDown, Check, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { Check, MagnifyingGlass, Plus } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { vocab } from '../api/vocab';
@@ -143,21 +143,11 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
       </div>
       {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
-        <Row
-          onClick={() => setLangSheet(true)}
-          end={
-            <>
-              {langName(lang)}
-              <CaretDown size={14} />
-            </>
-          }
-          disabled={langLocked}
-          testId="category-lang"
-        >
+        <Row hint={<span className={ui.value}>{langName(lang)}</span>} onClick={() => setLangSheet(true)} disabled={langLocked} testId="category-lang">
           Language
         </Row>
       </Group>
-      <p className={c.hint}>{langLocked ? 'A category with words keeps its language.' : 'Last used language is selected by default'}</p>
+      {langLocked && <p className={ui.hint}>A category with words keeps its language.</p>}
       <div ref={picker} className={c.pickerAnchor}>
         <Group label="Icon">
           <div className={c.picker}>

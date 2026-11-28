@@ -1,14 +1,14 @@
 import { Check } from '@phosphor-icons/react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { act } from '../learn/act';
-import { compareCategories, recall, remember } from '../learn/categories';
+import { byLang, recall, remember, usableLang } from '../learn/categories';
 import { useLocal, useSession } from '../offline/hooks';
 import { SheetHeader } from '../shell/Bits';
 import { useBack, useSheetClose } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 
-import { byLang, CategoryRow, LangFilter, LangSection } from './CategoryList';
+import { CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
 import c from './choose.module.css';
 
 const langKey = 'recall.choose.lang';
@@ -18,9 +18,9 @@ export function Choose() {
   const state = useLocal();
   const back = useBack('/');
   useSheetClose(back);
-  const [lang, setLang] = useState(() => recall(langKey, ''));
-  const all = useMemo(() => [...state.categories.values()].sort(compareCategories(session.user)), [state.categories, session.user]);
-  const langs = useMemo(() => [...new Set(all.map((x) => x.lang))].sort(), [all]);
+  const [savedLang, setLang] = useState(() => recall(langKey, ''));
+  const { all, langs } = useSortedCategories();
+  const lang = usableLang(savedLang, langs);
   const groups = byLang(all.filter((x) => lang === '' || x.lang === lang));
 
   const chooseLang = (value: string) => {

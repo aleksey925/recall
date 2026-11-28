@@ -1,12 +1,12 @@
 import { CaretDown, Check, Globe } from '@phosphor-icons/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
-import { sourceOf, wordCount } from '../learn/categories';
+import { compareCategories, sourceTag, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
-import { useLocal, useSession } from '../offline/hooks';
+import { useCategories, useLocal, useSession } from '../offline/hooks';
 import { LangChip } from '../shell/Bits';
 import { Group, Row } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
@@ -14,24 +14,13 @@ import ui from '../shell/ui.module.css';
 
 import s from './categoryList.module.css';
 
-export function byLang(list: readonly Category[]): [string, Category[]][] {
-  const res = new Map<string, Category[]>();
-  for (const category of list) {
-    res.set(category.lang, [...(res.get(category.lang) ?? []), category]);
-  }
-  return [...res.entries()];
-}
-
-function sourceTag(c: Category, user: string): string {
-  switch (sourceOf(c, user)) {
-    case 'mine':
-      return ' · Mine';
-    case 'sharedByYou':
-    case 'others':
-      return ' · Shared';
-    case 'builtin':
-      return '';
-  }
+export function useSortedCategories(): { all: Category[]; langs: string[] } {
+  const { user } = useSession();
+  const categories = useCategories();
+  return useMemo(() => {
+    const all = [...categories].sort(compareCategories(user));
+    return { all, langs: [...new Set(all.map((c) => c.lang))].sort() };
+  }, [categories, user]);
 }
 
 function percentClass(percent: number): string | undefined {
@@ -43,12 +32,10 @@ function percentClass(percent: number): string | undefined {
 
 export function LangSection({ lang, aside, children }: { lang: string; aside: ReactNode; children: ReactNode }) {
   return (
-    <section className={s.section} data-testid="lang-section">
-      <div className={s.head}>
-        <span>{langName(lang)}</span>
-        {aside}
-      </div>
-      <Group>{children}</Group>
+    <section data-testid="lang-section">
+      <Group label={langName(lang)} aside={aside}>
+        {children}
+      </Group>
     </section>
   );
 }
@@ -97,7 +84,7 @@ export function LangFilter({ value, langs, onChange }: { value: string; langs: r
   };
   return (
     <>
-      <button type="button" className={ui.filterChip} onClick={() => setOpen(true)} data-testid="filter-lang">
+      <button type="button" className={`${ui.filterChip} ${s.langPill}`} onClick={() => setOpen(true)} data-testid="filter-lang">
         <Globe size={16} />
         <span className={s.langLabel}>{value === '' ? 'All languages' : langName(value)}</span>
         <CaretDown size={12} />

@@ -1,5 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
+const {seedCategory} = require('../support/api');
 const {signIn} = require('../support/session');
 
 const png = Buffer.from(
@@ -178,13 +179,15 @@ test('a new category keeps the icon chosen in the search', async ({page}, info) 
     await expect(row).toContainText('0 words · Mine');
 });
 
-test('the language filter goes back to all languages, and a language card has its name above', async ({page}) => {
+test('the language filter goes back to all languages, and a language card has its name above', async ({page}, info) => {
     // arrange
+    const [code, language] = info.project.name === 'iphone' ? ['it', 'Italian'] : ['de', 'German'];
     await signIn(page);
+    await seedCategory(page, `Other ${info.project.name}`, [], code);
     await page.goto('/vocabulary');
     await page.getByTestId('filter-lang').click();
     await page.getByTestId('lang-el').click();
-    await expect(page.getByTestId('filter-lang')).toContainText('Greek');
+    await expect(page.getByTestId('lang-section').filter({hasText: language})).toHaveCount(0);
 
     // act
     await page.getByTestId('filter-lang').click();
@@ -192,5 +195,36 @@ test('the language filter goes back to all languages, and a language card has it
 
     // assert
     await expect(page.getByTestId('filter-lang')).toContainText('All languages');
-    await expect(page.getByTestId('lang-section').first()).toContainText('Greek');
+    await expect(page.getByTestId('lang-section').filter({hasText: language})).toBeVisible();
+    await expect(page.getByTestId('lang-section').filter({hasText: 'Greek'})).toBeVisible();
+});
+
+test('a new category starts with the language of the Vocabulary filter', async ({page}, info) => {
+    // arrange
+    const [code, language] = info.project.name === 'iphone' ? ['nl', 'Dutch'] : ['pl', 'Polish'];
+    await signIn(page);
+    await seedCategory(page, `Start ${info.project.name}`, [], code);
+    await page.goto('/vocabulary');
+    await page.getByTestId('filter-lang').click();
+    await page.getByTestId(`lang-${code}`).click();
+
+    // act
+    await page.getByTestId('add-category').click();
+
+    // assert
+    await expect(page.getByTestId('category-lang')).toContainText(language);
+});
+
+test('a filter saved by an older version falls back to All', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.evaluate(() => localStorage.setItem('recall.vocabulary.filter', 'builtin'));
+
+    // act
+    await page.reload();
+
+    // assert
+    await expect(page.getByTestId('filter-all')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('category-row').filter({hasText: 'Greetings'})).toBeVisible();
 });

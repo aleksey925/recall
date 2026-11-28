@@ -18,15 +18,11 @@
   gap: 6px;
 }
 
-.filters button {
-  padding: 0 12px;
-}
-
-.filters > button:last-child {
+.langSlot {
   flex: 0 1 auto;
   min-width: 0;
   margin-left: auto;
-  gap: 5px;
+  display: flex;
 }
 
 .add {

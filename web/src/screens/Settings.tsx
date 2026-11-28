@@ -90,7 +90,7 @@ export function Settings() {
       </Group>
     </Sheet>
   );
-  const value = (text: string) => <span className={s.value}>{text}</span>;
+  const value = (text: string) => <span className={ui.value}>{text}</span>;
 
   return (
     <>
@@ -132,7 +132,7 @@ export function Settings() {
         <div className={s.rate}>
           <div className={s.rateTop}>
             <span>Speech rate</span>
-            <span className={s.value}>{rate.toFixed(1)}×</span>
+            <span className={ui.value}>{rate.toFixed(1)}×</span>
           </div>
           <input
             type="range"

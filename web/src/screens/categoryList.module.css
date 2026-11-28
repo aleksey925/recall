@@ -1,17 +1,3 @@
-.section {
-  margin-top: 20px;
-}
-
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 0 16px;
-  margin-bottom: 6px;
-  font-size: 14px;
-  color: var(--recall-textSecondary);
-}
-
 .count {
   color: var(--recall-textFaint);
 }
@@ -34,4 +20,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.langPill {
+  max-width: 100%;
+  min-width: 0;
 }

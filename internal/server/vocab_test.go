@@ -104,6 +104,8 @@ func TestVocabularyErrors(t *testing.T) {
 			status: http.StatusBadRequest, code: "validation", field: "name"},
 		{name: "unknown icon", method: http.MethodPost, target: "/api/categories", body: `{"name":"Zoo","lang":"el","icon":"unicorn"}`,
 			status: http.StatusBadRequest, code: "validation", field: "icon"},
+		{name: "unknown icon in an edit", method: http.MethodPatch, target: idPath("/api/categories/{id}", full),
+			body: `{"icon":"unicorn"}`, status: http.StatusBadRequest, code: "validation", field: "icon"},
 		{name: "language of a full category", method: http.MethodPatch, target: idPath("/api/categories/{id}", full),
 			body: `{"lang":"en"}`, status: http.StatusConflict, code: "lang_locked"},
 		{name: "move to another language", method: http.MethodPatch, target: idPath("/api/words/{id}", word),

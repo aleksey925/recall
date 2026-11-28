@@ -3,12 +3,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconMark } from '../icons/IconTile';
-import { compareCategories } from '../learn/categories';
 import { dueCards, learnedToday } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
-import { useLocal, useSession, useSyncState } from '../offline/hooks';
+import { useLocal, useSyncState } from '../offline/hooks';
 import { Group, Header, Row } from '../shell/List';
 
+import { useSortedCategories } from './CategoryList';
 import s from './main.module.css';
 
 const maxMarks = 12;
@@ -37,20 +37,13 @@ function ChosenMarks({ list }: { list: readonly Category[] }) {
 }
 
 export function Main() {
-  const { user } = useSession();
   const state = useLocal();
   const sync = useSyncState();
   const tick = useDueTick(state);
   const learned = useMemo(() => learnedToday(state), [state, tick]);
   const review = useMemo(() => dueCards(state).length, [state, tick]);
-  const chosenList = useMemo(
-    () =>
-      [...state.study.keys()]
-        .map((id) => state.categories.get(id))
-        .filter((c) => c !== undefined)
-        .sort(compareCategories(user)),
-    [state.study, state.categories, user],
-  );
+  const { all } = useSortedCategories();
+  const chosenList = useMemo(() => all.filter((c) => state.study.has(c.id)), [all, state.study, state.version]);
   const chosen = chosenList.length;
   const empty = chosen === 0;
   const to = (mode: string) => (empty ? '/choose' : `/study/${mode}`);

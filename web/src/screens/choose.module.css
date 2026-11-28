@@ -1,7 +1,8 @@
 .selectAll {
   border: 0;
   background: none;
-  padding: 0;
+  padding: 12px 0;
+  margin: -12px 0;
   color: var(--recall-accent);
   font: inherit;
   font-size: 14px;
@@ -20,8 +21,4 @@
 
 .filters {
   display: flex;
-}
-
-.filters > button {
-  min-width: 0;
 }

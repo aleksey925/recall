@@ -113,6 +113,8 @@ func TestImportPlanErrors(t *testing.T) {
 			status: http.StatusBadRequest, code: "validation"},
 		{name: "unknown category", csv: importFile, fields: map[string]string{"category_id": "999"}, status: http.StatusNotFound,
 			code: "not_found"},
+		{name: "unknown icon", csv: importFile, fields: map[string]string{"name": "New", "lang": "el", "icon": "unicorn"},
+			status: http.StatusBadRequest, code: "validation"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

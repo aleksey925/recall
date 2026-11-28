@@ -14,10 +14,15 @@ export function Title({ children }: { children: ReactNode }) {
   return <h1 className={s.title}>{children}</h1>;
 }
 
-export function Group({ children, label, flush = false }: { children: ReactNode; label?: string; flush?: boolean }) {
+export function Group({ children, label, aside, flush = false }: { children: ReactNode; label?: string; aside?: ReactNode; flush?: boolean }) {
   return (
     <>
-      {label !== undefined && <div className={s.groupLabel}>{label}</div>}
+      {label !== undefined && (
+        <div className={s.groupLabel}>
+          {label}
+          {aside}
+        </div>
+      )}
       <div className={flush ? `${s.group} ${s.flush}` : s.group}>{children}</div>
     </>
   );

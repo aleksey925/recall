@@ -16,6 +16,7 @@ internal/srs/            review steps and ease, the card rules
 internal/search/         Norm - normalization for term_norm, duplicates, import
 internal/csvio/          CSV parsing and writing, import plan and merge
 internal/library/        built-in categories, data/<language>/*.csv embedded
+internal/icons/          category icons and their keywords, read by Go and web
 internal/auth/           users, sessions, CSRF, rate limit
 internal/theme/themes/   the light and dark themes, the only source of colors
 internal/server/         HTTP: routes, handlers, CSP, serving the frontend and /sw.js
@@ -73,7 +74,8 @@ Before changing a part, read its doc:
 
 - the list of screens and routes, the screen top, the tab titles, icons, the
   study screen: [screens](docs/ui/screens.md)
-- the vocabulary, category, word form and word sheet screens:
+- the vocabulary, category, category sheet and category icons, Choose
+  categories, word form and word sheet screens:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
   history, the study card swipe, toasts, the pressed state:
