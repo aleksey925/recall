@@ -14,21 +14,27 @@ type LibraryResult struct {
 	Updated int
 }
 
-func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryResult, error) {
-	var res LibraryResult
+func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 	c, err := scanCategory(tx.queryRow("SELECT "+categoryColumns+" FROM categories WHERE library_key = ?", key))
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		if c, err = tx.insertCategory(nil, name, lang, nil, &key); err != nil {
-			return res, err
-		}
+		return tx.insertCategory(nil, name, lang, nil, &key)
 	case err != nil:
-		return res, fmt.Errorf("read library category %s: %w", key, err)
+		return Category{}, fmt.Errorf("read library category %s: %w", key, err)
 	case c.Name != name || c.Lang != lang || c.DeletedAt != nil:
 		if _, err = tx.exec(`UPDATE categories SET name = ?, name_norm = ?, lang = ?, deleted_at = NULL, updated_at = ?, rev = ?
 			WHERE id = ?`, name, search.Norm(name), lang, tx.now, tx.rev, c.ID); err != nil {
-			return res, err
+			return Category{}, err
 		}
+	}
+	return c, nil
+}
+
+func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryResult, error) {
+	var res LibraryResult
+	c, err := tx.libraryCategory(key, name, lang)
+	if err != nil {
+		return res, err
 	}
 	words, err := tx.words("category_id = ? AND deleted_at IS NULL ORDER BY id", c.ID)
 	if err != nil {

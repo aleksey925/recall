@@ -171,8 +171,8 @@ func run(ctx context.Context, opts *serveOptions) error {
 		}
 	}()
 	st := store.New(database)
-	if err = library.Sync(ctx, st, opts.Library.Dir); err != nil {
-		return err
+	if syncErr := library.Sync(ctx, st, opts.Library.Dir); syncErr != nil {
+		return syncErr
 	}
 
 	authSvc, err := auth.NewService(auth.Config{
