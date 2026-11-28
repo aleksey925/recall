@@ -24,6 +24,7 @@ import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
 import { dueCards, learnedToday, mixedReviewsPerNew, newWords, nextReview, orderReview, whenText } from '../learn/queue';
+import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
 import { daysUntil } from '../learn/day';
 import { langLabel, langName } from '../langs';
@@ -51,6 +52,7 @@ export interface Item {
   wordId: number;
   direction: Direction;
   retrain?: boolean;
+  seen?: boolean;
 }
 
 type Done = 'goal' | 'no-new' | 'no-review';
@@ -137,7 +139,7 @@ export class Deck {
     this.shown++;
     this.again = this.again.filter((a) => itemKey(a.item) !== key);
     if (!good && (item.kind === 'new' || item.retrain === true)) {
-      this.again.push({ item, at: this.shown + againAfter });
+      this.again.push({ item: item.kind === 'new' ? { ...item, seen: true } : item, at: this.shown + againAfter });
       this.history.push({ item, action: null, outcome: 'again' });
       return null;
     }
@@ -563,9 +565,12 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
     setTimeout(() => onAnswer(good), good ? 600 : 1400);
   };
 
+  const learning = item.seen === true || wordStatus(word, state.cards, settings).kind === 'learning';
   const status =
     item.kind === 'new'
-      ? { label: 'Learning', color: 'learning' }
+      ? learning
+        ? { label: 'Learning', color: 'learning' }
+        : { label: 'New', color: 'textFaint' }
       : {
           label: `${ordinal((card?.reps ?? 0) + 1)} review · ${reverse ? `${langLabel(settings.native_lang)} → ${langLabel(category.lang)}` : `${langLabel(category.lang)} → ${langLabel(settings.native_lang)}`}`,
           color: 'review',

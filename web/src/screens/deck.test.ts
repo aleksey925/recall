@@ -208,3 +208,18 @@ describe('Deck', () => {
     expect(next).toEqual(deck.again[0]?.item);
   });
 });
+
+describe('Deck answers', () => {
+  test('a new word that gets Show again comes back marked as seen', () => {
+    // arrange
+    const copy = copyWith([]);
+    const deck = new Deck();
+    const first = deck.next('learn', copy.state) as Item;
+
+    // act
+    deck.answer(first, false);
+
+    // assert
+    expect(deck.again.map((a) => a.item)).toEqual([{ ...first, seen: true }]);
+  });
+});

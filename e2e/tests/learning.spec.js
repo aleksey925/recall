@@ -241,3 +241,32 @@ test('a word shown later goes after the other new words, and undo brings it back
     await page.getByTestId('card-known').click();
     await expect.poll(() => pendingCount(page, 'alice')).toBe(0);
 });
+
+test('a new word shows New until its first answer, then Learning', async ({page}, info) => {
+    // arrange
+    await signIn(page);
+    const term = `καινούργιο ${info.project.name}`;
+    const id = await seedCategory(page, `Fresh ${info.project.name}`, [[term, 'новое']]);
+    await page.evaluate(async (id) => {
+        const me = await (await fetch('/api/me')).json();
+        const snap = await (await fetch('/api/offline/snapshot')).json();
+        const at = Math.floor(Date.now() / 1000);
+        const actions = snap.study_set.filter((s) => s.category_id !== id)
+            .map((s) => ({id: crypto.randomUUID(), action: 'study_remove', category_id: s.category_id, at}));
+        await fetch('/api/actions', {
+            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions}),
+        });
+    }, id);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(term);
+    await expect(page.getByTestId('card-status')).toHaveText('New');
+
+    // act
+    await page.getByTestId('answer-again').click();
+
+    // assert
+    await expect(page.getByTestId('card')).toContainText(term);
+    await expect(page.getByTestId('card-status')).toHaveText('Learning');
+    await removeCategory(page, id);
+});

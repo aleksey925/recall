@@ -129,6 +129,10 @@ screens by these numbers.
   end screens (25, 26) wait until the pile is empty. "N words reviewed" and the
   review bar count only Got it, also on a word from the pile; a missed word
   stays in the rest of the bar until it is got.
+- The top line of a card shows its status. A new word is New in `textFaint`,
+  and Learning in `learning` once it was started by hand (Start learning) or
+  came back from the pile after Show again. A review card shows "2nd review ·
+  Greek → Russian" in `review`.
 - Daily goal reached, No new words left and Nothing to review (25, 26) stand in
   place of the card, under the tabs, the counter and Undo, so the last answer
   can still be undone.
