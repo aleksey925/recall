@@ -1,34 +1,34 @@
-# Вводный промт для Claude Code
+# Opening prompt for Claude Code
 
-## Первое сообщение (этап 0)
-
-```
-Это новый проект Recall. Прочитай целиком CLAUDE.md, docs/spec.md и docs/plan.md,
-посмотри docs/design/screens/README.md и несколько PNG из docs/design/screens/png/,
-чтобы понять вид приложения. Склонируй https://github.com/aleksey925/scrawl во временную
-папку вне репозитория и изучи его раскладку, Makefile, линтеры и стиль — Recall
-делаем так же.
-
-Затем выполни этап 0 из docs/plan.md. Не переходи к этапу 1.
-
-В конце напиши коротко:
-1) что сделано и чем проверено;
-2) итог спайка FSRS: совпали ли go-fsrs и ts-fsrs на общей фикстуре,
-   или берём свою реализацию в обоих языках;
-3) что записал в docs/decisions.md;
-4) вопросы ко мне, если есть.
-```
-
-## Следующие этапы
+## First message (stage 0)
 
 ```
-Сделай этап N из docs/plan.md. Правила — в CLAUDE.md.
-В конце — тот же короткий отчёт и остановись.
+This is the new Recall project. Read CLAUDE.md, docs/spec.md and docs/plan.md in full,
+look at docs/design/screens/README.md and a few PNG files from docs/design/screens/png/
+to understand how the app looks. Clone https://github.com/aleksey925/scrawl into a temporary
+folder outside the repository and study its layout, Makefile, linters and style - we make
+Recall the same way.
+
+Then do stage 0 from docs/plan.md. Do not go on to stage 1.
+
+At the end, write briefly:
+1) what was done and how it was checked;
+2) the result of the FSRS spike: did go-fsrs and ts-fsrs match on the shared fixture,
+   or do we use our own implementation in both languages;
+3) what you wrote to docs/decisions.md;
+4) questions for me, if any.
 ```
 
-## Если агент ушёл в сторону
+## Next stages
 
 ```
-Сверься с docs/spec.md и чек-листом этапа N в docs/plan.md.
-Убери всё, чего там нет, и доведи этап до «Готово, когда».
+Do stage N from docs/plan.md. The rules are in CLAUDE.md.
+At the end - the same short report, and stop.
+```
+
+## If the agent went off track
+
+```
+Check against docs/spec.md and the check-list of stage N in docs/plan.md.
+Remove everything that is not there, and bring the stage to "Done when".
 ```

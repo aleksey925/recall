@@ -1,45 +1,47 @@
-# Словарь
+# Vocabulary
 
-Экраны 02, 08–11, 14, 15, 18, 19, 28. Поведение — по разделу «Правила экранов»
-спеки; здесь то, что спека оставляет открытым.
+Screens 02, 08-11, 14, 15, 18, 19, 28. Behavior follows the "Screen rules"
+section of the spec; here is what the spec leaves open.
 
-## Словарь (08, 30)
+## Vocabulary (08, 30)
 
-- Фильтры All / Mine / Shared / Built-in и язык запоминаются в `localStorage`
-  (`recall.vocabulary.filter`, `recall.vocabulary.lang`).
-- Порядок категорий: по языку, внутри — свои, базовые, чужие общие, по алфавиту
-  (тот же, что на экране 02).
-- Метка языка цветная у первой языковой группы списка, у остальных —
-  нейтральная, как на макете.
-- Без сети Import, Add category и «+ Word» неактивны, над списком плашка «Needs
-  connection».
+- The filters All / Mine / Shared / Built-in and the language are remembered in
+  `localStorage` (`recall.vocabulary.filter`, `recall.vocabulary.lang`).
+- Category order: by language, inside it - own, built-in, someone else's
+  shared, alphabetically (the same as on screen 02).
+- The language label is colored for the first language group of the list, and
+  neutral for the others, as in the mockup.
+- Without a network Import, Add category and "+ Word" are inactive, and there
+  is a "Needs connection" banner above the list.
 
-## Категория (09)
+## Category (09)
 
-- Переключатель «Share with everyone» с подписью о числе учеников (`learners`
-  из снимка).
-- Reset progress и Clear category спрашивают подтверждение с числом слов, потом
-  тост с Undo. Delete своей нерасшаренной — сразу, тост с Undo; расшаренной — с
-  диалогом о числе учеников.
-- Word order переключается по кругу: Newest first → Alphabetical → By status и
-  запоминается (`recall.category.order`). By status: New, Paused, Review,
+- The "Share with everyone" switch with a caption about the number of learners
+  (`learners` from the snapshot).
+- Reset progress and Clear category ask for confirmation with the number of
+  words, then a toast with Undo. Delete of an own unshared category happens at
+  once, with a toast with Undo; of a shared one - with a dialog about the
+  number of learners.
+- Word order switches in a cycle: Newest first → Alphabetical → By status and
+  is remembered (`recall.category.order`). By status: New, Paused, Review,
   Mastered, Known.
-- Тап по слову открывает лист слова, ▶ только озвучивает.
+- A tap on a word opens the word sheet, ▶ only plays the sound.
 
-## Слово (10, 14, 15, 28)
+## Word (10, 14, 15, 28)
 
-- Категория по умолчанию: из адреса (`?category=`), иначе последняя
-  использованная (`recall.lastCategory`), иначе первая своя. Своих нет — строка
-  «Create a category first» открывает лист 11.
-- Дубликаты ищутся через 300 мс после ввода по `Norm(term)` среди своих
-  категорий того же языка; каждый — отдельный чип. Тап по чипу — лист 15.
-- Картинка загружается сразу после выбора, уже сжатой (WebP, иначе JPEG; до
-  1024 px и 512 КБ).
-- На экране правки переключатель «Learning paused» ставит в очередь действие
-  `pause` или `start` после сохранения.
+- Default category: from the address (`?category=`), otherwise the last used
+  one (`recall.lastCategory`), otherwise the first own one. If there are no own
+  ones, the line "Create a category first" opens sheet 11.
+- Duplicates are searched 300 ms after typing, by `Norm(term)` among own
+  categories of the same language; each one is a separate chip. A tap on a chip
+  opens sheet 15.
+- An image is uploaded right after it is chosen, already compressed (WebP,
+  otherwise JPEG; up to 1024 px and 512 KB).
+- On the edit screen the "Learning paused" switch puts a `pause` or `start`
+  action into the queue after saving.
 
-## Лист слова (18, 19)
+## Word sheet (18, 19)
 
-- Пункты — по таблице «Действия над словом» спеки. Start learning, Mark as
-  already known и Reset progress — действия очереди и работают без сети; Known
-  и Reset показывают тост с Undo.
+- The items follow the "Word actions" table of the spec. Start learning, Mark
+  as already known and Reset progress are queue actions and work without a
+  network; Known and Reset show a toast with Undo.

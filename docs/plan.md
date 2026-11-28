@@ -1,476 +1,501 @@
-# План реализации Recall
+# Recall implementation plan
 
-## Как читать план
+## How to read the plan
 
-Работа разбита на 11 этапов. Каждый заканчивается работающей версией, которую
-можно открыть на телефоне. Локальная копия и очередь действий делаются рано
-(этап 3), потому что все экраны читают данные из них: если отложить офлайн на
-конец, придётся переписывать каждый экран.
+The work is split into 11 stages. Each one ends with a working version that you
+can open on a phone. The local copy and the action queue are done early (stage
+3), because all screens read data from them: if offline is left for the end,
+every screen will have to be rewritten.
 
-1. **Каркас** — репозиторий, инструменты, CI.
-2. **База и store** — схема, миграции, репозитории, rev.
-3. **Сервер и вход** — auth из scrawl, роутинг, защита, снимок.
-4. **Основа фронта** — темы, навигация, IndexedDB, очередь, service worker.
-5. **Словарь** — категории, слова, картинки, Undo.
-6. **Обучение** — FSRS, действия, карточки, озвучка.
-7. **Поиск.**
-8. **Импорт и экспорт.**
-9. **Шаринг и базовые категории.**
-10. **Офлайн до конца** — Background Sync, офлайн-интерфейс, выход.
-11. **Настройки, полировка, e2e, релиз.**
+1. **Skeleton** - repository, tools, CI.
+2. **Database and store** - schema, migrations, repositories, rev.
+3. **Server and sign-in** - auth from scrawl, routing, protection, snapshot.
+4. **Frontend base** - themes, navigation, IndexedDB, queue, service worker.
+5. **Vocabulary** - categories, words, images, Undo.
+6. **Learning** - FSRS, actions, cards, speech.
+7. **Search.**
+8. **Import and export.**
+9. **Sharing and base categories.**
+10. **Offline to the end** - Background Sync, offline interface, sign out.
+11. **Settings, polish, e2e, release.**
 
-**Готово = всё сразу** (для каждого этапа):
+**Done = all of these at once** (for each stage):
 
-- `make lint`, `make race` и `make test-gzassets` зелёные; `make ui` ничего не
-  меняет в закоммиченном бандле.
-- Новое поведение описано в `docs/design/` или `docs/ui/` в том же коммите;
-  спорное решение — ADR.
-- У каждого хендлера есть тест изоляции на двух пользователях (alice, bob).
-- Экран сверен с холстом в светлой и тёмной теме на ширине 390 px и на
-  десктопе.
-- В коде нет комментариев, цветов мимо токенов и SQL вне `store`.
+- `make lint`, `make race` and `make test-gzassets` are green; `make ui` does
+  not change anything in the committed bundle.
+- New behavior is described in `docs/design/` or `docs/ui/` in the same commit;
+  a debatable decision gets an ADR.
+- Each handler has an isolation test with two users (alice, bob).
+- The screen is checked against the canvas in the light and dark theme at a
+  width of 390 px and on desktop.
+- The code has no comments, no colors outside tokens and no SQL outside
+  `store`.
 
-**Зависимости.** Версии — последние стабильные на момент начала работы,
-зафиксированные в `go.mod`, `package-lock.json` и `mise.toml`.
+**Dependencies.** Versions are the latest stable ones at the start of the work,
+pinned in `go.mod`, `package-lock.json` and `mise.toml`.
 
-| Сторона | Пакет                                                                                                                | Зачем                                         |
-| ------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Go      | `modernc.org/sqlite`                                                                                                 | SQLite без cgo                                |
-| Go      | `github.com/open-spaced-repetition/go-fsrs/v3`                                                                       | FSRS                                          |
-| Go      | `golang.org/x/text` (`unicode/norm`, `language`)                                                                     | Norm и проверка кодов языков                  |
-| Go      | `golang.org/x/crypto/bcrypt`, `golang.org/x/time/rate`                                                               | из scrawl: пароли, ограничение частоты        |
-| Go      | `go-flags`, `lgr`, `rest`, `routegroup`, `testify`, `moq`                                                            | стиль umputun, как в scrawl                   |
-| Web     | `react`, `react-dom`, `react-router`, `@mantine/core`, `@mantine/hooks`, `@mantine/modals`, `@mantine/notifications` | как в scrawl                                  |
-| Web     | `@phosphor-icons/react`                                                                                              | иконки                                        |
-| Web     | `ts-fsrs`                                                                                                            | FSRS на устройстве                            |
-| Web     | `idb`                                                                                                                | тонкая обёртка IndexedDB                      |
-| Test    | `@playwright/test`, `vitest`                                                                                         | e2e и юнит-тесты фронта (фикстуры Norm и SRS) |
+| Side | Package                                                                                                              | Why                                                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Go   | `modernc.org/sqlite`                                                                                                 | SQLite without cgo                                  |
+| Go   | `github.com/open-spaced-repetition/go-fsrs/v3`                                                                       | FSRS                                                |
+| Go   | `golang.org/x/text` (`unicode/norm`, `language`)                                                                     | Norm and checking language codes                    |
+| Go   | `golang.org/x/crypto/bcrypt`, `golang.org/x/time/rate`                                                               | from scrawl: passwords, rate limiting               |
+| Go   | `go-flags`, `lgr`, `rest`, `routegroup`, `testify`, `moq`                                                            | umputun style, as in scrawl                         |
+| Web  | `react`, `react-dom`, `react-router`, `@mantine/core`, `@mantine/hooks`, `@mantine/modals`, `@mantine/notifications` | as in scrawl                                        |
+| Web  | `@phosphor-icons/react`                                                                                              | icons                                               |
+| Web  | `ts-fsrs`                                                                                                            | FSRS on the device                                  |
+| Web  | `idb`                                                                                                                | thin IndexedDB wrapper                              |
+| Test | `@playwright/test`, `vitest`                                                                                         | e2e and frontend unit tests (Norm and SRS fixtures) |
 
-Версии FSRS в Go и TS должны реализовывать одну версию алгоритма и один набор
-весов по умолчанию. Это проверяется на этапе 0 (риск 1 в конце плана). Веса
-фиксируем своим массивом в `testdata/fsrs_params.json` и передаём в обе
-библиотеки явно, чтобы обновление одной из них не меняло сроки молча.
+The FSRS versions in Go and TS must implement the same algorithm version and
+the same set of default weights. This is checked in stage 0 (risk 1 at the end
+of the plan). We pin the weights as our own array in
+`testdata/fsrs_params.json` and pass them to both libraries explicitly, so that
+an update of one of them does not silently change the due dates.
 
-## Этап 0. Каркас репозитория
+## Stage 0. Repository skeleton
 
-Результат: пустое приложение собирается, проходит линтеры и CI, запускается в
-Docker и отвечает на `/ping`.
+Result: an empty app builds, passes linters and CI, runs in Docker and answers
+on `/ping`.
 
-- [x] Скопировать из scrawl и адаптировать: `.golangci.yml` (без изменений),
-      `.pre-commit-config.yaml`, `mise.toml` (без javy), `Makefile` (без
-      `formatter` и `plantuml`), `Dockerfile`, `.goreleaser.yml`,
-      `.github/workflows/ci.yml` и `release.yml`, `.gitignore`,
+- [x] Copy from scrawl and adapt: `.golangci.yml` (no changes),
+      `.pre-commit-config.yaml`, `mise.toml` (without javy), `Makefile`
+      (without `formatter` and `plantuml`), `Dockerfile`, `.goreleaser.yml`,
+      `.github/workflows/ci.yml` and `release.yml`, `.gitignore`,
       `.dockerignore`.
-- [x] `go.mod`: модуль `github.com/aleksey925/recall`, Go 1.27, вендоринг.
-- [x] `cmd/recall/main.go`: go-flags с командами `serve`, `hash`, `backup`,
-      `purge-user`; структура опций с env-тегами ровно по таблице конфигурации
-      из спеки; graceful shutdown по SIGTERM с контекстом фоновых задач, как в
-      scrawl.
-- [x] `web/`: Vite + React + TypeScript + Mantine, сборка в
+- [x] `go.mod`: module `github.com/aleksey925/recall`, Go 1.27, vendoring.
+- [x] `cmd/recall/main.go`: go-flags with the commands `serve`, `hash`,
+      `backup`, `purge-user`; an options struct with env tags exactly as in the
+      configuration table from the spec; graceful shutdown on SIGTERM with a
+      context for background tasks, as in scrawl.
+- [x] `web/`: Vite + React + TypeScript + Mantine, build into
       `internal/server/assets/app/`, vitest, `npm run typecheck`.
-- [x] `e2e/`: Playwright против собранного бинаря, размер окна iPhone 14
-      (390×844) и десктоп.
-- [x] `CLAUDE.md`: раскладка и правила из спеки, ссылки на docs. `docs/adr/`:
-      0001 — драйвер SQLite, 0002 — FSRS и свой разброс сроков, 0003 —
-      офлайн-первый клиент и сервер как источник истины. `docs/ui/`: список
-      экранов с номерами и ссылкой на холст.
-- [x] **Проверка совместимости FSRS (до любого другого кода обучения):** скрипт
-      генерирует 200 случайных последовательностей ответов со временем,
-      прогоняет через go-fsrs и ts-fsrs с одними весами и выключенным
-      разбросом, сравнивает stability, difficulty и интервал. Расхождение
-      больше 1e-6 или на день → пишем FSRS сами по формулам одной версии (около
-      150 строк на язык) и оформляем это в ADR 0002. Итог записывается как
-      фикстура `testdata/srs.json`.
+- [x] `e2e/`: Playwright against the built binary, iPhone 14 window size
+      (390×844) and desktop.
+- [x] `CLAUDE.md`: layout and rules from the spec, links to docs. `docs/adr/`:
+      0001 - SQLite driver, 0002 - FSRS and our own due date spread, 0003 -
+      offline-first client and the server as the source of truth. `docs/ui/`: a
+      list of screens with numbers and a link to the canvas.
+- [x] **FSRS compatibility check (before any other learning code):** a script
+      generates 200 random answer sequences with times, runs them through
+      go-fsrs and ts-fsrs with the same weights and with the spread turned off,
+      and compares stability, difficulty and interval. A difference greater
+      than 1e-6 or of one day → we write FSRS ourselves from the formulas of
+      one version (about 150 lines per language) and record this in ADR 0002.
+      The result is saved as the fixture `testdata/srs.json`.
 
-Готово, когда: `mise install && make deps && make lint test build` проходит на
-чистой машине; CI зелёный; `docker run` отвечает на `/ping`; решение по FSRS
-записано.
+Done when: `mise install && make deps && make lint test build` passes on a
+clean machine; CI is green; `docker run` answers on `/ping`; the FSRS decision
+is recorded.
 
-## Этап 1. База и store
+## Stage 1. Database and store
 
-Результат: вся схема из спеки, репозитории с проверками доступа, счётчик rev и
-снимок. Всё покрыто тестами на настоящей SQLite во временной папке.
+Result: the whole schema from the spec, repositories with access checks, the
+rev counter and the snapshot. Everything is covered by tests on a real SQLite
+in a temporary folder.
 
-- [x] `internal/db`: `Open(path)` → `DB{W, R *sql.DB}`. DSN modernc с
+- [x] `internal/db`: `Open(path)` → `DB{W, R *sql.DB}`. modernc DSN with
       `_pragma=journal_mode(WAL)`, `busy_timeout(5000)`, `foreign_keys(1)`,
-      `synchronous(NORMAL)`, `temp_store(MEMORY)`; у записи `_txlock=immediate`
-      и `SetMaxOpenConns(1)`; у чтения `query_only(1)` и 4 соединения. Тест
-      проверяет, что прагмы действительно стоят на каждом соединении.
-- [x] Миграции: `internal/db/migrations/0001_init.sql` = схема из спеки и
-      строки `meta` ('rev', 0) и ('min\_rev', 0). Применение по
-      `PRAGMA user_version`; перед миграцией непустой базы —
+      `synchronous(NORMAL)`, `temp_store(MEMORY)`; the writer has
+      `_txlock=immediate` and `SetMaxOpenConns(1)`; the reader has
+      `query_only(1)` and 4 connections. A test checks that the pragmas are
+      really set on each connection.
+- [x] Migrations: `internal/db/migrations/0001_init.sql` = the schema from the
+      spec and the `meta` rows ('rev', 0) and ('min\_rev', 0). Applied by
+      `PRAGMA user_version`; before migrating a non-empty database -
       `VACUUM INTO '<data>/recall.db.pre-<N>'`.
-- [x] `store.Tx(ctx, func(*Tx) error)`: одна записывающая транзакция = один
-      новый rev (`UPDATE meta SET value = value + 1 ... RETURNING value`),
-      `tx.Rev()` для штампа строк. Тест: rev строго растёт, откаченная
-      транзакция rev не расходует.
-- [x] Доступ в одном месте: `canRead(user, cat)` = владелец или `shared` или
-      базовая; `canWrite(user, cat)` = владелец. Недоступное для чтения →
-      `ErrNotFound`, недоступное для записи → `ErrNotOwner`.
-- [x] Репозитории по таблицам: Settings, Categories (Create, Update, Delete,
+- [x] `store.Tx(ctx, func(*Tx) error)`: one write transaction = one new rev
+      (`UPDATE meta SET value = value + 1 ... RETURNING value`), `tx.Rev()` to
+      stamp rows. Test: rev strictly grows, a rolled back transaction does not
+      use up a rev.
+- [x] Access in one place: `canRead(user, cat)` = owner or `shared` or base;
+      `canWrite(user, cat)` = owner. Not readable → `ErrNotFound`, not writable
+      → `ErrNotOwner`.
+- [x] Repositories per table: Settings, Categories (Create, Update, Delete,
       Clear, Copy, Learners, ResetProgress), Words (Create, Update, Delete,
-      Copy), Images, StudySet, Cards, Actions, UndoLog, Snapshot. Все методы
-      принимают `user` первым аргументом.
-- [x] `internal/search.Norm` и `testdata/norm.json` (не меньше 60 случаев:
-      тонос, диалитика, ς, ё, артикли el/en, пунктуация, лишние пробелы,
-      латинские диакритики, пустая строка). Norm нужен уже здесь для
-      `term_norm` и `name_norm`.
-- [x] Снимок: `Snapshot(user, since)`; при `since < min_rev` — полный.
-      Доступные категории со словами, свои study\_set и карточки, надгробия.
-- [x] Фоновые задачи: суточная чистка (спека, «Удаление мягкое») с записью
-      `min_rev`, автобэкап с ротацией, `PRAGMA optimize`. Все под контекстом
-      воркера.
-- [x] Команды `backup --to` и `purge-user <имя>` (с раздачей копий расшаренных
-      категорий — реализуется на этапе 8, до него команда отказывает, если у
-      пользователя есть расшаренные).
+      Copy), Images, StudySet, Cards, Actions, UndoLog, Snapshot. All methods
+      take `user` as the first argument.
+- [x] `internal/search.Norm` and `testdata/norm.json` (at least 60 cases:
+      tonos, dialytika, ς, ё, articles el/en, punctuation, extra spaces, Latin
+      diacritics, empty string). Norm is needed already here for `term_norm`
+      and `name_norm`.
+- [x] Snapshot: `Snapshot(user, since)`; when `since < min_rev` - a full one.
+      Available categories with words, own study\_set and cards, tombstones.
+- [x] Background tasks: daily cleanup (spec, "Soft deletion") that writes
+      `min_rev`, auto backup with rotation, `PRAGMA optimize`. All under the
+      worker context.
+- [x] Commands `backup --to` and `purge-user <name>` (with handing out copies
+      of shared categories - this is done in stage 8, until then the command
+      refuses if the user has shared ones).
 
-Тесты: миграция с нуля и повторный старт без изменений; изоляция alice/bob по
-каждому методу (табличный тест); уникальность «Глаголы»/«глаголы» в одном языке
-и одинаковые имена в разных; дельта видит мягкое удаление; после чистки старый
-since получает `full: true`; бэкап открывается и содержит данные.
+Tests: migration from scratch and a repeated start with no changes; alice/bob
+isolation for each method (table test); uniqueness of "Глаголы"/"глаголы" in
+one language and the same names in different ones; the delta sees a soft
+deletion; after cleanup an old since gets `full: true`; the backup opens and
+contains the data.
 
-## Этап 2. Сервер и вход
+## Stage 2. Server and sign-in
 
-Результат: можно войти в браузере, получить `/api/me` и пустой снимок; все
-заголовки безопасности на месте.
+Result: you can sign in in the browser, get `/api/me` and an empty snapshot;
+all security headers are in place.
 
-- [x] `internal/auth` из scrawl: переименовать куки в `recall_session` /
-      `__Host-recall_session`. API-токены (Bearer) не переносим: нам они не
-      нужны, а это лишняя поверхность атаки. Сессия скользящая: кука
-      перевыпускается, когда до конца срока меньше половины.
-- [x] `internal/server`: routegroup, мидлвари из scrawl (recovery, лог, лимиты
-      тела, CSP и остальные заголовки), статика по пути с дайджестом сборки,
-      SPA-фолбэк для маршрутов приложения, страница входа из шаблона scrawl в
-      стиле экрана 24.
-- [x] `GET /api/me`, `GET /api/offline/snapshot`, `PATCH /api/settings`, единый
-      формат ошибок и маппинг `ErrNotFound`/`ErrNotOwner`/валидации в коды из
-      спеки.
-- [x] `make run`: пользователи `alice:alice` и `bob:bob` (те же имена, что в
-      тестах), `examples/library` с двумя маленькими CSV для ручной проверки.
+- [x] `internal/auth` from scrawl: rename the cookies to `recall_session` /
+      `__Host-recall_session`. We do not bring over API tokens (Bearer): we do
+      not need them, and they are an extra attack surface. The session is
+      sliding: the cookie is issued again when less than half of its lifetime
+      is left.
+- [x] `internal/server`: routegroup, middlewares from scrawl (recovery, log,
+      body limits, CSP and the other headers), static files on a path with the
+      build digest, SPA fallback for app routes, a sign-in page from the scrawl
+      template in the style of screen 24.
+- [x] `GET /api/me`, `GET /api/offline/snapshot`, `PATCH /api/settings`, one
+      error format and mapping of `ErrNotFound`/`ErrNotOwner`/validation to the
+      codes from the spec.
+- [x] `make run`: users `alice:alice` and `bob:bob` (the same names as in the
+      tests), `examples/library` with two small CSV files for manual checks.
 
-Тесты: CSP и заголовки на любом ответе; запись без CSRF или с чужим Origin —
-403; rate limit на входе; имя куки на HTTP и HTTPS; `/ping` без авторизации;
-чужие id — 404.
+Tests: CSP and headers on any response; a write without CSRF or with a foreign
+Origin - 403; rate limit on sign-in; cookie name on HTTP and HTTPS; `/ping`
+without auth; other users' ids - 404.
 
-## Этап 3. Основа фронта
+## Stage 3. Frontend base
 
-Результат: оболочка приложения с вкладками и темами; локальная копия
-заполняется снимком; очередь действий работает и переживает перезагрузку;
-приложение открывается без сети. Экраны пока пустые.
+Result: the app shell with tabs and themes; the local copy is filled from the
+snapshot; the action queue works and survives a reload; the app opens without a
+network. The screens are still empty.
 
-- [x] **Темы:** `internal/theme/themes/light.json` и `dark.json` по таблице
-      токенов спеки; шаг сборки, который пишет `themes.css` с `--recall-*` под
-      `[data-recall-theme=light|dark]` и `@media (prefers-color-scheme)` для
-      Auto. Go-тест и сборка отказывают теме с пропущенным ключом, как в
-      scrawl. Компоненты Mantine перекрашиваются через эти переменные;
-      `withCssVariables={false}`, как в scrawl. Тема ставится до первой
-      отрисовки скриптом из бандла (inline запрещён CSP), чтобы не мигала.
-- [x] **Оболочка:** колонка 430 px, safe-area, нижнее меню Learn / Vocabulary /
-      Menu, маршруты для всех экранов из списка (заглушки), листы снизу и тосты
-      как общие компоненты, свайп назад. Исходные компоненты из scrawl (листы,
-      тосты, TapGuard, состояние нажатия) берём и упрощаем.
-- [x] **Локальная копия** (`web/src/offline/db.ts`): IndexedDB `recall-<имя>` с
-      хранилищами `meta` (rev, schemaVersion, csrf, user), `settings`,
-      `categories`, `words` (индекс по category\_id), `study_set`, `cards`
-      (ключ `[word_id, direction]`), `queue` (по времени).
-      `applySnapshot(resp)` — одна транзакция: upsert, удаления, при `full`
-      замена всего кроме `queue`, после — повторное локальное применение
-      действий из `queue`.
-- [x] **Данные для экранов:** вся копия держится ещё и в памяти (слова
-      маленькие, десятки тысяч — это единицы МБ), хуки `useCategories`,
-      `useWords(categoryId)`, `useCards()` читают оттуда и перерисовывают по
-      событию изменения стора. IndexedDB — только для сохранности. Это записать
-      в `docs/design/frontend.md`.
-- [x] **Очередь и синхронизация** (`web/src/offline/sync.ts`):
-      `enqueue(action)`, отправка пачками по 500 под
-      `navigator.locks.request('recall-sync')`, расписание повторов и триггеры
-      из спеки, затем снимок; `BroadcastChannel('recall')` для других вкладок.
-      Статус сети — по `/ping` с таймаутом 3 с.
-- [x] **Запуск:** если копия есть — показать её сразу и синхронизироваться в
-      фоне; если нет — `/api/me` (401 → на `/login`), полный снимок с
-      индикатором загрузки. Последний вошедший пользователь хранится в
-      `localStorage` (`recall.user`), чтобы офлайн знать, какую базу открывать.
-- [x] **Service worker** (`web/src/sw/`) по образцу scrawl: кэш
-      `recall-app-<build>`, установка целиком, навигация → офлайн-оболочка,
-      `/static/` из кэша, `/api/` не кэшируется (кроме `/api/images/` —
-      отдельный кэш `recall-images`). Сервер ставит в `/sw.js` список ассетов и
-      build-хеш, как scrawl. Манифест: `name` и `short_name` = Recall,
-      `display: standalone`, иконки из SVG-логотипа «R» на акценте (`make ui`
-      рисует PNG, как в scrawl), `theme_color` по теме.
+- [x] **Themes:** `internal/theme/themes/light.json` and `dark.json` by the
+      token table from the spec; a build step that writes `themes.css` with
+      `--recall-*` under `[data-recall-theme=light|dark]` and
+      `@media (prefers-color-scheme)` for Auto. A Go test and the build reject
+      a theme with a missing key, as in scrawl. Mantine components are
+      recolored through these variables; `withCssVariables={false}`, as in
+      scrawl. The theme is set before the first render by a script from the
+      bundle (inline is forbidden by CSP), so that it does not flash.
+- [x] **Shell:** a 430 px column, safe-area, bottom menu Learn / Vocabulary /
+      Menu, routes for all screens from the list (stubs), bottom sheets and
+      toasts as shared components, swipe back. We take the original components
+      from scrawl (sheets, toasts, TapGuard, pressed state) and simplify them.
+- [x] **Local copy** (`web/src/offline/db.ts`): IndexedDB `recall-<name>` with
+      the stores `meta` (rev, schemaVersion, csrf, user), `settings`,
+      `categories`, `words` (index by category\_id), `study_set`, `cards` (key
+      `[word_id, direction]`), `queue` (by time). `applySnapshot(resp)` - one
+      transaction: upsert, deletions, with `full` replace everything except
+      `queue`, after that apply the actions from `queue` locally again.
+- [x] **Data for screens:** the whole copy is also kept in memory (words are
+      small, tens of thousands is a few MB), the hooks `useCategories`,
+      `useWords(categoryId)`, `useCards()` read from there and re-render on a
+      store change event. IndexedDB is only for keeping the data safe. Write
+      this down in `docs/design/frontend.md`.
+- [x] **Queue and sync** (`web/src/offline/sync.ts`): `enqueue(action)`,
+      sending in batches of 500 under `navigator.locks.request('recall-sync')`,
+      the retry schedule and triggers from the spec, then a snapshot;
+      `BroadcastChannel('recall')` for other tabs. Network status - by `/ping`
+      with a 3 s timeout.
+- [x] **Startup:** if there is a copy - show it at once and sync in the
+      background; if not - `/api/me` (401 → to `/login`), a full snapshot with
+      a loading indicator. The last signed-in user is stored in `localStorage`
+      (`recall.user`), so that offline we know which database to open.
+- [x] **Service worker** (`web/src/sw/`) following scrawl: cache
+      `recall-app-<build>`, install as a whole, navigation → offline shell,
+      `/static/` from the cache, `/api/` is not cached (except `/api/images/` -
+      a separate cache `recall-images`). The server puts the asset list and the
+      build hash into `/sw.js`, as scrawl does. Manifest: `name` and
+      `short_name` = Recall, `display: standalone`, icons from the SVG logo "R"
+      on the accent color (`make ui` draws PNG, as in scrawl), `theme_color` by
+      theme.
 
-Тесты: vitest на `applySnapshot` (дельта, удаление, `full`, повторное
-применение очереди) с fake-indexeddb; e2e: вход → снимок → перезагрузка с
-`context.setOffline(true)` открывает приложение; переключение темы меняет цвета
-без перезагрузки.
+Tests: vitest on `applySnapshot` (delta, deletion, `full`, applying the queue
+again) with fake-indexeddb; e2e: sign-in → snapshot → reload with
+`context.setOffline(true)` opens the app; switching the theme changes colors
+without a reload.
 
-## Этап 4. Словарь
+## Stage 4. Vocabulary
 
-Результат: экраны 02, 08–11, 14, 15, 18, 19, 28 работают с сервером; правки
-сразу видны локально и в других вкладках; Undo на каждое удаление и перенос.
+Result: screens 02, 08-11, 14, 15, 18, 19, 28 work with the server; edits are
+visible at once locally and in other tabs; Undo for each deletion and move.
 
-- [x] **Сервер, категории:** `POST /api/categories`,
+- [x] **Server, categories:** `POST /api/categories`,
       `PATCH/DELETE /api/categories/{id}`, `POST /api/categories/{id}/clear`,
-      `POST /api/categories/{id}/reset-progress` — строго по таблице HTTP API
-      спеки. Имя: trim, 1–100 символов, уникально по `(owner, lang, name_norm)`
-      → `409 name_taken`. Язык после создания не меняется. Удаление мягкое:
-      категория и её слова получают `deleted_at` в одной транзакции. Удаление,
-      очистка и сброс пишут запись в `undo_log`.
-- [x] **Сервер, слова:** `POST /api/words`, `PATCH/DELETE /api/words/{id}`,
-      `POST /api/words/{id}/copy`. Перенос в другую свою категорию — `PATCH` с
-      `category_id`; другой язык → `422 lang_mismatch`, прогресс сохраняется.
-      Лимиты полей — по схеме (`term` 1–200, `translation` 1–500,
-      `transcription` ≤200, `examples` ≤10). Дубль (тот же `term_norm` в своих
-      категориях того же языка) сервер не запрещает; клиент предупреждает
-      (экраны 14–15) по локальной копии.
-- [x] **Картинки:** клиент сжимает до 1024 px и 512 КБ в WebP (если
-      `canvas.toBlob` не умеет — JPEG) и шлёт `POST /api/images`. Сервер ничего
-      не перекодирует: проверяет сигнатуру (jpeg/webp), размер ≤512 КБ и
-      стороны ≤1024 px, иначе `422`. `GET /api/images/{id}` с
-      `Cache-Control: private, max-age=31536000, immutable`; читать можно, если
-      можно читать слово. Непривязанные старше суток стирает фоновая задача.
-- [x] **Undo:** каждая операция из `undo_log.kind` возвращает `undo_id`;
-      `POST /api/undo/{undo_id}` в течение 10 минут, только автор; истёкший или
-      уже применённый — код ошибки из спеки. Тост 5 с с кнопкой Undo — общий
-      компонент из этапа 3.
-- [x] **Клиент:** правки словаря только онлайн; без сети кнопки добавления и
-      правки неактивны, сверху плашка как на экранах 29–30. После успешного
-      ответа — сразу дельта-снимок, чтобы обновились локальная копия и другие
-      вкладки.
-- [x] **Экраны:** Vocabulary и категория (08–09) со счётчиками и действиями из
-      «Правил экранов»; добавление и правка слова (10, 28) с транскрипцией,
-      примерами, картинкой и озвучкой; новая категория (11) сразу попадает в
-      study\_set; Choose categories (02) — группировка и порядок по спеке,
-      отметка — действия `study_add`/`study_remove`; лист слова (18, 19).
+      `POST /api/categories/{id}/reset-progress` - strictly by the HTTP API
+      table from the spec. Name: trim, 1-100 characters, unique by
+      `(owner, lang, name_norm)` → `409 name_taken`. The language does not
+      change after creation. Deletion is soft: the category and its words get
+      `deleted_at` in one transaction. Deletion, clearing and reset write an
+      entry to `undo_log`.
+- [x] **Server, words:** `POST /api/words`, `PATCH/DELETE /api/words/{id}`,
+      `POST /api/words/{id}/copy`. A move to another own category is a `PATCH`
+      with `category_id`; a different language → `422 lang_mismatch`, progress
+      is kept. Field limits are by the schema (`term` 1-200, `translation`
+      1-500, `transcription` ≤200, `examples` ≤10). The server does not forbid
+      a duplicate (the same `term_norm` in own categories of the same
+      language); the client warns (screens 14-15) using the local copy.
+- [x] **Images:** the client compresses to 1024 px and 512 KB in WebP (if
+      `canvas.toBlob` cannot do it - JPEG) and sends `POST /api/images`. The
+      server does not re-encode anything: it checks the signature (jpeg/webp),
+      size ≤512 KB and sides ≤1024 px, otherwise `422`. `GET /api/images/{id}`
+      with `Cache-Control: private, max-age=31536000, immutable`; it can be
+      read if the word can be read. A background task deletes unattached ones
+      older than one day.
+- [x] **Undo:** each operation from `undo_log.kind` returns `undo_id`;
+      `POST /api/undo/{undo_id}` within 10 minutes, only the author; an expired
+      or already applied one - the error code from the spec. A 5 s toast with
+      an Undo button - the shared component from stage 3.
+- [x] **Client:** vocabulary edits only online; without a network the add and
+      edit buttons are disabled, with a banner on top as on screens 29-30.
+      After a successful response - a delta snapshot at once, so that the local
+      copy and other tabs are updated.
+- [x] **Screens:** Vocabulary and category (08-09) with counters and actions
+      from "Screen rules"; adding and editing a word (10, 28) with
+      transcription, examples, image and speech; a new category (11) goes into
+      study\_set at once; Choose categories (02) - grouping and order by the
+      spec, checking an item - the actions `study_add`/`study_remove`; word
+      sheet (18, 19).
 
-Готово, когда: можно создать категорию, добавить 3 слова с картинкой,
-переименовать, перенести, удалить и вернуть через Undo — и всё это видно во
-второй вкладке без перезагрузки.
+Done when: you can create a category, add 3 words with an image, rename, move,
+delete and bring back with Undo - and all of this is visible in a second tab
+without a reload.
 
-Тесты: Go — таблицы на валидацию, `name_taken`, `lang_mismatch`, права (чужая
-категория → 404), Undo (успех, истёк, чужой); e2e — сценарий из «Готово, когда»
-и проверка, что без сети форма недоступна.
+Tests: Go - tables for validation, `name_taken`, `lang_mismatch`, permissions
+(another user's category → 404), Undo (success, expired, another user's); e2e -
+the scenario from "Done when" and a check that without a network the form is
+not available.
 
-## Этап 5. Изучение
+## Stage 5. Learning
 
-Результат: главный экран (01), Learn (03–07), Review (05–06), итог сессии (25)
-и пустое состояние (26) работают онлайн и без сети; ответы попадают в очередь и
-одинаково считаются на клиенте и сервере.
+Result: the main screen (01), Learn (03-07), Review (05-06), the session
+summary (25) and the empty state (26) work online and without a network;
+answers go into the queue and are computed the same way on the client and the
+server.
 
-- [x] **FSRS на сервере** (`internal/srs`):
-      `Next(card, grade, now) (card, intervalDays)` поверх go-fsrs (или своей
-      реализации по итогам спайка), параметры из `testdata/fsrs_params.json`,
-      свой детерминированный фазз (FNV-1a от `user:word_id:direction:reps`,
-      ±5%, минимум ±1 день от 3 дней), переход в `mastered`, когда интервал до
-      фазза ≥ `mastered_days`. `got` = Good, `missed` = Again; Hard и Easy не
-      используются.
-- [x] **То же на клиенте** (`web/src/srs/`): ts-fsrs с теми же параметрами и
-      фаззом. Общая фикстура `testdata/srs.json` (≥40 цепочек ответов с датами)
-      гоняется и в Go, и в vitest; расхождение в любом поле — тест падает.
-- [x] **Общий применитель действий** — одна функция
-      `apply(state, action) → (state, prev)` на каждой стороне для всех
-      действий из раздела «Офлайн» спеки (`got`, `missed`, `known`, `reset`,
-      `start`, `pause`, `study_add`, `study_remove`, `undo`), с состояниями
-      карточки `queued | paused | review | mastered | known` и созданием
-      обратной карточки при первом `got` по прямой в review. Таблица переходов
-      — в `testdata/actions.json`, общая для Go и TS, как FSRS-фикстура.
-- [x] **`POST /api/actions`:** пачка до 500; идемпотентно по `id`, порядок — по
-      `at`, затем по порядку в пачке. Сервер считает всё сам и не доверяет
-      состоянию карточки от клиента; в `actions` пишет `prev_json` и `result`
-      (`applied | skipped | undone`). Клиент убирает из очереди всё принятое (и
-      `skipped` тоже) и берёт снимок.
-- [x] **Очередь на сегодня** (`web/src/learn/queue.ts`), только из локальной
-      копии: порядок Learn new (`queued` по `priority`, затем слова категорий
-      из study\_set по `added_at`), дневная цель `daily_goal` с экраном 25 и
-      «Keep going», Review — карточки с `due_at` до конца дня, день с 04:00
-      местного времени. Всё — строго по разделам «Интервальные повторения» и
-      «Правила экранов»; ничего сверх них не добавлять.
-- [x] **Главный экран (01):** 4 кнопки по макету с числами из очереди; пересчёт
-      после каждого действия и при смене дня (таймер до ближайших 04:00 +
-      `visibilitychange`).
-- [x] **Экраны карточек (03–07):** лицо → ответ по тапу → «Got it» / «Show
-      again»; сторона нового слова — по `new_side_first`, обратные карточки —
-      по `review_both_ways`, транскрипция — по `show_transcription`. Меню
-      карточки (07) — пункты как на макете. Undo в тосте 5 с ставит в очередь
-      `undo`.
-- [x] **Озвучка** (`web/src/tts/`): интерфейс
+- [x] **FSRS on the server** (`internal/srs`):
+      `Next(card, grade, now) (card, intervalDays)` on top of go-fsrs (or our
+      own implementation, depending on the spike result), parameters from
+      `testdata/fsrs_params.json`, our own deterministic fuzz (FNV-1a of
+      `user:word_id:direction:reps`, ±5%, at least ±1 day from 3 days), move to
+      `mastered` when the interval before fuzz is ≥ `mastered_days`. `got` =
+      Good, `missed` = Again; Hard and Easy are not used.
+- [x] **The same on the client** (`web/src/srs/`): ts-fsrs with the same
+      parameters and fuzz. The shared fixture `testdata/srs.json` (≥40 answer
+      chains with dates) runs both in Go and in vitest; a difference in any
+      field - the test fails.
+- [x] **Shared action applier** - one function
+      `apply(state, action) → (state, prev)` on each side for all actions from
+      the "Offline" section of the spec (`got`, `missed`, `known`, `reset`,
+      `start`, `pause`, `study_add`, `study_remove`, `undo`), with the card
+      states `queued | paused | review | mastered | known` and creating the
+      reverse card on the first `got` on the forward card in review. The
+      transition table is in `testdata/actions.json`, shared by Go and TS, like
+      the FSRS fixture.
+- [x] **`POST /api/actions`:** a batch of up to 500; idempotent by `id`,
+      order - by `at`, then by order in the batch. The server computes
+      everything itself and does not trust the card state from the client; in
+      `actions` it writes `prev_json` and `result`
+      (`applied | skipped | undone`). The client removes everything accepted
+      from the queue (`skipped` too) and takes a snapshot.
+- [x] **Today's queue** (`web/src/learn/queue.ts`), only from the local copy:
+      Learn new order (`queued` by `priority`, then words of categories from
+      study\_set by `added_at`), the daily goal `daily_goal` with screen 25 and
+      "Keep going", Review - cards with `due_at` before the end of the day, the
+      day starts at 04:00 local time. Everything strictly by the "Spaced
+      repetition" and "Screen rules" sections; do not add anything beyond them.
+- [x] **Main screen (01):** 4 buttons as in the mockup with numbers from the
+      queue; recount after each action and when the day changes (a timer until
+      the next 04:00 + `visibilitychange`).
+- [x] **Card screens (03-07):** front → answer on tap → "Got it" / "Show
+      again"; the side of a new word - by `new_side_first`, reverse cards - by
+      `review_both_ways`, transcription - by `show_transcription`. Card menu
+      (07) - items as in the mockup. Undo in a 5 s toast puts `undo` into the
+      queue.
+- [x] **Speech** (`web/src/tts/`): the interface
       `Speaker { speak(text, lang, rate): Promise<void>; available(lang): boolean }`,
-      сейчас одна реализация на `speechSynthesis`: голос по `lang` категории,
-      скорость — `speech_rate`, автоозвучка — `auto_pronounce`; нет голоса —
-      кнопка скрыта. Будущий свой источник встанет за тот же интерфейс.
+      for now one implementation on `speechSynthesis`: voice by the category
+      `lang`, speed - `speech_rate`, auto speech - `auto_pronounce`; no voice -
+      the button is hidden. A future own source will sit behind the same
+      interface.
 
-Готово, когда: 20 ответов без сети, перезагрузка, включение сети — очередь
-ушла, числа на главном экране и `due` у карточек совпадают с серверными до
-секунды.
+Done when: 20 answers without a network, a reload, turning the network on - the
+queue is sent, the numbers on the main screen and `due` of the cards match the
+server ones to the second.
 
-Тесты: общая FSRS-фикстура в Go и TS; Go — идемпотентность `actions`, `skipped`
-для удалённого слова, `undo`; vitest — сборка очереди на сегодня (лимит новых,
-граница 04:00, повтор пропущенной); e2e — сценарий из «Готово, когда».
+Tests: the shared FSRS fixture in Go and TS; Go - idempotency of `actions`,
+`skipped` for a deleted word, `undo`; vitest - building today's queue (limit of
+new words, the 04:00 boundary, repeat of a missed card); e2e - the scenario
+from "Done when".
 
-## Этап 6. Поиск
+## Stage 6. Search
 
-Результат: экраны 16–17; поиск работает по локальной копии, в том числе без
-сети.
+Result: screens 16-17; search works on the local copy, also without a network.
 
-- [x] `web/src/search/norm.ts` — та же нормализация, что `internal/search`
-      (общая фикстура `testdata/norm.json`).
-- [ ] Индекс в памяти: для каждого слова — нормализованные `term`,
-      `translation` и отдельные слова перевода (по запятым и пробелам).
-      Перестраивается инкрементно по событиям стора.
-- [ ] Ранги по спеке (точное → без ударений → начинается с → содержит →
-      опечатка 1–2). Опечатки: только для запроса ≥3 символа (1 правка) и ≥6 (2
-      правки), Damerau–Levenshtein с ранним выходом по разнице длин. Внутри
-      ранга — короче выше, затем по алфавиту. Максимум 100 результатов.
-- [ ] UI: debounce 120 мс, группы «Best match» (ранги 1–3) и «Close matches»,
-      чип типа совпадения, подсветка найденной части; тап → лист слова (18/19).
-      Пусто → экран 17 с кнопкой «Add “…”» (онлайн).
+- [x] `web/src/search/norm.ts` - the same normalization as `internal/search`
+      (shared fixture `testdata/norm.json`).
+- [ ] In-memory index: for each word - normalized `term`, `translation` and the
+      separate words of the translation (split by commas and spaces). It is
+      rebuilt incrementally on store events.
+- [ ] Ranks by the spec (exact → without accents → starts with → contains →
+      typo 1-2). Typos: only for a query of ≥3 characters (1 edit) and ≥6 (2
+      edits), Damerau-Levenshtein with early exit on length difference. Inside
+      a rank - shorter ones go higher, then alphabetical. At most 100 results.
+- [ ] UI: debounce 120 ms, groups "Best match" (ranks 1-3) and "Close matches",
+      a match type chip, highlighting the found part; tap → word sheet (18/19).
+      Empty → screen 17 with the button "Add "…"" (online).
 
-Готово, когда: на 5 000 словах ответ меньше 30 мс на среднем телефоне; `αγαπω`
-находит `αγαπώ`, `агапо` не обязан, `αγαποω` находит как опечатку.
+Done when: on 5 000 words the response is less than 30 ms on an average phone;
+`αγαπω` finds `αγαπώ`, `агапо` does not have to, `αγαποω` finds it as a typo.
 
-Тесты: vitest по общей фикстуре нормализации и по таблице ранжирования (≥30
-случаев); бенчмарк на синтетических 5 000 словах.
+Tests: vitest on the shared normalization fixture and on the ranking table (≥30
+cases); a benchmark on 5 000 synthetic words.
 
-## Этап 7. Импорт и экспорт CSV
+## Stage 7. CSV import and export
 
-Результат: экраны 20–23; файлы ReWord читаются и пишутся без потерь.
+Result: screens 20-23; ReWord files are read and written without losses.
 
-- [ ] `internal/csvio`: чтение `;`-CSV с кавычками (BOM и CRLF на входе
-      допускаются); запись строго в формате ReWord (UTF-8 без BOM, LF, все поля
-      в кавычках, без заголовка, одинаковое число колонок). Колонки и лимиты —
-      по разделу «Импорт и экспорт CSV» спеки.
-- [ ] **Шаг 1:** `POST /api/import/plan` — файл + место назначения → `plan_id`
-      и строки со статусами из спеки; в словарь ничего не пишет. План хранится
-      в памяти сервера (TTL 30 минут, не больше 5 на пользователя); истёкший
-      или потерянный при рестарте план → клиент просит выбрать файл заново.
-- [ ] **Шаг 2:** `POST /api/import/apply` — `plan_id`, выбранные строки, общее
-      правило Skip / Update / Merge / Add, переопределения по строкам, флаг
-      «Start learning right away». Одна транзакция, один `rev`, одна запись
-      `undo_log` (`import`); дубли перепроверяются на момент записи; новая
-      категория создаётся в той же транзакции. После применения план удаляется,
-      повторный `apply` ничего не дублирует.
-- [ ] **Правила для дублей** — ровно как описано в спеке; прогресс изучения
-      слова при Update и Merge сохраняется.
-- [ ] **Экспорт:** `GET /api/categories/{id}/export.csv` для любой доступной
-      категории; имя файла — имя категории через `filename*=UTF-8''`,
-      недопустимые символы → `_`. На iOS — `navigator.share({files})`, если
-      доступно, иначе скачивание.
+- [ ] `internal/csvio`: reading `;`-CSV with quotes (BOM and CRLF are allowed
+      on input); writing strictly in the ReWord format (UTF-8 without BOM, LF,
+      all fields in quotes, no header, the same number of columns). Columns and
+      limits are by the "CSV import and export" section of the spec.
+- [ ] **Step 1:** `POST /api/import/plan` - file + destination → `plan_id` and
+      rows with statuses from the spec; it writes nothing to the vocabulary.
+      The plan is kept in the server memory (TTL 30 minutes, no more than 5 per
+      user); for a plan that expired or was lost on restart → the client asks
+      to choose the file again.
+- [ ] **Step 2:** `POST /api/import/apply` - `plan_id`, the chosen rows, a
+      common rule Skip / Update / Merge / Add, per-row overrides, the flag
+      "Start learning right away". One transaction, one `rev`, one `undo_log`
+      entry (`import`); duplicates are checked again at write time; a new
+      category is created in the same transaction. After applying, the plan is
+      deleted, a repeated `apply` does not duplicate anything.
+- [ ] **Rules for duplicates** - exactly as described in the spec; the learning
+      progress of a word is kept on Update and Merge.
+- [ ] **Export:** `GET /api/categories/{id}/export.csv` for any available
+      category; the file name is the category name via `filename*=UTF-8''`,
+      invalid characters → `_`. On iOS - `navigator.share({files})` if
+      available, otherwise a download.
 
-Готово, когда: экспорт → импорт в новую категорию даёт тот же набор слов; файлы
-из настоящего ReWord (положить в `testdata/csv/`) читаются без ошибок.
+Done when: export → import into a new category gives the same set of words;
+files from the real ReWord (put them in `testdata/csv/`) are read without
+errors.
 
-Тесты: Go — золотые файлы чтения и записи, каждое правило дублей,
-переопределение для одной строки, повторный `apply`, истёкший `plan_id`, Undo
-импорта; fuzz-тест парсера.
+Tests: Go - golden files for reading and writing, each duplicate rule, an
+override for one row, a repeated `apply`, an expired `plan_id`, Undo of an
+import; a fuzz test of the parser.
 
-## Этап 8. Общие категории
+## Stage 8. Shared categories
 
-Результат: экран 27 и переключатель Shared в категории; чужие общие категории
-можно учить и копировать.
+Result: screen 27 and the Shared switch in a category; other users' shared
+categories can be learned and copied.
 
-- [ ] **Сервер:** флаг `shared` через `PATCH /api/categories/{id}` (только
-      владелец), `GET /api/categories/{id}/learners` (только число),
-      `POST /api/categories/{id}/copy` и `POST /api/words/{id}/copy` (имя с
-      суффиксом « (2)» при совпадении, `copied_from`). Отдельного списка общих
-      нет: чужие общие и базовые категории со словами приходят в снимке и видны
-      в Choose categories (02).
-- [ ] **Учёба по чужой категории:** `study_add` как для своей; слова и картинки
-      читаются по `canRead`, карточки — личные. Правки владельца попадают
-      ученикам через обычный `rev`.
-- [ ] **Удаление или снятие общего доступа:** в той же транзакции каждый ученик
-      получает свою копию категории, его `study_set` и карточки перевешиваются
-      на копии слов с тем же прогрессом. Undo владельца возвращает его
-      категорию, копии учеников остаются; диалог удаления пишет число учеников
-      из `learners`.
-- [ ] **Клиент:** экран 27 — в чужой категории нет правки, только действия из
-      макета (учить, копировать, экспорт); переключатель Shared в своей
-      категории (09).
+- [ ] **Server:** the `shared` flag via `PATCH /api/categories/{id}` (owner
+      only), `GET /api/categories/{id}/learners` (only the number),
+      `POST /api/categories/{id}/copy` and `POST /api/words/{id}/copy` (name
+      with the suffix " (2)" on a match, `copied_from`). There is no separate
+      list of shared ones: other users' shared categories and base categories
+      with words come in the snapshot and are visible in Choose categories
+      (02).
+- [ ] **Learning from another user's category:** `study_add` as for an own one;
+      words and images are read by `canRead`, cards are personal. The owner's
+      edits reach the learners through the normal `rev`.
+- [ ] **Deleting or unsharing:** in the same transaction each learner gets
+      their own copy of the category, their `study_set` and cards are moved to
+      the copies of the words with the same progress. The owner's Undo brings
+      back their category, the learners' copies stay; the delete dialog shows
+      the number of learners from `learners`.
+- [ ] **Client:** screen 27 - in another user's category there is no editing,
+      only the actions from the mockup (learn, copy, export); the Shared switch
+      in an own category (09).
 
-Готово, когда: alice делится категорией, bob учит из неё, alice правит слово —
-bob видит правку, alice удаляет категорию — у bob копия с тем же прогрессом.
+Done when: alice shares a category, bob learns from it, alice edits a word -
+bob sees the edit, alice deletes the category - bob has a copy with the same
+progress.
 
-Тесты: Go — права (bob не может править → 403 `not_owner`), копирование при
-удалении и снятии доступа, коллизия имён; e2e — сценарий из «Готово, когда» с
-двумя контекстами браузера.
+Tests: Go - permissions (bob cannot edit → 403 `not_owner`), copying on
+deletion and on unsharing, name collision; e2e - the scenario from "Done when"
+with two browser contexts.
 
-## Этап 9. Офлайн до конца и настройки
+## Stage 9. Offline to the end and settings
 
-Результат: экраны 12, 13, 24, 29, 30; поведение без сети и на границах
-(истёкшая сессия, старая схема, две вкладки) проверено.
+Result: screens 12, 13, 24, 29, 30; behavior without a network and at the edges
+(expired session, old schema, two tabs) is checked.
 
-- [ ] **Сессия истекла** при непустой очереди: очередь не теряется,
-      показывается экран входа; после входа тем же пользователем отправляется.
-      Вход другим пользователем открывает его базу, чужая очередь лежит до
-      возвращения своего хозяина.
-- [ ] **Sign out:** если очередь не пуста — сначала попытка отправить, без сети
-      — диалог « N answers not synced yet. Sign out anyway?». Выход удаляет
-      базу IndexedDB пользователя, `recall.user` и кэш `recall-images`.
-- [ ] **Старая схема копии:** при смене `schemaVersion` клиента — сначала
-      отправить очередь, затем стереть хранилища и взять полный снимок. Формат
-      действий в очереди меняем только с обратной совместимостью на сервере.
-- [ ] **Обновление приложения:** новый service worker ждёт; плашка «New version
-      — Reload» в Menu, автоперезагрузка только на главном экране и не во время
-      сессии карточек.
-- [ ] **Настройки (13):** тема — только `localStorage`, остальное — в
-      `user_settings` через `PATCH /api/settings` (нужна сеть; без сети
-      переключатели неактивны). Список настроек и допустимые значения — как в
-      спеке и на макете; сервер валидирует диапазоны и отвечает `422 invalid`.
-- [ ] **Экран входа (24):** ошибки «Wrong username or password» и «Too many
-      attempts, try again in N min» (по `Retry-After`); без сети — «No
-      connection».
+- [ ] **Session expired** with a non-empty queue: the queue is not lost, the
+      sign-in screen is shown; after signing in as the same user it is sent.
+      Signing in as another user opens their database, the other queue stays
+      until its owner comes back.
+- [ ] **Sign out:** if the queue is not empty - first try to send it, without a
+      network - the dialog "N answers not synced yet. Sign out anyway?".
+      Signing out deletes the user's IndexedDB database, `recall.user` and the
+      `recall-images` cache.
+- [ ] **Old copy schema:** when the client `schemaVersion` changes - first send
+      the queue, then wipe the stores and take a full snapshot. We change the
+      format of actions in the queue only with backward compatibility on the
+      server.
+- [ ] **App update:** the new service worker waits; a banner "New version -
+      Reload" in Menu, auto reload only on the main screen and not during a
+      card session.
+- [ ] **Settings (13):** theme - only `localStorage`, the rest - in
+      `user_settings` via `PATCH /api/settings` (needs a network; without a
+      network the switches are disabled). The list of settings and allowed
+      values - as in the spec and in the mockup; the server validates ranges
+      and answers `422 invalid`.
+- [ ] **Sign-in screen (24):** errors "Wrong username or password" and "Too
+      many attempts, try again in N min" (by `Retry-After`); without a
+      network - "No connection".
 
-Готово, когда: все пункты выше покрыты e2e и проходят на Chromium и WebKit.
+Done when: all items above are covered by e2e and pass on Chromium and WebKit.
 
-Тесты: e2e — истёкшая сессия с очередью, выход без сети, две вкладки отвечают
-одновременно (одна отправка, обе видят результат), обновление версии.
+Tests: e2e - expired session with a queue, signing out without a network, two
+tabs answer at the same time (one send, both see the result), version update.
 
-## Этап 10. Шлифовка и выпуск
+## Stage 10. Polish and release
 
-Результат: первая версия на сервере, домашний экран iOS, данные в безопасности.
+Result: the first version on the server, the iOS home screen, the data is safe.
 
-- [ ] **Сверка с макетами:** каждый экран 01–39 в обеих темах на ширине 375 и
-      430 px; Playwright-скриншоты ключевых экранов как регрессия.
-- [ ] **Доступность:** контраст текста ≥ 4.5:1 в обеих темах, зона нажатия ≥ 44
-      px, `aria-label` у кнопок-иконок, `prefers-reduced-motion` выключает
-      анимации переворота.
-- [ ] **Производительность:** бандл ≤ 300 КБ gzip; снимок на 5 000 слов ≤ 1 с
-      на применение; холодный запуск с копией ≤ 1 с.
-- [ ] **Безопасность:** прогон чек-листа из раздела «Пользователи и
-      безопасность» спеки (CSP, cookie, CSRF, rate limit, запрет чужих id),
-      `govulncheck` и `npm audit` без high.
-- [ ] **Развёртывание:** образ и compose как в scrawl, том для `recall.db` и
-      бэкапов, пример конфига с пользователями, `README` с установкой и
-      командами `recall hash-password`, `recall backup`, `recall purge-user`.
-      Проверить восстановление из бэкапа на чистом сервере.
-- [ ] **Перенос словаря из ReWord:** экспорт всех категорий из ReWord → импорт
-      в Recall, выборочная проверка 20 слов.
+- [ ] **Check against mockups:** each screen 01-39 in both themes at a width of
+      375 and 430 px; Playwright screenshots of key screens as a regression
+      check.
+- [ ] **Accessibility:** text contrast ≥ 4.5:1 in both themes, tap area ≥ 44
+      px, `aria-label` on icon buttons, `prefers-reduced-motion` turns off the
+      flip animations.
+- [ ] **Performance:** bundle ≤ 300 KB gzip; a snapshot of 5 000 words ≤ 1 s to
+      apply; cold start with a copy ≤ 1 s.
+- [ ] **Security:** go through the checklist from the "Users and security"
+      section of the spec (CSP, cookie, CSRF, rate limit, ban on other users'
+      ids), `govulncheck` and `npm audit` without high.
+- [ ] **Deployment:** image and compose as in scrawl, a volume for `recall.db`
+      and backups, a config example with users, a `README` with installation
+      and the commands `recall hash-password`, `recall backup`,
+      `recall purge-user`. Check restoring from a backup on a clean server.
+- [ ] **Moving the vocabulary from ReWord:** export all categories from ReWord
+      → import into Recall, spot check of 20 words.
 
-Готово, когда: неделю ежедневного пользования с телефона без потери ответов и
-без новых багов уровня «блокирует учёбу».
+Done when: a week of daily use from a phone without lost answers and without
+new bugs of the "blocks learning" level.
 
-## Риски и заранее принятые решения
+## Risks and decisions made in advance
 
-Если при реализации всплывает один из этих случаев — действовать по таблице,
-без обсуждения. Если случай новый и влияет на поведение для пользователя —
-остановиться и спросить; если только на код — решить самому и записать в
+If one of these cases comes up during the work - act by the table, without
+discussion. If the case is new and affects behavior for the user - stop and
+ask; if it affects only the code - decide yourself and write it down in
 `docs/decisions.md`.
 
-| Риск                                                                                       | Решение                                                                                                                     |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| go-fsrs и ts-fsrs дают разные интервалы на одних данных                                    | Своя реализация FSRS-5 в обоих языках (\~150 строк) по общей фикстуре; решается в спайке этапа 0                            |
-| Округление float расходится между Go и JS                                                  | Хранить stability/difficulty округлёнными до 4 знаков, интервал — целые дни, `due` считается из дней, а не из миллисекунд   |
-| Итог клиента и сервера всё же разошёлся                                                    | Прав сервер; клиент принимает карточку из снимка без предупреждения                                                         |
-| iOS удаляет данные сайта после 7 дней без запуска (не для установленных на домашний экран) | `navigator.storage.persist()` при первом входе; потеря копии не страшна — неотправленные ответы можно потерять, это принято |
-| Background Sync нет в Safari                                                               | Отправка при открытии, `online`, `visibilitychange` и по таймеру; Background Sync — только добавка там, где есть            |
-| `speechSynthesis` без греческого голоса на устройстве                                      | Кнопка скрыта, в Settings подсказка про установку голоса в iOS; серверная озвучка — не в v1                                 |
-| Safari не умеет `canvas.toBlob('image/webp')`                                              | Проверять тип полученного Blob; не WebP — сжимать в JPEG q0.85. Сервер принимает оба                                        |
-| В IndexedDB не хватило места (`QuotaExceededError`)                                        | Картинки не кэшировать, текст оставить; тост «Storage full — images offline disabled»                                       |
-| Два устройства ответили на одну карточку офлайн                                            | Применяются оба ответа по `at`, как два повторения; ничего не сливаем                                                       |
-| Часы телефона врут (`at` в будущем)                                                        | Сервер ставит `at = min(at, now)`; `at` старше 30 дней — `rejected`                                                         |
-| Слово изменили онлайн, пока другое устройство учило его офлайн                             | Прогресс применяется к текущей версии слова; удалённое — `skipped`                                                          |
-| Очень большая очередь после долгого офлайна                                                | Пачки по 500, сервер принимает не более 1 МБ тела на запрос                                                                 |
-| Кривые CSV (чужие разделители, cp1251)                                                     | v1 принимает только UTF-8 и `;`; иначе понятная ошибка «File must be UTF-8, semicolon-separated (ReWord format)»            |
+| Risk                                                                                            | Decision                                                                                                                                |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| go-fsrs and ts-fsrs give different intervals on the same data                                   | Our own FSRS-5 implementation in both languages (\~150 lines) with a shared fixture; decided in the stage 0 spike                       |
+| Float rounding differs between Go and JS                                                        | Store stability/difficulty rounded to 4 digits, the interval in whole days, `due` is computed from days, not from milliseconds          |
+| The client and server results still differ                                                      | The server is right; the client takes the card from the snapshot without a warning                                                      |
+| iOS deletes site data after 7 days without a launch (not for apps installed on the home screen) | `navigator.storage.persist()` on the first sign-in; losing the copy is not a big problem - unsent answers can be lost, this is accepted |
+| Safari has no Background Sync                                                                   | Send on open, `online`, `visibilitychange` and by a timer; Background Sync is only an addition where it exists                          |
+| `speechSynthesis` has no Greek voice on the device                                              | The button is hidden, in Settings a hint about installing a voice in iOS; server speech is not in v1                                    |
+| Safari cannot do `canvas.toBlob('image/webp')`                                                  | Check the type of the returned Blob; not WebP - compress to JPEG q0.85. The server accepts both                                         |
+| IndexedDB ran out of space (`QuotaExceededError`)                                               | Do not cache images, keep the text; toast "Storage full - images offline disabled"                                                      |
+| Two devices answered the same card offline                                                      | Both answers are applied by `at`, as two reviews; we do not merge anything                                                              |
+| The phone clock is wrong (`at` in the future)                                                   | The server sets `at = min(at, now)`; `at` older than 30 days - `rejected`                                                               |
+| A word was changed online while another device was learning it offline                          | Progress is applied to the current version of the word; a deleted one - `skipped`                                                       |
+| A very large queue after a long time offline                                                    | Batches of 500, the server accepts no more than 1 MB of body per request                                                                |
+| Broken CSV files (other separators, cp1251)                                                     | v1 accepts only UTF-8 and `;`; otherwise a clear error "File must be UTF-8, semicolon-separated (ReWord format)"                        |
 
-**Что точно не делаем в v1** (не отвлекаться, даже если просто): статистика и
-стрики, Browse flashcards, Hands-free, «share with» конкретному человеку, бэкап
-для пользователя, готовые наборы слов, регистрация, правка словаря без сети,
-оптимизация параметров FSRS по истории, пуш-уведомления.
+**What we surely do not do in v1** (do not get distracted, even if it is easy):
+statistics and streaks, Browse flashcards, Hands-free, "share with" a specific
+person, backup for the user, ready-made word sets, registration, editing the
+vocabulary without a network, optimizing FSRS parameters from the history, push
+notifications.

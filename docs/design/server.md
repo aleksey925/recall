@@ -1,63 +1,65 @@
-# Сервер
+# Server
 
-Как устроены `internal/server` и `internal/auth`.
+How `internal/server` and `internal/auth` are built.
 
-## Маршруты
+## Routes
 
-| Путь                               | Сессия | Что                                    |
-| ---------------------------------- | ------ | -------------------------------------- |
-| `GET /ping`                        | нет    | `pong`, `Cache-Control: no-store`      |
-| `GET /static/<digest>/...`         | нет    | встроенные файлы, кэш на год           |
-| `GET /login`, `POST /login`        | нет    | страница входа и вход формой           |
-| `POST /logout`                     | да     | выход, 204                             |
-| `GET /api/...`                     | да     | чтение, ошибки JSON                    |
-| `POST`, `PATCH`, `DELETE /api/...` | да     | запись: ещё CSRF-токен и тот же Origin |
-| `GET /{path...}`                   | да     | оболочка SPA, без сессии — на вход     |
+| Path                               | Session | What                                          |
+| ---------------------------------- | ------- | --------------------------------------------- |
+| `GET /ping`                        | no      | `pong`, `Cache-Control: no-store`             |
+| `GET /static/<digest>/...`         | no      | embedded files, cached for a year             |
+| `GET /login`, `POST /login`        | no      | login page and form login                     |
+| `POST /logout`                     | yes     | logout, 204                                   |
+| `GET /api/...`                     | yes     | reads, JSON errors                            |
+| `POST`, `PATCH`, `DELETE /api/...` | yes     | writes: also a CSRF token and the same Origin |
+| `GET /{path...}`                   | yes     | SPA shell, without a session - to login       |
 
-`<digest>` — хеш всех встроенных ассетов, считается при старте; другой хеш
-отвечает 404. Поэтому имена файлов в бандле без хеша, а кэш всё равно
-сбрасывается с каждой сборкой.
+`<digest>` is a hash of all embedded assets, computed at start; a different
+hash answers 404. So the file names in the bundle have no hash, but the cache
+is still reset with every build.
 
-## Защита
+## Protection
 
-- Заголовки на любом ответе: строгий CSP (`script-src 'self'`, ничего inline),
+- Headers on every response: strict CSP (`script-src 'self'`, nothing inline),
   `nosniff`, `Referrer-Policy: same-origin`,
   `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: DENY`.
-- Запись требует сессию, заголовок `X-CSRF-Token` и проверку источника
-  (`http.CrossOriginProtection`: `Sec-Fetch-Site` или `Origin`). Вход формой —
-  только проверку источника.
-- Тело JSON — до 1 МБ, больше — 413 `too_large`. Неизвестные поля в JSON — 400
-  `validation`.
+- A write needs a session, the `X-CSRF-Token` header and an origin check
+  (`http.CrossOriginProtection`: `Sec-Fetch-Site` or `Origin`). Form login
+  needs only the origin check.
+- JSON body - up to 1 MB, a bigger one - 413 `too_large`. Unknown fields in
+  JSON - 400 `validation`.
 
-## Сессия
+## Session
 
-- Кука `recall_session`, на HTTPS — `__Host-recall_session` (HTTPS — это TLS
-  или `X-Forwarded-Proto: https` от прокси; `--auth.secure` задаёт явно).
-  HttpOnly, SameSite=Lax, срок `--auth.session-ttl`.
-- Значение: имя, срок, случайный nonce и HMAC-SHA256. В HMAC входит хеш пароля
-  пользователя: смена пароля или удаление пользователя из конфига обрывает его
-  сессии.
-- Скользящий срок: если до конца меньше половины, ответ перевыпускает куку с
-  тем же nonce.
-- CSRF-токен = HMAC от nonce сессии. Он один на всю сессию и не меняется при
-  перевыпуске куки; клиент берёт его из `GET /api/me`.
-- Ключ подписи — `--auth.secret-file` (по умолчанию `<data-dir>/session.key`),
-  права 0600, создаётся при первом старте.
+- Cookie `recall_session`, on HTTPS - `__Host-recall_session` (HTTPS means TLS
+  or `X-Forwarded-Proto: https` from a proxy; `--auth.secure` sets it
+  explicitly). HttpOnly, SameSite=Lax, lifetime `--auth.session-ttl`.
+- Value: name, expiry, a random nonce and HMAC-SHA256. The HMAC includes the
+  hash of the user's password: changing the password or removing the user from
+  the config ends their sessions.
+- Sliding expiry: if less than half is left, the response reissues the cookie
+  with the same nonce.
+- CSRF token = HMAC of the session nonce. It is one for the whole session and
+  does not change when the cookie is reissued; the client takes it from
+  `GET /api/me`.
+- The signing key is `--auth.secret-file` (by default
+  `<data-dir>/session.key`), permissions 0600, created at the first start.
 
-## Вход
+## Login
 
-- Ограничение частоты — по IP и по имени, как в scrawl: 5 попыток сразу, потом
-  одна в 12 секунд; после 10 неудач — блокировка на 15 минут. Ответ 429 с
-  `Retry-After` и текстом «Too many attempts, try again in N min».
-- Первый вход создаёт строку `user_settings`.
-- После входа — редирект на `from`, если это путь этого же сайта.
+- Rate limiting - by IP and by name, as in scrawl: 5 attempts at once, then one
+  every 12 seconds; after 10 failures - a block for 15 minutes. Response 429
+  with `Retry-After` and the text "Too many attempts, try again in N min".
+- The first login creates a `user_settings` row.
+- After login - a redirect to `from`, if it is a path on the same site.
 
-## Ошибки API
+## API errors
 
-Всегда `{"error": {"code", "message", "field"?}}`. Ошибки `store` переводятся в
-коды спеки в одном месте — `fail` в `internal/server/api.go`.
+Always `{"error": {"code", "message", "field"?}}`. `store` errors are mapped to
+the spec's codes in one place - `fail` in `internal/server/api.go`.
 
-## Ответы записи
+## Write responses
 
-Каждый записывающий ответ несёт `changes` — строки этой транзакции в формате
-снимка (`tx.Changes`), чтобы клиент сразу записал их в локальную копию.
+Every write response carries `changes` - the rows of this transaction in the
+snapshot format (`tx.Changes`), so that the client writes them into the local
+copy at once.

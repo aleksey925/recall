@@ -1,64 +1,67 @@
-# Хранилище
+# Storage
 
-Как устроены `internal/db` и `internal/store` и какие правила они держат.
+How `internal/db` and `internal/store` are built and which rules they keep.
 
-## База
+## Database
 
-- Один файл `${DATA_DIR}/recall.db`, драйвер `modernc.org/sqlite`
+- One file `${DATA_DIR}/recall.db`, driver `modernc.org/sqlite`
   ([ADR 1](../adr/0001-sqlite-driver.md)).
-- Два пула: запись (`W`, одно соединение, `_txlock=immediate`, то есть каждая
-  транзакция — `BEGIN IMMEDIATE`) и чтение (`R`, четыре соединения,
-  `query_only`). Прагмы ставятся в DSN, поэтому действуют на каждом соединении.
-- Миграции — `internal/db/migrations/NNNN_*.sql`, номер в
-  `PRAGMA user_version`. Каждая в своей транзакции. Перед миграцией базы, у
-  которой версия больше нуля, сервер делает копию `recall.db.pre-<N>` через
-  `VACUUM INTO`. База новее бинаря — отказ стартовать.
-- Бэкап — `VACUUM INTO`: командой `recall backup --to` и фоновой задачей в
-  `${DATA_DIR}/backups/recall-<время UTC>.db` с ротацией `--backup.keep`.
+- Two pools: write (`W`, one connection, `_txlock=immediate`, that is, every
+  transaction is `BEGIN IMMEDIATE`) and read (`R`, four connections,
+  `query_only`). Pragmas are set in the DSN, so they work on every connection.
+- Migrations are `internal/db/migrations/NNNN_*.sql`, the number is in
+  `PRAGMA user_version`. Each one runs in its own transaction. Before migrating
+  a database whose version is greater than zero, the server makes a copy
+  `recall.db.pre-<N>` with `VACUUM INTO`. A database newer than the binary -
+  the server refuses to start.
+- Backup is `VACUUM INTO`: with the `recall backup --to` command and with a
+  background job into `${DATA_DIR}/backups/recall-<UTC time>.db` with rotation
+  by `--backup.keep`.
 
-## Запись и rev
+## Writes and rev
 
-- Любая запись идёт через `Store.Tx(ctx, fn)`. Транзакция первым делом
-  увеличивает `meta.rev` и держит новое значение в `tx.Rev()`; каждая
-  изменённая строка получает этот `rev`. Откат возвращает и счётчик.
-- Методы записи живут на `*Tx`, поэтому несколько операций (импорт, копирование
-  категории) складываются в одну транзакцию и один `rev`.
-- `tx.Changes(user)` — строки этой транзакции в формате снимка; их отдаёт
-  каждый записывающий ответ.
+- Every write goes through `Store.Tx(ctx, fn)`. The transaction first of all
+  increases `meta.rev` and keeps the new value in `tx.Rev()`; every changed row
+  gets this `rev`. A rollback also returns the counter.
+- Write methods live on `*Tx`, so several operations (import, category copy) go
+  into one transaction and one `rev`.
+- `tx.Changes(user)` - the rows of this transaction in the snapshot format;
+  every write response returns them.
 
-## Доступ
+## Access
 
-- Каждый метод принимает имя пользователя первым аргументом.
-- Читать категорию можно, если она базовая (`owner IS NULL`), расшаренная или
-  своя, и не удалена. Писать — только в свою.
-- Нечитаемое — `ErrNotFound`, читаемое, но чужое — `ErrNotOwner`. Перенос или
-  копия слова в чужую категорию — `ErrNotFound`: человек выбирает цель только
-  из своих.
-- Проверка в одном месте: `ReadableCategory`, `OwnCategory`, `ReadableWord`,
+- Every method takes the user name as the first argument.
+- A category can be read if it is built-in (`owner IS NULL`), shared or own,
+  and not deleted. Writing is allowed only to an own one.
+- Unreadable - `ErrNotFound`, readable but someone else's - `ErrNotOwner`.
+  Moving or copying a word to someone else's category - `ErrNotFound`: a person
+  chooses the target only from their own.
+- The check is in one place: `ReadableCategory`, `OwnCategory`, `ReadableWord`,
   `OwnWord`.
 
-## Удаление
+## Deletion
 
-- Мягкое: `deleted_at` и новый `rev`. Слово уносит карточки всех пользователей,
-  категория — свои слова, их карточки и строки `study_set` (`removed = 1`).
-- Методы удаления, очистки и сброса возвращают `Removed` — что именно ушло; это
-  и есть содержимое записи `undo_log`.
-- Раз в сутки `Cleanup` стирает строки, удалённые больше 30 дней назад, все
-  надгробия `study_set`, непривязанные картинки старше суток и просроченные
-  записи `undo_log`. `meta.min_rev` поднимается до самого большого `rev` среди
-  стёртых строк: клиент с `since` меньше него получит полный снимок.
+- Soft: `deleted_at` and a new `rev`. A word takes with it the cards of all
+  users, a category takes its words, their cards and the `study_set` rows
+  (`removed = 1`).
+- Delete, clear and reset methods return `Removed` - what exactly was removed;
+  this is the content of the `undo_log` record.
+- Once a day `Cleanup` erases rows deleted more than 30 days ago, all
+  `study_set` tombstones, unattached images older than one day and expired
+  `undo_log` records. `meta.min_rev` is raised to the largest `rev` among the
+  erased rows: a client with `since` lower than it gets a full snapshot.
 
-## Снимок
+## Snapshot
 
-`Snapshot(user, since)` читает всё в одной транзакции чтения.
+`Snapshot(user, since)` reads everything in one read transaction.
 
-- Полный (`since < 0`, `since < min_rev` или `since > rev`): настройки, все
-  читаемые категории со словами, свои живые `study_set` и карточки.
-- Дельта: строки с `rev` в `(since, rev]`; удалённые приходят только ключом и
-  `deleted: true`. Категория, которая стала нечитаемой (удалена, снята с
-  шаринга), приходит как удалённая — её слова и карточки клиент удаляет сам.
-  Если категория изменилась (например, её только что расшарили), приходят все
-  её живые слова, даже со старым `rev`.
-- Свои расшаренные категории приходят в каждой дельте с полем `learners` —
-  числом других людей, которые её учат: оно меняется без изменения самой
-  категории.
+- Full (`since < 0`, `since < min_rev` or `since > rev`): settings, all
+  readable categories with words, own live `study_set` and cards.
+- Delta: rows with `rev` in `(since, rev]`; deleted ones come only as a key and
+  `deleted: true`. A category that became unreadable (deleted, unshared) comes
+  as deleted - the client deletes its words and cards itself. If a category
+  changed (for example, it was just shared), all its live words come, even with
+  an old `rev`.
+- Own shared categories come in every delta with the `learners` field - the
+  number of other people who learn it: it changes without a change to the
+  category itself.

@@ -1,85 +1,90 @@
-# Фронтенд
+# Frontend
 
-Как устроен `web/`: сборка, запуск, локальная копия, очередь действий, service
-worker и темы.
+How `web/` is built: the build, the startup, the local copy, the action queue,
+the service worker and themes.
 
-## Сборка
+## Build
 
-- `make ui` = `npm run build` в `web/`: проверка типов, Vite-сборка приложения
-  в `internal/server/assets/app/`, сборка service worker в
-  `internal/server/assets/sw/sw.js` и иконки PWA из
-  `internal/server/assets/logo.svg` (`web/icons.ts`). Результат коммитится.
-- Имена файлов без хеша; версию задаёт путь `/static/<digest>/`
-  ([сервер](server.md)).
-- `themes.css` собирает плагин `web/vite.themes.ts` из
-  `internal/theme/themes/*.json`; он же отказывает, если у тем разный набор
-  токенов (Go-тест в `internal/theme` проверяет то же самое).
+- `make ui` = `npm run build` in `web/`: type check, Vite build of the app into
+  `internal/server/assets/app/`, build of the service worker into
+  `internal/server/assets/sw/sw.js` and PWA icons from
+  `internal/server/assets/logo.svg` (`web/icons.ts`). The result is committed.
+- File names have no hash; the version is set by the path `/static/<digest>/`
+  ([server](server.md)).
+- `themes.css` is built by the `web/vite.themes.ts` plugin from
+  `internal/theme/themes/*.json`; it also fails if the themes have different
+  sets of tokens (a Go test in `internal/theme` checks the same thing).
 
-## Темы
+## Themes
 
-- Каждый токен темы — переменная `--recall-<ключ>`. Светлая тема — по
-  умолчанию, тёмная — под `[data-recall-theme=dark]` и под
-  `prefers-color-scheme: dark`, если атрибута нет (режим Auto).
-- Выбор хранится в `localStorage` (`recall.theme`), до первой отрисовки его
-  ставит `internal/server/assets/boot/theme.js` — обычный скрипт из `<head>`
-  (inline-скрипты запрещены CSP).
-- Смена темы меняет атрибут, `theme-color` и схему Mantine без перезагрузки.
-- Компоненты Mantine перекрашены через `cssVariablesResolver`: их переменные
-  ссылаются на `--recall-*`.
+- Every theme token is a `--recall-<key>` variable. The light theme is the
+  default, the dark one is under `[data-recall-theme=dark]` and under
+  `prefers-color-scheme: dark` if there is no attribute (Auto mode).
+- The choice is stored in `localStorage` (`recall.theme`); before the first
+  paint it is set by `internal/server/assets/boot/theme.js` - a normal script
+  from `<head>` (inline scripts are forbidden by CSP).
+- Changing the theme changes the attribute, `theme-color` and the Mantine
+  scheme without a reload.
+- Mantine components are recolored through `cssVariablesResolver`: their
+  variables refer to `--recall-*`.
 
-## Запуск
+## Startup
 
-1. Есть `recall.user` в `localStorage` и копия этого пользователя в IndexedDB с
-   `rev` — приложение показывается сразу, а в фоне идут `GET /api/me` (401 — на
-   вход; другой пользователь — перезагрузка с его копией) и синхронизация.
-2. Копии нет — `GET /api/me` (401 — на `/login?from=...`), полный снимок с
-   индикатором загрузки, `navigator.storage.persist()`.
+1. There is `recall.user` in `localStorage` and a copy of this user in
+   IndexedDB with `rev` - the app is shown at once, and in the background go
+   `GET /api/me` (401 - to login; another user - a reload with their copy) and
+   sync.
+2. There is no copy - `GET /api/me` (401 - to `/login?from=...`), a full
+   snapshot with a loading indicator, `navigator.storage.persist()`.
 
-## Локальная копия
+## Local copy
 
-- IndexedDB `recall-<имя>`: `meta` (`rev`, `csrf`), `settings`, `categories`,
-  `words` (индекс `category_id`), `study_set`, `cards` (ключ
-  `[word_id, direction]`, индекс `word_id`), `queue` (по порядку добавления).
-- В IndexedDB лежит только то, что прислал сервер, плюс очередь. Это нужно для
-  сохранности; экраны читают копию из памяти (`LocalCopy`), а не из IndexedDB:
-  слов немного, десятки тысяч — это единицы мегабайт.
-- `LocalCopy` хранит серверные карточки и `study_set` отдельно и строит из них
-  видимое состояние, заново применяя к ним действия из очереди. Поэтому дельта
-  от сервера не «откатывает» на экране ещё не отправленные ответы, а
-  применённое не применяется дважды.
-- `applySnapshot` пишет снимок одной транзакцией: при `full` всё, кроме
-  очереди, заменяется; удалённая категория уносит свои слова, карточки и строку
-  `study_set`.
-- Хуки (`useLocal`, `useCategories`, `useWords`, `useCards`, `useSettings`,
-  `useSyncState`) читают копию через `useSyncExternalStore`; каждое изменение
-  даёт новую версию состояния.
+- IndexedDB `recall-<name>`: `meta` (`rev`, `csrf`), `settings`, `categories`,
+  `words` (index `category_id`), `study_set`, `cards` (key
+  `[word_id, direction]`, index `word_id`), `queue` (in the order of adding).
+- IndexedDB holds only what the server sent, plus the queue. This is for
+  safety; screens read the copy from memory (`LocalCopy`), not from IndexedDB:
+  there are not many words, tens of thousands are a few megabytes.
+- `LocalCopy` keeps server cards and `study_set` separately and builds the
+  visible state from them by applying the queue actions to them again. So a
+  delta from the server does not "roll back" answers on the screen that are not
+  sent yet, and what is already applied is not applied twice.
+- `applySnapshot` writes a snapshot in one transaction: with `full` everything
+  except the queue is replaced; a deleted category takes with it its words,
+  cards and `study_set` row.
+- Hooks (`useLocal`, `useCategories`, `useWords`, `useCards`, `useSettings`,
+  `useSyncState`) read the copy through `useSyncExternalStore`; every change
+  gives a new version of the state.
 
-## Очередь и синхронизация
+## Queue and sync
 
-- Действие сразу меняет копию в памяти, ложится в очередь IndexedDB и через
-  секунду (склейка) уходит на сервер.
-- Отправка — пачками по 500 под `navigator.locks.request('recall-sync')`, затем
-  дельта-снимок. Ответ сервера (`changes`) записывается в копию, принятые
-  действия уходят из очереди.
-- Повторы при ошибке сети или 5xx: 5 с, 15 с, 60 с, дальше раз в 5 минут. 403
-  `csrf` — новый токен из `/api/me` и один повтор. 401 — очередь ждёт входа.
-- Триггеры: после действия, событие `online`, возврат на вкладку, раз в 5
-  минут.
-- Онлайн ли мы — по ответу `/ping` за 3 секунды, не по `navigator.onLine`.
-- Другие вкладки узнают об изменениях через `BroadcastChannel('recall')` и
-  перечитывают копию из IndexedDB.
-- Правки словаря идут отдельными запросами; их `changes` записываются в копию
-  без смены её `rev`.
+- An action changes the copy in memory at once, goes into the IndexedDB queue
+  and after one second (batching) goes to the server.
+- Sending - in batches of 500 under `navigator.locks.request('recall-sync')`,
+  then a delta snapshot. The server response (`changes`) is written into the
+  copy, accepted actions leave the queue.
+- Retries on a network error or 5xx: 5 s, 15 s, 60 s, then once every 5
+  minutes. 403 `csrf` - a new token from `/api/me` and one retry. 401 - the
+  queue waits for login.
+- Triggers: after an action, the `online` event, return to the tab, once every
+  5 minutes.
+- Whether we are online is decided by a `/ping` answer within 3 seconds, not by
+  `navigator.onLine`.
+- Other tabs learn about changes through `BroadcastChannel('recall')` and
+  reread the copy from IndexedDB.
+- Vocabulary edits go as separate requests; their `changes` are written into
+  the copy without changing its `rev`.
 
 ## Service worker
 
-- `/sw.js` отдаёт сервер: в начале файла `self.recallOffline` — номер сборки,
-  адрес оболочки и список всех ассетов.
-- Установка кладёт весь список в кэш `recall-app-<build>` целиком или ничего.
-  Первая установка активируется сразу; новая версия ждёт, пока приложение не
-  попросит её включиться. Предыдущий кэш живёт, пока есть старые вкладки.
-- `/static/` — из кэша; `/api/images/` — кэш `recall-images`; остальное `/api/`
-  — только сеть.
-- Навигация: если на устройстве есть данные пользователя (метка
-  `/__recall/signed-in` в кэше `recall-state`, её ставит приложение), сразу
-  отдаётся оболочка из кэша; иначе сеть, а без сети — оболочка.
+- `/sw.js` is served by the server: at the start of the file
+  `self.recallOffline` - the build number, the shell address and the list of
+  all assets.
+- Install puts the whole list into the `recall-app-<build>` cache, all or
+  nothing. The first install activates at once; a new version waits until the
+  app asks it to turn on. The previous cache lives while there are old tabs.
+- `/static/` - from the cache; `/api/images/` - the `recall-images` cache; the
+  rest of `/api/` - network only.
+- Navigation: if the device has the user's data (the `/__recall/signed-in` mark
+  in the `recall-state` cache, set by the app), the shell from the cache is
+  served at once; otherwise the network, and without a network - the shell.

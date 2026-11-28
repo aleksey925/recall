@@ -1,38 +1,39 @@
-# 3. Офлайн-первый клиент, сервер — источник истины
+# 3. Offline-first client, the server is the source of truth
 
-Статус: принято.
+Status: accepted.
 
-## Контекст
+## Context
 
-Учить слова нужно и без сети (метро, самолёт), а человек не должен ждать ответа
-сервера после каждой карточки. При этом данные живут на сервере, и несколько
-устройств одного человека должны сходиться к одному состоянию.
+People need to learn words without a network too (subway, plane), and a person
+should not wait for a server answer after each card. At the same time the data
+lives on the server, and several devices of one person must come to one state.
 
-## Решение
+## Decision
 
-- Клиент держит локальную копию в IndexedDB: настройки, все доступные категории
-  со словами, свои карточки и `study_set`. Все экраны читают только её.
-- Ответы и другие действия обучения сразу меняют копию и ложатся в очередь;
-  очередь уходит на сервер пачками (`POST /api/actions`).
-- Сервер применяет действия своим FSRS от своего текущего состояния и
-  возвращает изменённые строки; клиент пишет их поверх своих. При расхождении
-  прав сервер.
-- Копия обновляется дельтой по глобальному счётчику `rev`
+- The client keeps a local copy in IndexedDB: settings, all available
+  categories with words, own cards and `study_set`. All screens read only this
+  copy.
+- Answers and other learning actions change the copy at once and go into a
+  queue; the queue goes to the server in batches (`POST /api/actions`).
+- The server applies the actions with its own FSRS from its own current state
+  and returns the changed rows; the client writes them over its own. If they
+  differ, the server wins.
+- The copy is updated with a delta by the global counter `rev`
   (`GET /api/offline/snapshot?since=`).
-- Правки словаря (слова, категории, импорт) идут только онлайн, отдельными
-  запросами.
+- Vocabulary edits (words, categories, import) go only online, as separate
+  requests.
 
-## Отвергнутые варианты
+## Rejected options
 
-- Только онлайн: нельзя учиться без сети и каждый ответ ждёт сервер.
-- Клиент — источник истины и синхронизирует итоговые состояния: два устройства
-  перетирали бы прогресс друг друга, и сервер не мог бы проверять данные.
-- CRDT или полноценная репликация: слишком сложно для нескольких пользователей
-  и одного SQLite.
+- Online only: you cannot learn without a network, and every answer waits for
+  the server.
+- The client is the source of truth and syncs final states: two devices would
+  overwrite each other's progress, and the server could not check the data.
+- CRDT or full replication: too complex for a few users and one SQLite.
 
-## Последствия
+## Consequences
 
-- FSRS и применение действий существуют в двух копиях (Go и TS) с общими
-  фикстурами.
-- Действие со старым `at` с другого устройства применяется поверх текущего
-  состояния: небольшая неточность принята.
+- FSRS and applying actions exist in two copies (Go and TS) with shared
+  fixtures.
+- An action with an old `at` from another device is applied on top of the
+  current state: a small inaccuracy is accepted.

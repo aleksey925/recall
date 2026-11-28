@@ -1,56 +1,59 @@
-# 2. Своя реализация FSRS-5 в Go и TypeScript и свой разброс сроков
+# 2. Own FSRS-5 implementation in Go and TypeScript and own interval spread
 
-Статус: принято.
+Status: accepted.
 
-## Контекст
+## Context
 
-Ответ на карточку считается и на устройстве (офлайн), и на сервере, и итог
-должен совпадать. Спека предлагала `go-fsrs` v3 на сервере и `ts-fsrs` в
-браузере. План требовал проверить на этапе 0, что они совпадают: 200 случайных
-цепочек ответов со временем, одни веса, разброс выключен, допуск 1e-6 по
-stability и difficulty и ноль по интервалу.
+An answer on a card is computed both on the device (offline) and on the server,
+and the result must match. The spec proposed `go-fsrs` v3 on the server and
+`ts-fsrs` in the browser. The plan required checking at stage 0 that they
+match: 200 random answer chains with time, the same weights, spread turned off,
+tolerance 1e-6 for stability and difficulty and zero for the interval.
 
-Итог проверки (2171 ответ, Again/Hard/Good/Easy, долгосрочный режим):
+Result of the check (2171 answers, Again/Hard/Good/Easy, long-term mode):
 
-| Сравнение                                   | Интервал не совпал | Макс. разница stability |
-| ------------------------------------------- | ------------------ | ----------------------- |
-| go-fsrs 3.3.1 и ts-fsrs 4.7.1 (FSRS-5)      | 953 ответа         | 31.7                    |
-| go-fsrs 3.3.1 и ts-fsrs 6.0.1 (веса FSRS-5) | 953 ответа         | 31.7                    |
-| то же, но все промежутки — целые сутки      | 0                  | 1.3e-4                  |
+| Comparison                                       | Interval did not match | Max. stability difference |
+| ------------------------------------------------ | ---------------------- | ------------------------- |
+| go-fsrs 3.3.1 and ts-fsrs 4.7.1 (FSRS-5)         | 953 answers            | 31.7                      |
+| go-fsrs 3.3.1 and ts-fsrs 6.0.1 (FSRS-5 weights) | 953 answers            | 31.7                      |
+| the same, but all gaps are whole days            | 0                      | 1.3e-4                    |
 
-Причины две: библиотеки по-разному считают число прошедших дней, когда
-промежуток не кратен суткам, и `ts-fsrs` округляет stability и difficulty до 8
-знаков на каждом шаге, а `go-fsrs` нет. Обе причины спрятаны внутри библиотек.
-Кроме того, последние версии обеих библиотек уже перешли на FSRS-6 (21 вес), а
-v3 и ветка 4.x — устаревшие.
+There are two reasons: the libraries count the number of elapsed days
+differently when the gap is not a whole number of days, and `ts-fsrs` rounds
+stability and difficulty to 8 digits at every step, while `go-fsrs` does not.
+Both reasons are hidden inside the libraries. Also, the latest versions of both
+libraries have already moved to FSRS-6 (21 weights), and v3 and the 4.x branch
+are outdated.
 
-## Решение
+## Decision
 
-Пишем FSRS-5 сами, в двух копиях: `internal/srs/fsrs.go` и
-`web/src/srs/fsrs.ts`, около 150 строк каждая. Формулы — как в `go-fsrs` v3 в
-долгосрочном режиме (без коротких шагов внутри дня), веса FSRS-5 по умолчанию,
-целевая запоминаемость 0.9. Веса лежат в `testdata/fsrs_params.json`.
+We write FSRS-5 ourselves, in two copies: `internal/srs/fsrs.go` and
+`web/src/srs/fsrs.ts`, about 150 lines each. The formulas are as in `go-fsrs`
+v3 in long-term mode (no short steps within a day), default FSRS-5 weights,
+target retention 0.9. The weights are in `testdata/fsrs_params.json`.
 
-- Прошедшие дни = `floor((at - last_review) / 86400)` по Unix-секундам.
-- Интервал считается из stability до округления, потом stability и difficulty
-  округляются до 4 знаков и в таком виде хранятся.
-- Разброс сроков библиотек не используем. Свой детерминированный разброс
-  (FNV-1a от «имя:word_id:direction:reps») добавляется на этапе «Изучение».
+- Elapsed days = `floor((at - last_review) / 86400)` in Unix seconds.
+- The interval is computed from stability before rounding, then stability and
+  difficulty are rounded to 4 digits and stored in that form.
+- We do not use the libraries' interval spread. Our own deterministic spread
+  (FNV-1a of "name:word_id:direction:reps") is added at the "Learning" stage.
 
-Реализация на Go без округления проверена против `go-fsrs` 3.3.1 на тех же 2171
-ответах: разница ровно 0 и в состоянии, и в интервале. Фикстура
-`testdata/srs.json` (60 цепочек Again/Good со временем) записана этой
-реализацией и проходит и в Go, и в vitest.
+The Go implementation without rounding was checked against `go-fsrs` 3.3.1 on
+the same 2171 answers: the difference is exactly 0 both in the state and in the
+interval. The fixture `testdata/srs.json` (60 Again/Good chains with time) was
+written by this implementation and passes both in Go and in vitest.
 
-## Отвергнутые варианты
+## Rejected options
 
-- `go-fsrs` + `ts-fsrs`: не совпадают, см. таблицу.
-- Обёртка, которая выравнивает время до суток перед вызовом библиотек: остаётся
-  разница округления 1.3e-4, и любое обновление библиотеки может молча поменять
-  сроки.
-- FSRS-6: спека и план фиксируют FSRS-5; переход — отдельное решение.
+- `go-fsrs` + `ts-fsrs`: they do not match, see the table.
+- A wrapper that aligns time to whole days before calling the libraries: a
+  rounding difference of 1.3e-4 is left, and any library update can silently
+  change the intervals.
+- FSRS-6: the spec and the plan fix FSRS-5; moving to it is a separate
+  decision.
 
-## Последствия
+## Consequences
 
-- Обновление алгоритма — наша работа в двух языках; фикстура ловит расхождение.
-- `go-fsrs` и `ts-fsrs` не входят в зависимости.
+- Updating the algorithm is our work in two languages; the fixture catches a
+  mismatch.
+- `go-fsrs` and `ts-fsrs` are not dependencies.

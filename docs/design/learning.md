@@ -1,67 +1,73 @@
-# Обучение
+# Learning
 
-Как считаются ответы и строятся очереди. Правила одинаковы в Go
-(`internal/srs`) и TS (`web/src/srs`, `web/src/learn`); обе стороны проверяются
-фикстурами `testdata/srs.json` и `testdata/actions.json`.
+How answers are computed and queues are built. The rules are the same in Go
+(`internal/srs`) and TS (`web/src/srs`, `web/src/learn`); both sides are
+checked with the fixtures `testdata/srs.json` and `testdata/actions.json`.
 
-## FSRS и срок
+## FSRS and due date
 
-- FSRS-5 своей реализации ([ADR 2](../adr/0002-own-fsrs.md)). Got it = Good,
+- FSRS-5, own implementation ([ADR 2](../adr/0002-own-fsrs.md)). Got it = Good,
   Missed it = Again.
-- Срок: `due_at = at + дни × 86400`, где дни — интервал FSRS после разброса.
-- Разброс: для интервала от 3 дней сдвиг в пределах `max(1, ⌊5% интервала⌋)`
-  дней; число — FNV-1a (32 бита) от `имя:word_id:direction:reps` по модулю
-  `2·сдвиг+1`. `reps` — значение до ответа.
-- Mastered: интервал до разброса не меньше `mastered_days` и ответ Got it.
-  Такая карточка теряет срок и больше не показывается.
+- Due date: `due_at = at + days × 86400`, where days is the FSRS interval after
+  the spread.
+- Spread: for an interval of 3 days or more, a shift within
+  `max(1, ⌊5% of interval⌋)` days; the number is FNV-1a (32 bits) of
+  `name:word_id:direction:reps` modulo `2·shift+1`. `reps` is the value before
+  the answer.
+- Mastered: the interval before the spread is not less than `mastered_days` and
+  the answer is Got it. Such a card loses its due date and is not shown any
+  more.
 
-## Действия
+## Actions
 
-Применитель — одна функция на каждой стороне:
-`Apply(state, action, rules, world) → (change, applied)`. `change` — строки до
-и после действия; сервер хранит его в `actions.prev_json`, клиент держит в
-памяти на время сессии (для Undo).
+The applier is one function on each side:
+`Apply(state, action, rules, world) → (change, applied)`. `change` is the rows
+before and after the action; the server stores it in `actions.prev_json`, the
+client keeps it in memory for the session (for Undo).
 
-| Действие       | Что делает                                                                                                                                                                                                                        | Когда skipped                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `got`          | нет карточки, `queued` или `paused` и направление `fwd` → прямая карточка в review (первая оценка Good, `reps = 0`); review → Good, `reps + 1`; первый такой ответ по `fwd` создаёт `rev` со сроком `at + 1 день` и без stability | карточка mastered или known; слово недоступно         |
-| `missed`       | review → Again, `lapses + 1`                                                                                                                                                                                                      | карточки нет или она не в review                      |
-| `known`        | обе карточки → `known`, без срока                                                                                                                                                                                                 | слово недоступно                                      |
-| `reset`        | обе карточки удаляются                                                                                                                                                                                                            | карточек нет                                          |
-| `start`        | прямая карточка → `queued`, `priority = at`                                                                                                                                                                                       | у слова уже есть прогресс                             |
-| `pause`        | прямая карточка → `paused`                                                                                                                                                                                                        | у слова уже есть прогресс                             |
-| `study_add`    | категория в study_set с `added_at = at`                                                                                                                                                                                           | уже там; категория недоступна                         |
-| `study_remove` | категория уходит из study_set                                                                                                                                                                                                     | её там нет                                            |
-| `undo`         | строки отменяемого действия возвращаются к «до»                                                                                                                                                                                   | строки изменились после него; действие не применялось |
+| Action         | What it does                                                                                                                                                                                                                    | When skipped                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `got`          | no card, `queued` or `paused` and direction `fwd` → forward card to review (first rating Good, `reps = 0`); review → Good, `reps + 1`; the first such answer on `fwd` creates `rev` with due date `at + 1 day` and no stability | card is mastered or known; word is not available  |
+| `missed`       | review → Again, `lapses + 1`                                                                                                                                                                                                    | no card or it is not in review                    |
+| `known`        | both cards → `known`, no due date                                                                                                                                                                                               | word is not available                             |
+| `reset`        | both cards are deleted                                                                                                                                                                                                          | no cards                                          |
+| `start`        | forward card → `queued`, `priority = at`                                                                                                                                                                                        | the word already has progress                     |
+| `pause`        | forward card → `paused`                                                                                                                                                                                                         | the word already has progress                     |
+| `study_add`    | category into study_set with `added_at = at`                                                                                                                                                                                    | already there; category is not available          |
+| `study_remove` | category leaves study_set                                                                                                                                                                                                       | it is not there                                   |
+| `undo`         | rows of the undone action return to "before"                                                                                                                                                                                    | rows changed after it; the action was not applied |
 
-Обратная карточка без stability при первом ответе получает первую оценку FSRS.
+A reverse card without stability gets the first FSRS rating on its first
+answer.
 
-## Сервер
+## Server
 
-`POST /api/actions`: до 500 действий; `at` позже чем на 5 минут вперёд или
-старше 30 дней заменяется временем приёма; порядок — по `at`, при равенстве —
-как в пачке. Известный `id` отвечает прежним `result` и ничего не меняет. Всё в
-одной транзакции; ответ — `results` и `changes`.
+`POST /api/actions`: up to 500 actions; `at` more than 5 minutes ahead or older
+than 30 days is replaced with the time of receipt; order is by `at`, for equal
+values - as in the batch. A known `id` answers with the earlier `result` and
+changes nothing. Everything is in one transaction; the response is `results`
+and `changes`.
 
-## Клиент
+## Client
 
-- Копия в памяти строится из строк сервера и действий очереди
-  ([фронтенд](frontend.md)).
-- Undo в сессии: действие ещё в очереди и не отправляется — оно просто уходит
-  из очереди; иначе в очередь ставится `undo`.
+- The copy in memory is built from the server rows and the queue actions
+  ([frontend](frontend.md)).
+- Undo in a session: if the action is still in the queue and not being sent, it
+  just leaves the queue; otherwise `undo` is put into the queue.
 
-## Очереди на сегодня
+## Queues for today
 
-- День начинается в 04:00 по времени устройства.
-- Learn new: `queued` по убыванию `priority`, потом слова без карточек из
-  категорий study_set — по `added_at` категории, внутри по `created_at`.
-- «Learned today» — прямые карточки, которые сегодня получили первый Got it:
-  `reps = 0`, `lapses = 0`, `last_review` после начала дня, состояние review
-  или mastered.
-- Review: карточки review со сроком до конца дня из категорий study_set
-  (обратные — только при review_both_ways). Сначала самые просроченные дни,
-  внутри дня — перемешивание от случайного числа сессии; две карточки одного
-  слова не идут подряд, если есть другая карточка.
-- Mixed: одно новое слово после каждых трёх повторений, пока не набрана цель.
-- Show again: слово возвращается через 4 карточки. Missed it в Review: ещё один
-  показ в конце сессии, только тренировка, на сервер не уходит.
+- The day starts at 04:00 device time.
+- Learn new: `queued` by `priority` descending, then words without cards from
+  study_set categories - by the category's `added_at`, inside it by
+  `created_at`.
+- "Learned today" - forward cards that got their first Got it today:
+  `reps = 0`, `lapses = 0`, `last_review` after the start of the day, state
+  review or mastered.
+- Review: review cards due before the end of the day from study_set categories
+  (reverse ones - only with review_both_ways). The most overdue days go first,
+  inside a day - a shuffle from the session's random number; two cards of the
+  same word do not go one after another if there is another card.
+- Mixed: one new word after every three reviews, until the goal is reached.
+- Show again: the word comes back after 4 cards. Missed it in Review: one more
+  showing at the end of the session, practice only, not sent to the server.

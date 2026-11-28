@@ -1,120 +1,124 @@
 # Recall
 
-Веб-приложение (PWA, mobile-first, iOS-стиль) для заучивания слов любого языка
-карточками с интервальными повторениями (FSRS) в обе стороны. Go-бэкенд +
-SQLite, фронт на React, офлайн всегда включён. Интерфейс на английском,
-переводы — на родной язык пользователя.
+A web app (PWA, mobile-first, iOS style) for learning words of any language
+with flashcards and spaced repetition (FSRS) in both directions. Go backend +
+SQLite, React frontend, offline mode is always on. The interface is in English,
+translations are in the user's native language.
 
-## Источники правды
+## Sources of truth
 
-- `docs/spec.md` — техническая спецификация. При любом расхождении права спека.
-- `docs/plan.md` — план реализации по этапам 0–10 с чек-листами, критериями
-  «Готово, когда» и тестами.
-- `docs/design/screens/` — макеты всех экранов (HTML + PNG в `png/`, список в
-  `README.md`). Номера экранов (01–39) те же, что в спеке и плане. Макеты
-  задают вид, спека — поведение.
-- `testdata/csv/` — примеры файлов в формате ReWord для импорта.
-- Образец по раскладке репозитория, Makefile, линтерам, стилю Go и фронта,
-  auth, service worker: https://github.com/aleksey925/scrawl — делать «как в
-  scrawl», если спека не говорит иного.
+- `docs/spec.md` - the technical specification. If anything disagrees, the spec
+  wins.
+- `docs/plan.md` - the implementation plan in stages 0-10 with check-lists,
+  "Done when" criteria and tests.
+- `docs/design/screens/` - mockups of all screens (HTML + PNG in `png/`, list
+  in `README.md`). Screen numbers (01-39) are the same as in the spec and the
+  plan. Mockups set the look, the spec sets the behavior.
+- `testdata/csv/` - sample files in the ReWord format for import.
+- Model for the repository layout, Makefile, linters, Go and frontend style,
+  auth, service worker: https://github.com/aleksey925/scrawl - do it "as in
+  scrawl", unless the spec says otherwise.
 
-## Как работать
+## How to work
 
-- Делай ровно один этап плана за сессию. Начинай с чтения соответствующего
-  раздела `docs/plan.md` и всех разделов спеки, на которые он ссылается.
-- По ходу отмечай выполненные пункты чек-листа в `docs/plan.md` (`- [x]`).
-- Этап готов, только когда выполнено «Готово, когда» и проходят тесты из
-  «Тесты».
-- Перед коммитом: `make lint test` (на этапе 0 настроить так же, как в scrawl).
-  Коммиты небольшие, по смыслу.
-- Ничего сверх спеки не добавлять: никакой статистики, стриков, лишних настроек
-  «на будущее». Список того, что в v1 не делаем, — в конце `docs/plan.md`.
+- Do exactly one stage of the plan per session. Start by reading the matching
+  section of `docs/plan.md` and all spec sections it refers to.
+- As you go, mark the finished check-list items in `docs/plan.md` (`- [x]`).
+- A stage is done only when "Done when" is met and the tests from "Tests" pass.
+- Before a commit: `make lint test` (at stage 0 set it up the same way as in
+  scrawl). Small commits, one topic each.
+- Add nothing beyond the spec: no statistics, no streaks, no extra settings
+  "for the future". The list of what we do not do in v1 is at the end of
+  `docs/plan.md`.
 
-## Когда что-то неясно
+## When something is unclear
 
-- Есть в таблице «Риски и заранее принятые решения» (`docs/plan.md`) — делай по
-  ней.
-- Влияет на поведение, которое видит пользователь, и в спеке ответа нет —
-  остановись и спроси.
-- Влияет только на код (имена, структура, выбор внутренней реализации) — реши
-  сам и запиши одной-двумя строками в `docs/decisions.md` (что решил и почему).
-- Если решение меняет что-то, описанное в спеке, — поправь `docs/spec.md` в том
-  же коммите.
+- It is in the table "Risks and decisions made in advance" (`docs/plan.md`) -
+  follow it.
+- It affects behavior that the user sees, and the spec has no answer - stop and
+  ask.
+- It affects only the code (names, structure, choice of internal
+  implementation) - decide yourself and write it down in one or two lines in
+  `docs/decisions.md` (what you decided and why).
+- If a decision changes something described in the spec, fix `docs/spec.md` in
+  the same commit.
 
-## Отчёт в конце этапа
+## Report at the end of a stage
 
-Коротко: что сделано, что проверено (какие тесты/e2e), какие решения записаны в
-`docs/decisions.md`, какие вопросы остались. Затем остановись и жди следующей
-команды.
+Briefly: what was done, what was checked (which tests/e2e), which decisions
+were written to `docs/decisions.md`, which questions are left. Then stop and
+wait for the next command.
 
-## Раскладка
+## Layout
 
 ```
-cmd/recall/              main: конфиг (go-flags + env), wiring, graceful shutdown;
-                         команды serve, hash, backup, purge-user
-internal/db/             открытие SQLite, прагмы, миграции (embed), счётчик rev
-internal/store/          репозитории; весь SQL живёт только здесь
-internal/srs/            FSRS-5 (своя реализация) и наши правила карточек
-internal/search/         Norm — нормализация для term_norm, дубликатов, импорта
-internal/csvio/          разбор и запись CSV, план импорта и мёрж
-internal/library/        базовые категории, data/<язык>/*.csv встроены
-internal/auth/           из scrawl: пользователи, сессии, CSRF, rate limit
-internal/server/         HTTP: роуты, хендлеры, CSP, раздача фронта и /sw.js
-internal/server/assets/  собранный фронт, генерирует `make ui`, коммитится
-internal/gzassets/       сжатые встроенные файлы релиза и упаковщик
-testdata/                общие фикстуры Go и TS: fsrs_params.json, srs.json,
-                         norm.json, actions.json; csv/ — файлы ReWord
-web/                     React + Mantine; web/src/srs/ — тот же FSRS на TS
-e2e/                     Playwright против собранного бинаря
+cmd/recall/              main: config (go-flags + env), wiring, graceful shutdown;
+                         commands serve, hash, backup, purge-user
+internal/db/             SQLite opening, pragmas, migrations (embed), rev counter
+internal/store/          repositories; all SQL lives only here
+internal/srs/            FSRS-5 (own implementation) and our card rules
+internal/search/         Norm - normalization for term_norm, duplicates, import
+internal/csvio/          CSV parsing and writing, import plan and merge
+internal/library/        built-in categories, data/<language>/*.csv embedded
+internal/auth/           from scrawl: users, sessions, CSRF, rate limit
+internal/server/         HTTP: routes, handlers, CSP, serving the frontend and /sw.js
+internal/server/assets/  built frontend, generated by `make ui`, committed
+internal/gzassets/       compressed embedded release files and the packer
+testdata/                shared Go and TS fixtures: fsrs_params.json, srs.json,
+                         norm.json, actions.json; csv/ - ReWord files
+web/                     React + Mantine; web/src/srs/ - the same FSRS in TS
+e2e/                     Playwright against the built binary
 docs/adr/ docs/design/ docs/ui/ docs/decisions.md
 ```
 
-Документы по частям: [хранилище](docs/design/storage.md),
-[сервер](docs/design/server.md), [фронтенд](docs/design/frontend.md).
+Documents by part: [storage](docs/design/storage.md),
+[server](docs/design/server.md), [frontend](docs/design/frontend.md).
 
-## Правила
+## Rules
 
-- Go 1.27, модуль `github.com/aleksey925/recall`, стиль umputun: `go-flags` с
-  `env`-тегами, `go-pkgz/lgr`, `go-pkgz/rest`, `routegroup`, testify, moq.
-  Зависимости в `vendor/`, сборка `CGO_ENABLED=0`.
-- В коде нет комментариев, кроме директив инструментов и маркеров `arrange`,
-  `act`, `assert` в тестах. Причины пишем в `docs/`.
-- Все запросы к базе идут через `store`. SQL в хендлерах запрещён.
-- Имя пользователя берётся только из сессии и первым аргументом передаётся в
-  каждый метод `store`. Чужой объект отвечает 404, как несуществующий.
-- FSRS считается одинаково в Go (`internal/srs`) и TS (`web/src/srs`); обе
-  стороны проверяются одной фикстурой `testdata/srs.json`. Изменили формулу в
-  одном языке — меняйте в другом и перегенерируйте фикстуру
+- Go 1.27, module `github.com/aleksey925/recall`, umputun style: `go-flags`
+  with `env` tags, `go-pkgz/lgr`, `go-pkgz/rest`, `routegroup`, testify, moq.
+  Dependencies in `vendor/`, build with `CGO_ENABLED=0`.
+- The code has no comments, except tool directives and the `arrange`, `act`,
+  `assert` markers in tests. Reasons go to `docs/`.
+- All database queries go through `store`. SQL in handlers is forbidden.
+- The user name comes only from the session and is passed as the first argument
+  to every `store` method. Someone else's object answers 404, like a missing
+  one.
+- FSRS is computed the same way in Go (`internal/srs`) and TS (`web/src/srs`);
+  both sides are checked with one fixture `testdata/srs.json`. If you changed a
+  formula in one language, change it in the other and regenerate the fixture
   (`go test ./internal/srs -run TestFixture -update`).
   [ADR 2](docs/adr/0002-own-fsrs.md)
-- Цвета только из тем `internal/theme/themes/` (переменные `--recall-*`), hover
-  только внутри `@media (hover: hover)`. Колонка шириной 430 px одна на любом
-  экране, брейкпоинтов нет.
-- Человек не ждёт сети: ответ на карточке сразу показывает следующую карточку,
-  запрос уходит в фоне. Сервер — источник истины.
-  [ADR 3](docs/adr/0003-offline-first-client.md)
-- Собранный фронт коммитится: правка в `web/` — затем `make ui` и коммит
-  результата. Ничего не грузится с CDN.
+- Colors only from the themes in `internal/theme/themes/` (`--recall-*`
+  variables), hover only inside `@media (hover: hover)`. One column 430 px wide
+  on any screen, no breakpoints.
+- The person does not wait for the network: an answer on a card shows the next
+  card at once, the request goes in the background. The server is the source of
+  truth. [ADR 3](docs/adr/0003-offline-first-client.md)
+- The built frontend is committed: a change in `web/` - then `make ui` and a
+  commit of the result. Nothing is loaded from a CDN.
 
-## Документы
+## Documents
 
-- `docs/design/` — как работает часть и какие правила держит.
-- `docs/ui/` — как выглядит и ведёт себя экран; список экранов —
+- `docs/design/` - how a part works and which rules it keeps.
+- `docs/ui/` - how a screen looks and behaves; the list of screens -
   [screens](docs/ui/screens.md).
-- `docs/adr/` — одно решение на файл, с отвергнутыми вариантами.
-- `docs/decisions.md` — мелкие решения по коду, одна-две строки.
+- `docs/adr/` - one decision per file, with rejected options.
+- `docs/decisions.md` - small code decisions, one or two lines each.
+- All docs, CLAUDE.md and the spec are written in English, plain and simple.
 
-## Команды
+## Commands
 
-Версии инструментов в `mise.toml`: `mise install && make deps`.
+Tool versions are in `mise.toml`: `mise install && make deps`.
 
 ```
-make ui             собрать фронт в internal/server/assets/app/ и закоммитить
-make build          бинарь в dist/ со сжатыми ассетами
-make test           Go-тесты и vitest
-make test-gzassets  Go-тесты сборки со сжатыми ассетами
-make race           Go-тесты с race detector
-make lint           все хуки pre-commit через prek
-make run            сервер на :7373 с пользователями alice:alice и bob:bob
-make e2e            Playwright против dist/recall
+make ui             build the frontend into internal/server/assets/app/ and commit it
+make build          binary in dist/ with compressed assets
+make test           Go tests and vitest
+make test-gzassets  Go tests of the build with compressed assets
+make race           Go tests with the race detector
+make lint           all pre-commit hooks through prek
+make run            server on :7373 with users alice:alice and bob:bob
+make e2e            Playwright against dist/recall
 ```

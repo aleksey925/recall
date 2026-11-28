@@ -1,28 +1,28 @@
-# 1. Драйвер SQLite — modernc.org/sqlite
+# 1. SQLite driver - modernc.org/sqlite
 
-Статус: принято.
+Status: accepted.
 
-## Контекст
+## Context
 
-Бинарь собирается без cgo (`CGO_ENABLED=0`), чтобы оставаться одним статическим
-файлом. Без cgo есть два зрелых драйвера: `modernc.org/sqlite` (C-код SQLite,
-переведённый в Go) и `ncruces/go-sqlite3` (SQLite через Wasm, с 2026 года через
-wasm2go). Нагрузка у нас на порядки ниже любых бенчмарков.
+The binary is built without cgo (`CGO_ENABLED=0`) to stay one static file.
+Without cgo there are two mature drivers: `modernc.org/sqlite` (SQLite C code
+translated to Go) and `ncruces/go-sqlite3` (SQLite through Wasm, since 2026
+through wasm2go). Our load is orders of magnitude lower than any benchmark.
 
-## Решение
+## Decision
 
-`modernc.org/sqlite` через `database/sql`. Решают надёжность и поддержка: самый
-распространённый драйвер без cgo, долгая история релизов, полная совместимость
-с `database/sql`.
+`modernc.org/sqlite` through `database/sql`. Reliability and support decide it:
+the most widely used driver without cgo, a long release history, full
+compatibility with `database/sql`.
 
-## Отвергнутые варианты
+## Rejected options
 
-- `ncruces/go-sqlite3`: версия 0.x, в 2026 году сменилась технология сборки,
-  меньше пользователей.
-- `mattn/go-sqlite3`: нужен cgo.
+- `ncruces/go-sqlite3`: version 0.x, the build technology changed in 2026,
+  fewer users.
+- `mattn/go-sqlite3`: needs cgo.
 
-## Последствия
+## Consequences
 
-- Бинарь больше, часть тестов медленнее, чем с cgo.
-- Работаем только через `database/sql`, поэтому замена драйвера — один импорт и
-  строка DSN.
+- The binary is bigger, some tests are slower than with cgo.
+- We work only through `database/sql`, so replacing the driver is one import
+  and the DSN string.

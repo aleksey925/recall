@@ -1,243 +1,252 @@
-# Recall — техническая спецификация
+# Recall - technical specification
 
 Nov 25, 2026 · @Misha
 
-## Обзор
+## Overview
 
-Recall — веб-приложение для заучивания слов любого языка карточками с
-интервальными повторениями в обе стороны. Оно разворачивается одним Go-бинарём
-с файлом SQLite рядом и рассчитано на несколько пользователей из конфига.
-Интерфейс на английском, сделан прежде всего под телефон в стиле iOS. Перевод
-слов — на родном языке пользователя (по умолчанию русский).
+Recall is a web app for learning words of any language with flashcards and
+spaced repetition in both directions. It is deployed as one Go binary with a
+SQLite file next to it and is made for a few users from the config. The
+interface is in English and is made first of all for phones, in iOS style. Word
+translations are in the user's native language (Russian by default).
 
-**Принципы**
+**Principles**
 
-- Один статический бинарь или Docker-образ. Никаких внешних сервисов, всё
-  состояние — в одном файле SQLite.
-- Не привязано к одному языку: язык задаётся у категории и определяет озвучку и
-  подписи полей.
-- Мобильный интерфейс первичен. На десктопе показываем ту же колонку шириной
-  430 px по центру.
-- Ничего разрушительного без подтверждения. Удаление уходит в корзину и
-  отменяется кнопкой Undo в тосте.
-- Повторяем инженерные правила [scrawl](https://github.com/aleksey925/scrawl):
-  раскладку, линтеры, стиль кода, документацию.
+- One static binary or Docker image. No external services, all state is in one
+  SQLite file.
+- Not tied to one language: the language is set on the category and defines the
+  voice and the field labels.
+- The mobile interface comes first. On desktop we show the same 430 px wide
+  column in the center.
+- Nothing destructive without confirmation. A delete goes to the trash and can
+  be undone with the Undo button in the toast.
+- We follow the engineering rules of
+  [scrawl](https://github.com/aleksey925/scrawl): layout, linters, code style,
+  documentation.
 
-**Что входит в первую версию**
+**What is in the first version**
 
-- Учить новые слова, повторять, смешанный режим. Направления: с изучаемого
-  языка на родной и обратно.
-- Словарь: свои категории, общая библиотека, поделиться категорией со всеми.
-- Добавление и редактирование слов с примерами, предупреждение о дубликатах.
-- Нечёткий поиск по всем доступным словам.
-- Импорт CSV с предпросмотром, частичным выбором и правилами мёржа. Экспорт
-  категории в CSV.
-- Озвучка через браузер. Обучение, поиск и просмотр словаря без сети.
-- Минимум настроек и сброс прогресса. Бэкапа в интерфейсе нет: данные живут на
-  сервере.
+- Learn new words, review, mixed mode. Directions: from the target language to
+  the native one and back.
+- Vocabulary: own categories, shared library, share a category with everyone.
+- Adding and editing words with examples, a warning about duplicates.
+- Fuzzy search over all available words.
+- CSV import with preview, partial selection and merge rules. Export of a
+  category to CSV.
+- Speech through the browser. Learning, search and viewing the vocabulary
+  without network.
+- Minimum settings and progress reset. There is no backup in the interface: the
+  data lives on the server.
 
-**Что не входит**
+**What is not in it**
 
-- Статистика, серии дней, графики.
-- Режимы «Browse flashcards» и «Hands-free».
-- Шаринг с конкретным человеком.
-- Регистрация, восстановление пароля, OAuth.
-- Редактирование словаря без сети (учиться офлайн можно, см. «Офлайн»).
-- Серверная озвучка и платные функции.
+- Statistics, day streaks, charts.
+- "Browse flashcards" and "Hands-free" modes.
+- Sharing with a specific person.
+- Sign-up, password recovery, OAuth.
+- Editing the vocabulary without network (you can learn offline, see
+  "Offline").
+- Server-side speech and paid features.
 
-Дизайн всех экранов: `docs/design/screens/` (HTML-макеты, PNG-снимки в `png/`,
-список в `README.md`). Макеты показывают вид на примерах; поведение задаёт
-спека, и при расхождении права спека. План реализации — `docs/plan.md`.
+Design of all screens: `docs/design/screens/` (HTML mockups, PNG snapshots in
+`png/`, list in `README.md`). The mockups show the look on examples; the spec
+sets the behavior, and if they differ, the spec is right. Implementation plan:
+`docs/plan.md`.
 
-## Стек и структура репозитория
+## Stack and repository structure
 
-Стек, инструменты и правила копируем из scrawl. Ниже только отличия и то, что
-важно зафиксировать. Приложение называется Recall; имя модуля, бинаря и префикс
-в коде — `recall`.
+We copy the stack, tools and rules from scrawl. Below are only the differences
+and the things that are important to fix in writing. The app is called Recall;
+the module name, binary name and prefix in code is `recall`.
 
-| Часть       | Решение                                                                                                                          |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Go          | 1.27, стиль umputun: `go-flags` с `env`-тегами, `go-pkgz/lgr`, `go-pkgz/rest`, `routegroup`, `testify`, `moq`                    |
-| Сборка      | `CGO_ENABLED=0`, статический бинарь, зависимости в `vendor/`, goreleaser                                                         |
-| Фронт       | React 19, Mantine 9, Vite, TypeScript, React Router, Phosphor Icons; собранный бандл коммитится и встраивается в бинарь, без CDN |
-| Инструменты | `mise.toml` (go, node, golangci-lint, goreleaser, prek, prettier), `make deps`                                                   |
-| Линтинг     | `.golangci.yml` из scrawl без изменений, pre-commit через prek: gofmt, go vet, golangci-lint, yamlfmt, prettier для docs         |
-| Тесты       | `make test / race / cover`, e2e на Playwright против настоящего бинаря                                                           |
-| CI          | GitHub Actions: cover, lint, build, проверка, что `make ui` ничего не меняет, e2e                                                |
+| Part     | Decision                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Go       | 1.27, umputun style: `go-flags` with `env` tags, `go-pkgz/lgr`, `go-pkgz/rest`, `routegroup`, `testify`, `moq`                        |
+| Build    | `CGO_ENABLED=0`, static binary, dependencies in `vendor/`, goreleaser                                                                 |
+| Frontend | React 19, Mantine 9, Vite, TypeScript, React Router, Phosphor Icons; the built bundle is committed and embedded in the binary, no CDN |
+| Tools    | `mise.toml` (go, node, golangci-lint, goreleaser, prek, prettier), `make deps`                                                        |
+| Linting  | `.golangci.yml` from scrawl without changes, pre-commit through prek: gofmt, go vet, golangci-lint, yamlfmt, prettier for docs        |
+| Tests    | `make test / race / cover`, e2e with Playwright against the real binary                                                               |
+| CI       | GitHub Actions: cover, lint, build, a check that `make ui` changes nothing, e2e                                                       |
 
-**Раскладка**
+**Layout**
 
 ```
-cmd/recall/                     main: конфиг, wiring, graceful shutdown; команды serve, hash, backup, purge-user
-internal/db/                  открытие SQLite, прагмы, миграции (embed), транзакции, счётчик rev
-internal/store/               репозитории: категории, слова, примеры, картинки, карточки, study_set, настройки, снимок
-internal/srs/                 FSRS (go-fsrs) + наши правила: обратная карточка, Mastered, применение действий
-internal/search/              Norm — нормализация для term_norm, дубликатов и импорта
-internal/csvio/               разбор и запись CSV, план импорта и мёрж
-internal/library/             синхронизация базовых категорий; data/<язык>/*.csv встроены (в v1 пусто)
-internal/auth/                из scrawl: пользователи, сессии, CSRF, rate limit
-internal/server/              HTTP: роуты, хендлеры, CSP, раздача фронта и /sw.js
-internal/server/assets/       собранный фронт и service worker, генерирует make ui
-testdata/                     общие фикстуры Go и TS: norm.json, srs.json
-web/src/                      React: screens/, srs/, search/, offline/ (IndexedDB, очередь, снимок), sw/, speech/, api/
-e2e/                          Playwright, включая офлайн-сценарии
+cmd/recall/                     main: config, wiring, graceful shutdown; commands serve, hash, backup, purge-user
+internal/db/                  opening SQLite, pragmas, migrations (embed), transactions, rev counter
+internal/store/               repositories: categories, words, examples, images, cards, study_set, settings, snapshot
+internal/srs/                 FSRS (go-fsrs) + our rules: reverse card, Mastered, applying actions
+internal/search/              Norm - normalization for term_norm, duplicates and import
+internal/csvio/               CSV parsing and writing, import plan and merge
+internal/library/             sync of built-in categories; data/<language>/*.csv are embedded (empty in v1)
+internal/auth/                from scrawl: users, sessions, CSRF, rate limit
+internal/server/              HTTP: routes, handlers, CSP, serving the frontend and /sw.js
+internal/server/assets/       built frontend and service worker, generated by make ui
+testdata/                     shared Go and TS fixtures: norm.json, srs.json
+web/src/                      React: screens/, srs/, search/, offline/ (IndexedDB, queue, snapshot), sw/, speech/, api/
+e2e/                          Playwright, including offline scenarios
 docs/design/ docs/ui/ docs/adr/ docs/quirks.md docs/plans/
 ```
 
-**Правила из scrawl, которые переносим в CLAUDE.md**
+**Rules from scrawl that we move to CLAUDE.md**
 
-- В коде нет комментариев, кроме директив и маркеров arrange/act/assert.
-  Причины пишем в `docs/`.
-- Одно знание — одно место: design, ui, adr, quirks, plans. Изменение поведения
-  обновляет свой документ в том же коммите.
-- Все запросы к базе идут через `store`. SQL в хендлерах запрещён (аналог
-  правила «всё через os.Root»).
-- Цвета берутся только из темы, брейкпоинты — только из `breakpoints.json`,
-  hover оборачиваем в `@media (hover: hover)`.
-- Человек не ждёт сети: ответ на карточке сразу показывает следующую карточку,
-  запрос уходит в фоне.
+- There are no comments in code, except directives and arrange/act/assert
+  markers. Reasons are written in `docs/`.
+- One piece of knowledge, one place: design, ui, adr, quirks, plans. A change
+  of behavior updates its document in the same commit.
+- All database queries go through `store`. SQL in handlers is forbidden (same
+  idea as the "everything through os.Root" rule).
+- Colors come only from the theme, breakpoints only from `breakpoints.json`,
+  hover is wrapped in `@media (hover: hover)`.
+- A person does not wait for the network: an answer on a card shows the next
+  card at once, the request goes in the background.
 
-## Хранилище
+## Storage
 
-Драйвер — `modernc.org/sqlite` через `database/sql`, база в режиме WAL, один
-пул на запись и один на чтение. Файл базы: `${DATA_DIR}/recall.db`.
+The driver is `modernc.org/sqlite` through `database/sql`, the database is in
+WAL mode, one pool for writing and one for reading. Database file:
+`${DATA_DIR}/recall.db`.
 
-**Выбор драйвера.** Сборка без cgo оставляет два зрелых варианта.
+**Driver choice.** A build without cgo leaves two mature options.
 
-| Драйвер                                                     | Как устроен                                                      | За                                                                                                                  | Против                                                                    |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) | C-код SQLite, переведённый в Go (ccgo)                           | Самый распространённый драйвер без cgo, долгая история релизов (ветка v1.60), полная совместимость с `database/sql` | Бинарь больше, часть тестов медленнее cgo                                 |
-| [ncruces/go-sqlite3](https://github.com/ncruces/go-sqlite3) | Сборка SQLite в Wasm, с 2026 года переводится в Go через wasm2go | Настоящий исходник SQLite, сильнее на многопоточном чтении                                                          | Версия 0.x, в 2026 году сменилась технология сборки, меньше пользователей |
+| Driver                                                      | How it works                                                      | Pros                                                                                                            | Cons                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) | SQLite C code translated to Go (ccgo)                             | The most common driver without cgo, long release history (v1.60 branch), full compatibility with `database/sql` | Bigger binary, some tests are slower than with cgo             |
+| [ncruces/go-sqlite3](https://github.com/ncruces/go-sqlite3) | SQLite built to Wasm, since 2026 translated to Go through wasm2go | The real SQLite source, stronger at multi-threaded reading                                                      | Version 0.x, the build technology changed in 2026, fewer users |
 
-В [независимых бенчмарках](https://github.com/cvilsmeier/go-sqlite-bench)
-абсолютного победителя нет, а наша нагрузка на несколько порядков ниже любого
-из них. Поэтому решает надёжность и поддержка, и выбираем modernc. Работаем
-только через `database/sql`, так что замена драйвера обойдётся в один импорт.
-Решение записываем в ADR.
+In [independent benchmarks](https://github.com/cvilsmeier/go-sqlite-bench)
+there is no clear winner, and our load is several orders of magnitude lower
+than any of them. So reliability and support decide, and we choose modernc. We
+work only through `database/sql`, so changing the driver will cost one import.
+We write the decision down in an ADR.
 
-**Прагмы на каждом соединении**
+**Pragmas on every connection**
 
 ```
-journal_mode = WAL        чтение не блокирует запись
-synchronous  = NORMAL     в WAL это безопасно при падении процесса
+journal_mode = WAL        reading does not block writing
+synchronous  = NORMAL     in WAL this is safe if the process crashes
 foreign_keys = ON
 busy_timeout = 5000
 temp_store   = MEMORY
 ```
 
-- **Запись:** отдельный `*sql.DB` с `SetMaxOpenConns(1)`, транзакции
-  открываются как `BEGIN IMMEDIATE`. Так не бывает ошибок `SQLITE_BUSY` при
-  апгрейде чтения до записи.
-- **Чтение:** второй `*sql.DB` на 4 соединения с `query_only = ON`.
-- **Обслуживание:** `PRAGMA optimize` при закрытии и раз в сутки,
-  `wal_checkpoint(TRUNCATE)` при остановке.
+- **Writing:** a separate `*sql.DB` with `SetMaxOpenConns(1)`, transactions are
+  opened as `BEGIN IMMEDIATE`. This way there are no `SQLITE_BUSY` errors when
+  a read is upgraded to a write.
+- **Reading:** a second `*sql.DB` with 4 connections and `query_only = ON`.
+- **Maintenance:** `PRAGMA optimize` on close and once a day,
+  `wal_checkpoint(TRUNCATE)` on shutdown.
 
-**Миграции.** Пронумерованные SQL-файлы `internal/db/migrations/0001_init.sql`,
-встроенные через `embed`. Версия хранится в `PRAGMA user_version`. Миграции
-применяются при старте, каждая в своей транзакции. Только вперёд, без down.
-Перед первой новой миграцией сервер сам делает копию базы через `VACUUM INTO`.
+**Migrations.** Numbered SQL files `internal/db/migrations/0001_init.sql`,
+embedded with `embed`. The version is stored in `PRAGMA user_version`.
+Migrations are applied at startup, each in its own transaction. Forward only,
+no down. Before the first new migration the server itself makes a copy of the
+database with `VACUUM INTO`.
 
-**Резервная копия базы — забота того, кто держит сервер**
+**Database backup is the job of the person who runs the server**
 
-- **Вся база (для того, кто держит сервер):** команда
-  `recall backup --to=<path>` и флаг `--backup.every=24h` с ротацией
-  `--backup.keep=7`. Оба работают через `VACUUM INTO` и не останавливают
-  сервер.
-- **В интерфейсе бэкапа нет.** Данные живут на сервере, пользователь ими так не
-  управляет. Выгрузить слова можно экспортом категории в CSV.
+- **The whole database (for the person who runs the server):** the command
+  `recall backup --to=<path>` and the flag `--backup.every=24h` with rotation
+  `--backup.keep=7`. Both work through `VACUUM INTO` and do not stop the
+  server.
+- **There is no backup in the interface.** The data lives on the server, the
+  user does not manage it this way. Words can be downloaded by exporting a
+  category to CSV.
 
-## Пользователи и безопасность
+## Users and security
 
-Пакет `internal/auth` берём из scrawl почти без изменений. Пользователи
-задаются только в конфиге и в базе не хранятся.
+We take the `internal/auth` package from scrawl almost without changes. Users
+are set only in the config and are not stored in the database.
 
-**Пользователи**
+**Users**
 
-- Задаются списком `--auth.users` / `AUTH_USERS` или файлом
-  `--auth.users-file`. Формат строки — `имя:bcrypt-хеш`. Хеш делает команда
-  `recall hash`.
-- Пароль текстом допустим только для `make run`, и сервер предупреждает об этом
-  в логе, как scrawl.
-- В базе пользователь идентифицируется именем (`user_name TEXT`). При первом
-  входе создаётся строка в `user_settings`.
-- Удалили пользователя из конфига — он больше не войдёт, но данные остаются.
-  Стирает их команда `recall purge-user <имя>`.
+- Set by the list `--auth.users` / `AUTH_USERS` or by the file
+  `--auth.users-file`. Line format is `name:bcrypt-hash`. The hash is made by
+  the command `recall hash`.
+- A plain text password is allowed only for `make run`, and the server warns
+  about it in the log, like scrawl.
+- In the database a user is identified by name (`user_name TEXT`). On the first
+  login a row is created in `user_settings`.
+- If a user is removed from the config, they can no longer log in, but the data
+  stays. The command `recall purge-user <name>` erases it.
 
-**Сессии и запросы**
+**Sessions and requests**
 
-- Сессия — кука, подписанная HMAC-SHA256, на HTTPS с именем
-  `__Host-recall_session`. Флаги: HttpOnly, SameSite=Lax, Secure по режиму
-  `--auth.secure=auto|always|never`. Секрет лежит в файле `--auth.secret-file`
-  с правами 0600 и создаётся при первом старте.
-- Записывающие запросы требуют сессию, CSRF-токен и совпадение `Origin`. Вход
-  ограничен по частоте по IP и по имени.
-- Заголовки как в scrawl: строгий CSP (`script-src 'self'`, ничего inline),
+- The session is a cookie signed with HMAC-SHA256, on HTTPS named
+  `__Host-recall_session`. Flags: HttpOnly, SameSite=Lax, Secure depending on
+  the mode `--auth.secure=auto|always|never`. The secret is in the file
+  `--auth.secret-file` with permissions 0600 and is created on the first start.
+- Write requests require a session, a CSRF token and a matching `Origin`. Login
+  is rate limited by IP and by name.
+- Headers as in scrawl: strict CSP (`script-src 'self'`, nothing inline),
   `nosniff`, `Referrer-Policy: same-origin`,
   `Cross-Origin-Resource-Policy: same-origin`, `frame-ancestors 'none'`.
-- Лимиты: тело JSON-запроса до 1 МБ, CSV для импорта до 5 МБ и до 20 000 строк,
-  строка поиска до 100 символов.
+- Limits: JSON request body up to 1 MB, CSV for import up to 5 MB and up to 20
+  000 rows, search string up to 100 characters.
 
-**Изоляция данных**
+**Data isolation**
 
-- Имя пользователя берётся только из сессии, никогда из запроса. Каждый метод
-  `store` принимает его первым аргументом.
-- Читать категорию можно, если она твоя или общая. Изменять — только если твоя.
-  Прогресс и настройки всегда личные.
-- Чужой или несуществующий объект отвечает одинаково: 404, чтобы нельзя было
-  перебрать чужие id.
-- У каждого хендлера есть тест с двумя пользователями: чужая личная категория
-  не читается и не меняется, чужая общая читается, но не меняется.
+- The user name is taken only from the session, never from the request. Every
+  `store` method takes it as the first argument.
+- You can read a category if it is yours or shared. You can change it only if
+  it is yours. Progress and settings are always personal.
+- Someone else's object and a non-existent object get the same answer: 404, so
+  that other people's ids cannot be guessed one by one.
+- Every handler has a test with two users: another user's personal category
+  cannot be read or changed, another user's shared category can be read but not
+  changed.
 
-## Модель данных
+## Data model
 
-Слова живут в категориях, а категория личная или общая. Прогресс всегда личный:
-один общий набор слов каждый учит сам по себе.
+Words live in categories, and a category is personal or shared. Progress is
+always personal: everyone learns one shared set of words on their own.
 
-**Видимость категорий**
+**Category visibility**
 
-| Вид     | Откуда берётся                                           | Кто видит       | Кто меняет          |
-| ------- | -------------------------------------------------------- | --------------- | ------------------- |
-| Базовая | встроенный набор слов приложения, по языкам и категориям | все             | никто из интерфейса |
-| Общая   | личная категория, которой владелец поделился             | все             | только владелец     |
-| Личная  | создал пользователь                                      | только владелец | владелец            |
+| Kind     | Where it comes from                                      | Who sees it    | Who changes it            |
+| -------- | -------------------------------------------------------- | -------------- | ------------------------- |
+| Built-in | the app's built-in word set, by languages and categories | everyone       | nobody from the interface |
+| Shared   | a personal category that the owner has shared            | everyone       | only the owner            |
+| Personal | created by the user                                      | only the owner | the owner                 |
 
-- **Базовые категории** — готовые наборы, которые можно сразу взять и учить.
-  Они лежат CSV-файлами в репозитории
-  (`internal/library/data/<язык>/<категория>.csv`), встраиваются в бинарь и при
-  старте синхронизируются в базу. Синхронизация идёт по правилу Merge по ключу
-  `library_key`, так что новая версия приложения не теряет прогресс. Флаг
-  `--library.dir` добавляет свои файлы в том же формате. В первом релизе
-  наборов нет: механизм готов, папка пустая, состав — отдельная задача.
-- **Поделиться** — переключатель «Share with everyone» у своей категории. Для
-  остальных она выглядит как ещё одна базовая: только для чтения, с пометкой
-  владельца. Правки владельца сразу видны всем.
-- **Учить базовую или общую категорию** = отметить её в «Choose categories» или
-  нажать «Learn this category». Слова не копируются, создаются только личные
-  карточки прогресса.
-- **Скопировать себе:** «Copy to my categories» делает личную копию всей
-  категории, «Copy to my category» — копию одного слова. Уже накопленный
-  прогресс переносится на копию, и дальше её можно править.
-- **Владелец удалил общую категорию или выключил шаринг:** каждый, у кого она
-  была в изучении или есть прогресс по её словам, автоматически получает личную
-  копию с тем же названием и сохранённым прогрессом. Всё это делается одной
-  транзакцией с удалением. Такое удаление через Undo не отменяется, поэтому
-  перед ним всегда диалог подтверждения. Копия переносит прогресс: карточки
-  перевешиваются на новые слова, а в study\_set исходная категория заменяется
-  копией. То же делает ручное «Copy to my categories». Владелец перед этим
-  видит предупреждение «N people are learning this category — they keep their
-  own copy». Если у ученика уже есть своя категория с таким именем и языком,
-  копия получает суффикс « (2)», « (3)»… То же правило действует для ручного
-  копирования и для `recall purge-user`: расшаренные категории удаляемого
-  пользователя раздаются копиями его ученикам.
+- **Built-in categories** are ready-made sets that you can take and learn right
+  away. They are stored as CSV files in the repository
+  (`internal/library/data/<language>/<category>.csv`), embedded in the binary
+  and synced into the database at startup. The sync uses the Merge rule by the
+  `library_key` key, so a new version of the app does not lose progress. The
+  `--library.dir` flag adds your own files in the same format. In the first
+  release there are no sets: the mechanism is ready, the folder is empty, the
+  content is a separate task.
+- **Share** is the "Share with everyone" toggle on your own category. For
+  others it looks like one more built-in category: read-only, with the owner
+  shown. The owner's edits are visible to everyone at once.
+- **Learning a built-in or shared category** = checking it in "Choose
+  categories" or pressing "Learn this category". Words are not copied, only
+  personal progress cards are created.
+- **Copy to yourself:** "Copy to my categories" makes a personal copy of the
+  whole category, "Copy to my category" makes a copy of one word. The progress
+  already made moves to the copy, and after that it can be edited.
+- **The owner deleted a shared category or turned off sharing:** everyone who
+  had it in learning or has progress on its words automatically gets a personal
+  copy with the same name and the saved progress. All of this is done in one
+  transaction with the delete. Such a delete cannot be undone with Undo, so
+  there is always a confirmation dialog before it. The copy moves the progress:
+  cards are re-linked to the new words, and in study\_set the source category
+  is replaced by the copy. Manual "Copy to my categories" does the same. Before
+  this, the owner sees the warning "N people are learning this category - they
+  keep their own copy". If the learner already has their own category with the
+  same name and language, the copy gets the suffix " (2)", " (3)"… The same
+  rule works for manual copying and for `recall purge-user`: the shared
+  categories of the user being deleted are given as copies to their learners.
 
-**Схема**
+**Schema**
 
 ```sql
--- Каждая строка, которую видит клиент, несёт rev — значение глобального счётчика на момент последнего изменения.
--- Счётчик растёт на каждую записывающую транзакцию (один rev на транзакцию); по нему работает дельта офлайн-копии.
+-- Every row the client sees carries rev - the value of the global counter at the moment of the last change.
+-- The counter grows on every write transaction (one rev per transaction); the offline copy delta works on it.
 CREATE TABLE meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
--- ('rev', N)      текущий счётчик
--- ('min_rev', N)  rev последней чистки надгробий: дельта от более старого since невозможна → полный снимок
+-- ('rev', N)      current counter
+-- ('min_rev', N)  rev of the last tombstone cleanup: a delta from an older since is impossible → full snapshot
 
 CREATE TABLE user_settings (
   user_name          TEXT PRIMARY KEY,
@@ -248,19 +257,19 @@ CREATE TABLE user_settings (
   mastered_days      INTEGER NOT NULL DEFAULT 60,     -- 30 | 60 | 90 | 180
   show_transcription INTEGER NOT NULL DEFAULT 1,
   auto_pronounce     INTEGER NOT NULL DEFAULT 0,
-  speech_rate        REAL    NOT NULL DEFAULT 1.0,    -- 0.5..1.5, шаг 0.1
+  speech_rate        REAL    NOT NULL DEFAULT 1.0,    -- 0.5..1.5, step 0.1
   rev                INTEGER NOT NULL
 );
 
 CREATE TABLE categories (
   id          INTEGER PRIMARY KEY,
-  owner       TEXT,                       -- NULL = базовая
-  name        TEXT NOT NULL,              -- 1..100 символов
-  name_norm   TEXT NOT NULL,              -- Norm(name): SQLite lower() не знает кириллицу
-  lang        TEXT NOT NULL,              -- язык слов, BCP-47: el, en
+  owner       TEXT,                       -- NULL = built-in
+  name        TEXT NOT NULL,              -- 1..100 characters
+  name_norm   TEXT NOT NULL,              -- Norm(name): SQLite lower() does not know Cyrillic
+  lang        TEXT NOT NULL,              -- language of the words, BCP-47: el, en
   shared      INTEGER NOT NULL DEFAULT 0,
-  library_key TEXT UNIQUE,                -- «<язык>/<файл>» базовой категории
-  copied_from INTEGER,                    -- источник копии
+  library_key TEXT UNIQUE,                -- "<language>/<file>" of a built-in category
+  copied_from INTEGER,                    -- source of the copy
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL,
   deleted_at  INTEGER,
@@ -273,13 +282,13 @@ CREATE INDEX categories_rev ON categories(rev);
 CREATE TABLE words (
   id            INTEGER PRIMARY KEY,
   category_id   INTEGER NOT NULL REFERENCES categories(id),
-  term          TEXT NOT NULL,            -- 1..200 символов
+  term          TEXT NOT NULL,            -- 1..200 characters
   term_norm     TEXT NOT NULL,
-  transcription TEXT NOT NULL DEFAULT '', -- до 200
+  transcription TEXT NOT NULL DEFAULT '', -- up to 200
   translation   TEXT NOT NULL,            -- 1..500
   trans_norm    TEXT NOT NULL,
   image_id      INTEGER REFERENCES images(id),
-  examples      TEXT NOT NULL DEFAULT '[]', -- JSON [{text, translation}], до 10; #выделение# как есть
+  examples      TEXT NOT NULL DEFAULT '[]', -- JSON [{text, translation}], up to 10; #highlight# as is
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
   deleted_at    INTEGER,
@@ -293,29 +302,29 @@ CREATE TABLE images (
   id         INTEGER PRIMARY KEY,
   owner      TEXT NOT NULL,
   mime       TEXT NOT NULL,               -- image/jpeg | image/webp
-  data       BLOB NOT NULL,               -- до 512 КБ, до 1024 px по длинной стороне
-  created_at INTEGER NOT NULL             -- ни к чему не привязанные старше суток стираются
+  data       BLOB NOT NULL,               -- up to 512 KB, up to 1024 px on the long side
+  created_at INTEGER NOT NULL             -- ones not linked to anything and older than a day are erased
 );
 
-CREATE TABLE study_set (                  -- какие категории человек учит
+CREATE TABLE study_set (                  -- which categories a person learns
   user_name   TEXT NOT NULL,
   category_id INTEGER NOT NULL REFERENCES categories(id),
-  added_at    INTEGER NOT NULL,           -- порядок новых слов в Learn new
-  removed     INTEGER NOT NULL DEFAULT 0, -- надгробие для дельты
+  added_at    INTEGER NOT NULL,           -- order of new words in Learn new
+  removed     INTEGER NOT NULL DEFAULT 0, -- tombstone for the delta
   rev         INTEGER NOT NULL,
   PRIMARY KEY (user_name, category_id)
 );
 
-CREATE TABLE cards (                      -- личный прогресс, по карточке на направление
+CREATE TABLE cards (                      -- personal progress, one card per direction
   user_name   TEXT NOT NULL,
   word_id     INTEGER NOT NULL REFERENCES words(id),
-  direction   TEXT NOT NULL,              -- fwd: слово → перевод, rev: перевод → слово
+  direction   TEXT NOT NULL,              -- fwd: word → translation, rev: translation → word
   state       TEXT NOT NULL,              -- queued | paused | review | mastered | known
-  priority    INTEGER NOT NULL DEFAULT 0, -- queued: больше = раньше в Learn new (время нажатия Start learning)
-  due_at      INTEGER,                    -- review: когда показать
+  priority    INTEGER NOT NULL DEFAULT 0, -- queued: bigger = earlier in Learn new (time Start learning was pressed)
+  due_at      INTEGER,                    -- review: when to show
   stability   REAL,                       -- FSRS
   difficulty  REAL,                       -- FSRS
-  reps        INTEGER NOT NULL DEFAULT 0, -- успешные повторения: «5th review»
+  reps        INTEGER NOT NULL DEFAULT 0, -- successful reviews: "5th review"
   lapses      INTEGER NOT NULL DEFAULT 0,
   last_review INTEGER,
   updated_at  INTEGER NOT NULL,
@@ -325,561 +334,588 @@ CREATE TABLE cards (                      -- личный прогресс, по
 );
 CREATE INDEX cards_rev ON cards(user_name, rev);
 
-CREATE TABLE actions (                    -- журнал действий из очереди клиента; хранится бессрочно (для будущей подгонки FSRS)
-  id          TEXT PRIMARY KEY,           -- UUID с клиента = ключ идемпотентности
+CREATE TABLE actions (                    -- log of actions from the client queue; kept forever (for future FSRS fitting)
+  id          TEXT PRIMARY KEY,           -- UUID from the client = idempotency key
   user_name   TEXT NOT NULL,
   action      TEXT NOT NULL,              -- got | missed | known | reset | start | pause | study_add | study_remove | undo
-  word_id     INTEGER,                    -- для действий над словом
-  direction   TEXT,                       -- для got / missed
-  category_id INTEGER,                    -- для study_add / study_remove
-  ref_id      TEXT,                       -- для undo: id отменяемого действия
-  prev_json   TEXT,                       -- все затронутые строки до и после действия; null = строки не было
+  word_id     INTEGER,                    -- for actions on a word
+  direction   TEXT,                       -- for got / missed
+  category_id INTEGER,                    -- for study_add / study_remove
+  ref_id      TEXT,                       -- for undo: id of the action being undone
+  prev_json   TEXT,                       -- all affected rows before and after the action; null = the row did not exist
   result      TEXT NOT NULL,              -- applied | skipped | undone
-  at          INTEGER NOT NULL,           -- время на устройстве (с поправкой, см. «Офлайн»)
+  at          INTEGER NOT NULL,           -- time on the device (with correction, see "Offline")
   received_at INTEGER NOT NULL
 );
 CREATE INDEX actions_user ON actions(user_name, at);
 
-CREATE TABLE undo_log (                   -- отмена онлайн-операций: удаление, очистка, сброс, импорт
-  id         TEXT PRIMARY KEY,            -- UUID, возвращается как undo_id
+CREATE TABLE undo_log (                   -- undo of online operations: delete, clear, reset, import
+  id         TEXT PRIMARY KEY,            -- UUID, returned as undo_id
   user_name  TEXT NOT NULL,
   kind       TEXT NOT NULL,               -- delete_word | delete_category | clear_category | reset_category | import
-  payload    TEXT NOT NULL,               -- JSON: что и как вернуть
-  expires_at INTEGER NOT NULL             -- создание + 10 минут
+  payload    TEXT NOT NULL,               -- JSON: what to bring back and how
+  expires_at INTEGER NOT NULL             -- creation + 10 minutes
 );
 ```
 
-- Время храним в Unix-секундах UTC. «Сегодня» начинается в 04:00 по времени
-  устройства (как в Anki), чтобы поздние занятия считались прошедшим днём.
-  Считает клиент: очереди и счётчики строятся на устройстве.
-- Карточки создаются лениво. Слово без карточек из категории study\_set стоит в
-  очереди на изучение как New. Строка со статусом queued нужна только для
-  приоритета (Start learning), paused — для паузы.
-- Удаление мягкое (`deleted_at`): оно нужно для Undo и для дельты офлайн-копии.
-  Раз в сутки фоновая задача стирает строки с `deleted_at` старше 30 дней,
-  надгробия `study_set`, непривязанные картинки и просроченные записи
-  `undo_log`, а затем поднимает `meta.min_rev` до самого большого rev среди
-  стёртых строк (клиент с `since` не меньше него уже видел эти удаления и
-  получает обычную дельту). Каскад при удалении: у слова мягко удаляются
-  карточки всех пользователей; у категории — её слова, их карточки и строки
-  `study_set` (надгробием). Владелец удалил слово из общей категории — оно
-  пропадает и у остальных вместе с их прогрессом по нему; для отдельного слова
-  это приемлемо, копии раздаются только при удалении или снятии шаринга целой
-  категории.
+- Time is stored in Unix seconds UTC. "Today" starts at 04:00 device time (as
+  in Anki), so that late sessions count as the previous day. The client does
+  the counting: queues and counters are built on the device.
+- Cards are created lazily. A word without cards from a study\_set category is
+  in the learning queue as New. A row with the queued status is needed only for
+  priority (Start learning), paused only for a pause.
+- Delete is soft (`deleted_at`): it is needed for Undo and for the offline copy
+  delta. Once a day a background job erases rows with `deleted_at` older than
+  30 days, `study_set` tombstones, unlinked images and expired `undo_log`
+  records, and then raises `meta.min_rev` to the biggest rev among the erased
+  rows (a client with `since` not less than it has already seen these deletes
+  and gets a normal delta). Cascade on delete: for a word, the cards of all
+  users are soft deleted; for a category, its words, their cards and the
+  `study_set` rows (as tombstones). If the owner deleted a word from a shared
+  category, it disappears for the others too, together with their progress on
+  it; for a single word this is acceptable, copies are given out only when a
+  whole category is deleted or its sharing is turned off.
 
-## Интервальные повторения
+## Spaced repetition
 
-У каждого слова две независимые карточки: прямая (слово → перевод) и обратная
-(перевод → слово). Обратная появляется после первого успешного прямого
-повторения: сначала узнаём слово, потом вспоминаем его сами. Алгоритм лежит в
-`internal/srs` как чистые функции состояния и времени и покрыт табличными
-тестами.
+Each word has two independent cards: forward (word → translation) and reverse
+(translation → word). The reverse card appears after the first successful
+forward review: first we recognize the word, then we recall it ourselves. The
+algorithm is in `internal/srs` as pure functions of state and time and is
+covered by table tests.
 
-**Изучение нового слова (экран Learn new)**
+**Learning a new word (Learn new screen)**
 
-- Показываем слово на изучаемом языке, перевод открывается по нажатию на
-  «глаз». Настройка `new_side_first = native` переворачивает карточку: сначала
-  перевод. На порядок создания карточек это не влияет.
-- **Порядок новых слов:** сначала `queued` по убыванию `priority`, далее слова
-  без карточек из категорий `study_set` — в порядке добавления категории в
-  study\_set, внутри категории по `created_at`, старые первыми. Слова на паузе
-  пропускаются.
-- **Got it** — прямая карточка переходит в `review` с первой оценкой FSRS
-  `Good`, срок назначает FSRS. Счётчик «Learned today» растёт на 1.
-- **Show again** — слово вернётся в этой же сессии через 4 карточки (или в
-  конце, если карточек меньше). На сервер ничего не уходит, счётчик не
-  меняется.
-- **Mark as already known** — обе карточки получают `known` и больше не
-  показываются. В дневную цель не засчитывается.
-- **Дневная цель:** когда счётчик достиг `daily_goal`, сессия Learn new
-  показывает экран 25. «Keep going» продолжает без лимита до конца дня. Новые
-  слова кончились — экран 25 с текстом «No new words left» и ссылкой на Choose
-  categories.
-- Сессия — это одно открытие экрана карточек. Её состояние (очередь Show again
-  и переучивания, история для Undo) живёт в памяти и пропадает при выходе с
-  экрана.
+- We show the word in the target language, the translation opens on a tap on
+  the "eye". The setting `new_side_first = native` flips the card: the
+  translation comes first. It does not affect the order in which cards are
+  created.
+- **Order of new words:** first `queued` by `priority` descending, then words
+  without cards from `study_set` categories, in the order the category was
+  added to study\_set, inside a category by `created_at`, oldest first. Paused
+  words are skipped.
+- **Got it** - the forward card moves to `review` with the first FSRS rating
+  `Good`, FSRS sets the due date. The "Learned today" counter grows by 1.
+- **Show again** - the word comes back in the same session after 4 cards (or at
+  the end, if there are fewer cards). Nothing is sent to the server, the
+  counter does not change.
+- **Mark as already known** - both cards get `known` and are not shown any
+  more. It does not count toward the daily goal.
+- **Daily goal:** when the counter reaches `daily_goal`, the Learn new session
+  shows screen 25. "Keep going" continues without a limit until the end of the
+  day. If new words have run out, screen 25 with the text "No new words left"
+  and a link to Choose categories.
+- A session is one opening of the cards screen. Its state (the Show again and
+  relearning queue, the history for Undo) lives in memory and is lost when you
+  leave the screen.
 
-**Повторение (экран Review)**
+**Review (Review screen)**
 
-- **Очередь** — карточки `review` со сроком до конца сегодняшнего дня из
-  категорий `study_set`, без лимита по количеству. Самые просроченные идут
-  первыми. Внутри одного дня порядок случайный, и две карточки одного слова не
-  идут подряд. Категория, убранная из study\_set, свои карточки в очередь не
-  даёт, но прогресс сохраняется.
-- **Got it** = оценка FSRS `Good`, **Missed it** = `Again`. Новый срок считает
-  FSRS.
-- **Обратная карточка** создаётся при первом Got it на прямой карточке в Review
-  (не в Learn new), если включено `review_both_ways`. Она сразу в `review` со
-  сроком на следующий день. Выключили `review_both_ways` — уже созданные
-  обратные карточки перестают попадать в очередь, но не удаляются.
-- После **Missed it** карточка ещё раз показывается в конце этой сессии. Этот
-  повторный показ только тренировка: на сервер не отправляется и срок не
-  меняет.
-- Подпись на карточке «5th review · EL → RU»: `reps + 1` и направление. В Learn
-  new — «Learning».
+- **Queue** - `review` cards with a due date up to the end of today from
+  `study_set` categories, with no limit on the number. The most overdue ones
+  come first. Within one day the order is random, and two cards of the same
+  word do not come one after another. A category removed from study\_set does
+  not add its cards to the queue, but the progress is kept.
+- **Got it** = FSRS rating `Good`, **Missed it** = `Again`. FSRS calculates the
+  new due date.
+- **The reverse card** is created on the first Got it on the forward card in
+  Review (not in Learn new), if `review_both_ways` is on. It goes straight to
+  `review` with the due date on the next day. If `review_both_ways` is turned
+  off, already created reverse cards stop getting into the queue, but are not
+  deleted.
+- After **Missed it** the card is shown once more at the end of this session.
+  This repeat is only practice: it is not sent to the server and does not
+  change the due date.
+- Label on the card "5th review · EL → RU": `reps + 1` and the direction. In
+  Learn new it is "Learning".
 
-**Алгоритм — FSRS.** Это современный открытый планировщик повторений: с версии
-23.10 он встроен в Anki рядом с классическим SM-2. По открытым бенчмаркам он
-точнее SM-2 и даёт меньше повторов при той же запоминаемости. У каждой карточки
-хранятся два числа — стабильность памяти и сложность. Следующий показ
-назначается тогда, когда шанс вспомнить слово опускается до 90%. Хорошо
-знакомые слова поэтому расходятся по времени быстро, а сложные возвращаются
-чаще.
+**Algorithm: FSRS.** It is a modern open scheduler for reviews: since version
+23.10 it is built into Anki next to the classic SM-2. By open benchmarks it is
+more accurate than SM-2 and gives fewer reviews for the same retention. Each
+card stores two numbers: memory stability and difficulty. The next showing is
+scheduled for the moment when the chance to recall the word drops to 90%. So
+well-known words spread out in time quickly, and hard ones come back more
+often.
 
-- **Библиотека:**
+- **Library:**
   [open-spaced-repetition/go-fsrs](https://github.com/open-spaced-repetition/go-fsrs)
-  v3 (MIT), официальная реализация от авторов алгоритма. Оборачиваем её в
-  `internal/srs`, чтобы настройки и правила Mastered жили в одном месте.
-- **Параметры:** стандартные веса библиотеки, целевая запоминаемость 0.9,
-  встроенный разброс сроков библиотек выключен (у Go и TS он случайный и
-  разный). Вместо него свой детерминированный разброс: для интервала от 3 дней
-  сдвиг до ±5%, но не меньше ±1 дня, случайное число из FNV-1a по
-  «имя:word\_id:direction:reps». Так клиент и сервер получают одинаковый срок,
-  и фикстуры проверяются точно. Персональная подгонка весов по истории ответов
-  в первую версию не входит. Журнал `actions` позволит сделать её позже.
-- **Режим:** долгосрочный планировщик FSRS без коротких шагов внутри дня (в
-  go-fsrs — `EnableShortTerm = false`, в ts-fsrs — `enable_short_term: false`),
-  сроки всегда в днях. Повторы внутри сессии (Show again, переучивание) делает
-  клиент, FSRS их не видит. В `cards` хранятся `stability`, `difficulty`,
-  `reps`, `lapses`, `last_review`.
+  v3 (MIT), the official implementation from the authors of the algorithm. We
+  wrap it in `internal/srs`, so that the settings and the Mastered rules live
+  in one place.
+- **Parameters:** the library's default weights, target retention 0.9, the
+  libraries' built-in due date fuzz is turned off (in Go and TS it is random
+  and different). Instead of it, our own deterministic fuzz: for an interval
+  from 3 days, a shift of up to ±5%, but not less than ±1 day, the random
+  number comes from FNV-1a over "name:word\_id:direction:reps". This way the
+  client and the server get the same due date, and fixtures are checked
+  exactly. Personal fitting of the weights by answer history is not in the
+  first version. The `actions` log will let us do it later.
+- **Mode:** the FSRS long-term scheduler without short steps within a day (in
+  go-fsrs it is `EnableShortTerm = false`, in ts-fsrs
+  `enable_short_term: false`), due dates are always in days. Repeats within a
+  session (Show again, relearning) are done by the client, FSRS does not see
+  them. `cards` stores `stability`, `difficulty`, `reps`, `lapses`,
+  `last_review`.
 
-* **Mastered:** карточка становится `mastered`, когда FSRS назначает ей
-  интервал не меньше `mastered_days` (по умолчанию 60). После этого она больше
-  никогда не показывается: выучено значит выучено. Вернуть слово в повторения
-  можно только через Reset progress. Слово считается «Mastered», когда в этом
-  статусе все его активные карточки: обе при review\_both\_ways, иначе только
-  прямая. Для перехода в mastered нужно и чтобы ответ был Got it: После Missed
-  it карточка остаётся в review. Сравнивается интервал до разброса. Смена
-  mastered\_days действует со следующего ответа и уже mastered-карточки не
-  трогает.
-* **Смешанный режим:** повторения и новые слова чередуются: одно новое после
-  каждых трёх повторений, пока не набрана дневная цель; дальше только
-  повторения. Когда кончились и повторения, и (до цели) новые слова — экран 25.
-  До набора цели сквозной сегмент наверху карточки показывает активным тот
-  режим, из которого текущая карточка; тап по сегменту переключает в чистый
-  Learn new или Review.
-* **Undo** отменяет последний ответ по журналу: восстанавливает `prev_json` и
-  возвращает карточку на экран. Работает пошагово в пределах сессии.
-* **Reset progress** у слова или категории помечает карточки удалёнными, и
-  слово снова становится новым. Отмена — через тост Undo.
-* **Интерфейс не ждёт сервер: очереди строятся и ответы считаются на
-  устройстве, сервер получает их в фоне. Один путь для онлайна и офлайна — см.
-  раздел «Офлайн».**
+* **Mastered:** a card becomes `mastered` when FSRS gives it an interval not
+  less than `mastered_days` (60 by default). After that it is never shown
+  again: learned means learned. A word can go back to reviews only through
+  Reset progress. A word counts as "Mastered" when all its active cards have
+  this status: both with review\_both\_ways, otherwise only the forward one. To
+  move to mastered the answer must also be Got it: After Missed it the card
+  stays in review. The interval is compared before the fuzz. A change of
+  mastered\_days works from the next answer and does not touch cards that are
+  already mastered.
+* **Mixed mode:** reviews and new words alternate: one new word after every
+  three reviews, until the daily goal is reached; after that only reviews. When
+  both reviews and (before the goal) new words have run out, screen 25. Before
+  the goal is reached, the segment control at the top of the card shows as
+  active the mode the current card comes from; a tap on the segment switches to
+  pure Learn new or Review.
+* **Undo** undoes the last answer by the log: it restores `prev_json` and
+  brings the card back to the screen. It works step by step within the session.
+* **Reset progress** on a word or category marks the cards as deleted, and the
+  word becomes new again. Undo is done through the Undo toast.
+* **The interface does not wait for the server: queues are built and answers
+  are calculated on the device, the server gets them in the background. One
+  path for online and offline, see the "Offline" section.**
 
-## Поиск
+## Search
 
-Поиск всегда нечёткий и всегда работает на устройстве, по локальной копии:
-одинаково онлайн и офлайн, без запросов к серверу. Он идёт по всем доступным
-словам (свои, общие и базовые категории) и ранжирует от точных к похожим.
-Работает по мере ввода, с задержкой 150 мс. Открывается тапом по строке поиска
-в Vocabulary (экран 16), крестик возвращает к списку категорий.
+Search is always fuzzy and always works on the device, over the local copy: the
+same online and offline, with no requests to the server. It goes over all
+available words (own, shared and built-in categories) and ranks them from exact
+to similar. It works as you type, with a 150 ms delay. It opens with a tap on
+the search bar in Vocabulary (screen 16), the cross button brings you back to
+the list of categories.
 
-**Нормализация** — одна функция `search.Norm` для запроса, для `term_norm` и
-`trans_norm` при записи, а также для поиска дубликатов:
+**Normalization** is one function `search.Norm` for the query, for `term_norm`
+and `trans_norm` on write, and also for finding duplicates:
 
-1. Unicode NFD, затем удаление комбинирующих знаков (категория Mn). Уходят
-   тонос, диалитика и латинские диакритики.
-2. Регистр сводится к нижнему (case folding). Финальная ς заменяется на σ, ё —
-   на е.
-3. Пунктуация удаляется, пробелы схлопываются. Артикль в начале слова
-   (`ο η το οι τα`, `the a an`) для сравнения отбрасывается, но остаётся в
-   показе.
+1. Unicode NFD, then removal of combining marks (category Mn). Tonos, dialytika
+   and Latin diacritics go away.
+2. Case is turned to lower case (case folding). Final ς is replaced with σ, ё
+   with е.
+3. Punctuation is removed, spaces are collapsed. An article at the start of a
+   word (`ο η το οι τα`, `the a an`) is dropped for comparison, but stays in
+   display.
 
-**Ранжирование** — по трём полям (слово, перевод, транскрипция). Разная
-раскладка клавиатуры не мешает: по гречески находим слово, по-русски — перевод
-или транскрипцию.
+**Ranking** is by three fields (word, translation, transcription). A different
+keyboard layout is not a problem: typing in Greek finds the word, typing in
+Russian finds the translation or the transcription.
 
-| Ранг | Совпадение                                                           | Пометка в интерфейсе         |
-| ---- | -------------------------------------------------------------------- | ---------------------------- |
-| 1    | Точное, включая ударения                                             | —                            |
-| 2    | Точное после нормализации                                            | accents ignored              |
-| 3    | Слово начинается с запроса                                           | starts with                  |
-| 4    | Запрос встречается внутри слова                                      | contains                     |
-| 5    | Расстояние Дамерау–Левенштейна 1 (запрос от 4 символов) или 2 (от 8) | 1 letter off / 2 letters off |
+| Rank | Match                                                                  | Label in the interface       |
+| ---- | ---------------------------------------------------------------------- | ---------------------------- |
+| 1    | Exact, including stress marks                                          | -                            |
+| 2    | Exact after normalization                                              | accents ignored              |
+| 3    | The word starts with the query                                         | starts with                  |
+| 4    | The query is found inside the word                                     | contains                     |
+| 5    | Damerau-Levenshtein distance 1 (query from 4 characters) or 2 (from 8) | 1 letter off / 2 letters off |
 
-- Внутри одного ранга: совпадение по слову выше, чем по переводу, а по переводу
-  выше, чем по транскрипции; далее свои категории выше чужих, короткие слова
-  выше длинных, затем по алфавиту. В выдаче до 50 результатов. На экране две
-  группы: «Best match» — ранги 1–2, «Close matches» — ранги 3–5.
-- Запрос из нескольких слов находит записи, где есть каждое слово; ранг записи
-  — худший из рангов слов запроса. Последнее слово считается префиксом, как в
-  scrawl.
-- **Реализация:** в браузере (`web/src/search/`), прямой перебор
-  нормализованных полей из памяти с отсечением по длине. На десятки тысяч слов
-  этого хватает; при ответе дольше 50 мс на телефоне переносим в Web Worker.
-  Серверного поиска нет.
-- `Norm` существует в двух копиях: Go (`internal/search`, для `term_norm`,
-  дубликатов и импорта) и TypeScript. Обе проверяются одним файлом фикстур
-  `testdata/norm.json` (вход → ожидаемый выход), так что расхождение ловится
-  тестами.
-- Ноль результатов — «Nothing found» и кнопка, которая открывает Add word с
-  заполненным полем слова (офлайн кнопка неактивна). Тап по результату
-  открывает карточку слова (экраны 18–19).
+- Within one rank: a match on the word is higher than on the translation, and
+  on the translation higher than on the transcription; then own categories are
+  higher than others', short words higher than long ones, then alphabetical. Up
+  to 50 results are returned. The screen has two groups: "Best match" for ranks
+  1-2, "Close matches" for ranks 3-5.
+- A query of several words finds entries that contain each word; the rank of an
+  entry is the worst of the ranks of the query words. The last word is treated
+  as a prefix, as in scrawl.
+- **Implementation:** in the browser (`web/src/search/`), a direct scan of
+  normalized fields from memory with a cutoff by length. This is enough for
+  tens of thousands of words; if the answer takes longer than 50 ms on a phone,
+  we move it to a Web Worker. There is no server search.
+- `Norm` exists in two copies: Go (`internal/search`, for `term_norm`,
+  duplicates and import) and TypeScript. Both are checked with one fixture file
+  `testdata/norm.json` (input → expected output), so a difference is caught by
+  tests.
+- Zero results: "Nothing found" and a button that opens Add word with the word
+  field filled in (offline the button is disabled). A tap on a result opens the
+  word card (screens 18-19).
 
-## Импорт и экспорт CSV
+## CSV import and export
 
-Импорт идёт в два шага. Сначала сервер разбирает файл и возвращает план, ничего
-не записывая. Потом применяет план с выбором человека одной транзакцией.
-Экспорт пишет файл в том же формате.
+Import goes in two steps. First the server parses the file and returns a plan,
+without writing anything. Then it applies the plan with the person's choices in
+one transaction. Export writes a file in the same format.
 
-**Формат файла** (совместим с ReWord)
+**File format** (compatible with ReWord)
 
-- UTF-8, без заголовка, разделитель `;`, каждое поле в двойных кавычках,
-  кавычка внутри поля удваивается.
-- Колонки: 1 — слово, 2 — транскрипция, 3 — перевод, дальше пары «пример ;
-  перевод примера».
-- На входе мы снисходительны: принимаем BOM, CRLF, поля без кавычек и разное
-  число колонок. На выходе строги: UTF-8 без BOM, LF, все поля в кавычках,
-  одинаковое число колонок.
+- UTF-8, no header, separator `;`, every field in double quotes, a quote inside
+  a field is doubled.
+- Columns: 1 - word, 2 - transcription, 3 - translation, then pairs "example ;
+  example translation".
+- On input we are lenient: we accept BOM, CRLF, fields without quotes and a
+  different number of columns. On output we are strict: UTF-8 without BOM, LF,
+  all fields in quotes, the same number of columns.
 
 ```csv
 "μπορώ";"боро";"мочь";"";""
 "ο πατέρας";"о патэрас";"отец";"Ο πατέρας μου είναι γιατρός.";"Мой отец врач."
 ```
 
-**Шаг 1 — план.** `POST /api/import/plan` принимает файл и место назначения:
-существующую категорию или новую (имя и язык). Каждая строка получает статус:
+**Step 1: plan.** `POST /api/import/plan` takes the file and the destination:
+an existing category or a new one (name and language). Each row gets a status:
 
-| Статус        | Когда                                                              | По умолчанию в предпросмотре |
-| ------------- | ------------------------------------------------------------------ | ---------------------------- |
-| `new`         | такого слова нет                                                   | выбрано                      |
-| `duplicate`   | `term_norm` совпал со словом в любой своей категории того же языка | по общему правилу            |
-| `same`        | дубликат, и все поля совпадают                                     | не выбрано                   |
-| `in_file_dup` | слово уже встречалось выше в этом же файле                         | не выбрано                   |
-| `error`       | пустое слово или перевод, строка не разбирается                    | выбрать нельзя               |
+| Status        | When                                                                | Default in the preview |
+| ------------- | ------------------------------------------------------------------- | ---------------------- |
+| `new`         | there is no such word                                               | selected               |
+| `duplicate`   | `term_norm` matched a word in any own category of the same language | by the general rule    |
+| `same`        | a duplicate, and all fields match                                   | not selected           |
+| `in_file_dup` | the word already appeared above in the same file                    | not selected           |
+| `error`       | empty word or translation, the row cannot be parsed                 | cannot be selected     |
 
-План хранится на сервере в памяти 30 минут под `plan_id`. Файл повторно
-загружать не нужно.
+The plan is kept on the server in memory for 30 minutes under `plan_id`. The
+file does not need to be uploaded again.
 
-**Шаг 2 — применение.** `POST /api/import/apply` принимает `plan_id`, номера
-выбранных строк, общее правило для дубликатов, переопределения по строкам и
-флаг «Start learning right away».
+**Step 2: apply.** `POST /api/import/apply` takes `plan_id`, the numbers of the
+selected rows, the general rule for duplicates, per-row overrides and the
+"Start learning right away" flag.
 
-| Правило                | Что делает с существующим словом                                               | Прогресс             |
-| ---------------------- | ------------------------------------------------------------------------------ | -------------------- |
-| Skip (по умолчанию)    | ничего                                                                         | сохранён             |
-| Update                 | перевод и транскрипция берутся из файла, примеры заменяются примерами из файла | сохранён             |
-| Merge                  | пустые поля заполняются, новые примеры добавляются, непустые не трогаются      | сохранён             |
-| Add as a separate word | создаётся новое слово в целевой категории                                      | у копии свой, с нуля |
+| Rule                   | What it does with the existing word                                                                          | Progress                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| Skip (default)         | nothing                                                                                                      | kept                            |
+| Update                 | translation and transcription are taken from the file, examples are replaced with the examples from the file | kept                            |
+| Merge                  | empty fields are filled, new examples are added, non-empty ones are not touched                              | kept                            |
+| Add as a separate word | a new word is created in the target category                                                                 | the copy has its own, from zero |
 
-- Update и Merge меняют слово там, где оно лежит, даже если это другая
-  категория. Слова из чужих общих категорий не считаются дубликатами: менять их
-  нельзя.
-- Такие же проверки срабатывают при ручном добавлении слова (чип «This word
-  already exists»).
-- После импорта показываем тост с итогом и кнопкой Undo. Импорт пишется в
-  `undo_log`, и отмена откатывает его целиком: удаляет созданные слова и
-  категорию (если она была новой) и возвращает прежние значения изменённых.
-  Новая категория создаётся на шаге apply; занятое имя проверяется уже на шаге
-  plan (`name_taken`). Имя новой категории по умолчанию — имя файла без
-  расширения; выбор «New category» на экране 20 открывает лист 11 с этим именем
-  и выбором языка.
-- «Start learning right away» добавляет целевую категорию в `study_set`.
+- Update and Merge change the word where it is, even if it is another category.
+  Words from other people's shared categories do not count as duplicates: they
+  cannot be changed.
+- The same checks work when a word is added by hand (the "This word already
+  exists" chip).
+- After import we show a toast with the result and an Undo button. The import
+  is written to `undo_log`, and undo rolls it back completely: it deletes the
+  created words and the category (if it was new) and brings back the old values
+  of the changed ones. The new category is created at the apply step; a taken
+  name is already checked at the plan step (`name_taken`). The default name of
+  a new category is the file name without the extension; choosing "New
+  category" on screen 20 opens sheet 11 with this name and a language choice.
+- "Start learning right away" adds the target category to `study_set`.
 
-**Экспорт.** `GET /api/categories/{id}/export.csv` отдаёт
-`Content-Disposition: attachment`, файл называется по категории. Экспортировать
-можно любую доступную категорию: свою, общую или базовую. Прогресс и картинки в
-CSV не попадают.
+**Export.** `GET /api/categories/{id}/export.csv` returns
+`Content-Disposition: attachment`, the file is named after the category. Any
+available category can be exported: own, shared or built-in. Progress and
+images do not go into the CSV.
 
-## Озвучка
+## Speech
 
-В первой версии озвучивает браузер через Web Speech API (`speechSynthesis`).
-Вызов спрятан за интерфейсом источника звука, чтобы потом добавить свой TTS или
-базу готовых записей без переделки экранов.
+In the first version the browser speaks through the Web Speech API
+(`speechSynthesis`). The call is hidden behind a sound source interface, so
+that later we can add our own TTS or a base of ready recordings without
+reworking the screens.
 
 ```ts
 interface SpeechSource {
   canSpeak(lang: string): Promise<boolean>;
   speak(text: string, lang: string, rate: number): Promise<void>;
 }
-// порядок обхода: [RecordedAudio?, ServerTTS?, BrowserSpeech]; в v1 только BrowserSpeech
+// order of trying: [RecordedAudio?, ServerTTS?, BrowserSpeech]; in v1 only BrowserSpeech
 ```
 
-- **Выбор голоса:** голос с точным языком категории (`el-GR`), иначе с
-  совпадающим префиксом (`el`). Предпочитаем `localService`. Список голосов
-  ждём по событию `voiceschanged`: в Safari он приходит не сразу.
-- **Текст для озвучки:** слово вместе с артиклем; в примере маркеры `#…#`
-  убираем. Обратная карточка озвучивает слово только после того, как ответ
-  открыт, чтобы не подсказать.
-- **Автоозвучка** (`auto_pronounce`) срабатывает, когда на экране появляется
-  слово на изучаемом языке. iOS не даёт говорить до первого касания, поэтому
-  первая карточка сессии озвучивается по тапу на неё.
-- **Нет голоса для языка:** кнопка «слушать» становится неактивной, а в
-  настройках показана подсказка, как добавить голос в системе.
-- Скорость речи берётся из настроек (0.5–1.5).
+- **Voice choice:** a voice with the exact language of the category (`el-GR`),
+  otherwise with a matching prefix (`el`). We prefer `localService`. We wait
+  for the voice list on the `voiceschanged` event: in Safari it does not come
+  at once.
+- **Text to speak:** the word together with the article; in an example the
+  `#…#` markers are removed. The reverse card speaks the word only after the
+  answer is open, so as not to give a hint.
+- **Auto-pronounce** (`auto_pronounce`) works when a word in the target
+  language appears on the screen. iOS does not allow speaking before the first
+  touch, so the first card of a session is spoken on a tap on it.
+- **No voice for the language:** the "listen" button becomes disabled, and the
+  settings show a hint on how to add a voice in the system.
+- Speech rate is taken from the settings (0.5-1.5).
 
 ## HTTP API
 
-JSON поверх `/api/`, с сессией и CSRF для записи. Ошибка всегда в виде
-`{"error": {"code": "…", "message": "…"}}`. Клиент читает данные снимком, а
-пишет отдельными запросами.
+JSON over `/api/`, with a session and CSRF for writes. An error is always in
+the form `{"error": {"code": "…", "message": "…"}}`. The client reads data as a
+snapshot, and writes with separate requests.
 
-| Метод и путь                                      | Экраны           | Что делает                                                                                                                                                |
-| ------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /login`, `POST /login`, `POST /logout`       | 24, 12           | страница входа (рендерит сервер, как в scrawl), вход, выход                                                                                               |
-| `GET /api/me`                                     | все              | имя, CSRF-токен, версия сервера, настройки                                                                                                                |
-| `GET /api/offline/snapshot?since=<rev>`           | все              | снимок или дельта локальной копии (см. «Офлайн»)                                                                                                          |
-| `POST /api/actions`                               | 01–07, 02, 18–19 | пакет действий из очереди клиента, до 500 за раз → `{results: [{id, result}], changes}`                                                                   |
-| `POST /api/categories`                            | 11               | создать категорию `{name, lang}`; сразу добавляется в study\_set                                                                                          |
-| `PATCH /api/categories/{id}`                      | 09, 11           | `{name?, lang?, shared?}`; язык — только у пустой; `shared:false` раздаёт копии ученикам                                                                  |
-| `DELETE /api/categories/{id}`                     | 09               | мягкое удаление → `undo_id` (для расшаренной — без undo, с копиями ученикам)                                                                              |
-| `POST /api/categories/{id}/clear`                 | 09               | мягко удалить все слова → `undo_id`                                                                                                                       |
-| `POST /api/categories/{id}/reset-progress`        | 09, 27           | сбросить свои карточки по словам категории → `undo_id`                                                                                                    |
-| `GET /api/categories/{id}/learners`               | 09               | `{count}` — сколько других людей учат свою расшаренную категорию; для подписи и диалогов                                                                  |
-| `POST /api/categories/{id}/copy`                  | 27               | личная копия базовой или общей категории с переносом прогресса                                                                                            |
-| `POST /api/words`                                 | 10, 14           | `{category_id, term, transcription, translation, examples, image_id?, start_learning}`                                                                    |
-| `PATCH /api/words/{id}`                           | 28               | правка слова целиком, включая примеры и перенос в другую свою категорию того же языка                                                                     |
-| `DELETE /api/words/{id}`                          | 28, 07, 18       | мягкое удаление → `undo_id`                                                                                                                               |
-| `POST /api/words/{id}/copy`                       | 07, 15, 18–19    | `{category_id}` — копия слова в свою категорию с переносом прогресса                                                                                      |
-| `POST /api/images`, `GET /api/images/{id}`        | 10, 28           | загрузка → `image_id`; отдача с проверкой доступа по категории слова (или владельцу непривязанной), `Cache-Control: private, max-age=31536000, immutable` |
-| `POST /api/import/plan`, `POST /api/import/apply` | 20–23            | см. раздел импорта; apply → `undo_id`                                                                                                                     |
-| `POST /api/undo/{undo_id}`                        | тосты            | отмена онлайн-операции в течение 10 минут; повторный вызов — 404                                                                                          |
-| `GET /api/categories/{id}/export.csv`             | 22, 27           | CSV-файл любой доступной категории                                                                                                                        |
-| `PATCH /api/settings`                             | 13               | личные настройки (частично)                                                                                                                               |
-| `POST /api/progress/reset`                        | 12               | сброс всего своего прогресса: карточки мягко удаляются, study\_set и словарь остаются                                                                     |
-| `GET /ping`                                       | —                | healthcheck и проверка «онлайн ли мы», без авторизации                                                                                                    |
+| Method and path                                   | Screens          | What it does                                                                                                                                                         |
+| ------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /login`, `POST /login`, `POST /logout`       | 24, 12           | login page (rendered by the server, as in scrawl), login, logout                                                                                                     |
+| `GET /api/me`                                     | all              | name, CSRF token, server version, settings                                                                                                                           |
+| `GET /api/offline/snapshot?since=<rev>`           | all              | snapshot or delta of the local copy (see "Offline")                                                                                                                  |
+| `POST /api/actions`                               | 01-07, 02, 18-19 | batch of actions from the client queue, up to 500 at a time → `{results: [{id, result}], changes}`                                                                   |
+| `POST /api/categories`                            | 11               | create a category `{name, lang}`; it is added to study\_set at once                                                                                                  |
+| `PATCH /api/categories/{id}`                      | 09, 11           | `{name?, lang?, shared?}`; language only for an empty one; `shared:false` gives copies to learners                                                                   |
+| `DELETE /api/categories/{id}`                     | 09               | soft delete → `undo_id` (for a shared one, without undo, with copies to learners)                                                                                    |
+| `POST /api/categories/{id}/clear`                 | 09               | soft delete all words → `undo_id`                                                                                                                                    |
+| `POST /api/categories/{id}/reset-progress`        | 09, 27           | reset own cards for the words of the category → `undo_id`                                                                                                            |
+| `GET /api/categories/{id}/learners`               | 09               | `{count}` - how many other people learn your shared category; for the label and dialogs                                                                              |
+| `POST /api/categories/{id}/copy`                  | 27               | personal copy of a built-in or shared category with the progress moved                                                                                               |
+| `POST /api/words`                                 | 10, 14           | `{category_id, term, transcription, translation, examples, image_id?, start_learning}`                                                                               |
+| `PATCH /api/words/{id}`                           | 28               | edit the whole word, including examples and moving it to another own category of the same language                                                                   |
+| `DELETE /api/words/{id}`                          | 28, 07, 18       | soft delete → `undo_id`                                                                                                                                              |
+| `POST /api/words/{id}/copy`                       | 07, 15, 18-19    | `{category_id}` - copy of the word to an own category with the progress moved                                                                                        |
+| `POST /api/images`, `GET /api/images/{id}`        | 10, 28           | upload → `image_id`; serving with an access check by the word's category (or by the owner of an unlinked one), `Cache-Control: private, max-age=31536000, immutable` |
+| `POST /api/import/plan`, `POST /api/import/apply` | 20-23            | see the import section; apply → `undo_id`                                                                                                                            |
+| `POST /api/undo/{undo_id}`                        | toasts           | undo of an online operation within 10 minutes; a repeated call gives 404                                                                                             |
+| `GET /api/categories/{id}/export.csv`             | 22, 27           | CSV file of any available category                                                                                                                                   |
+| `PATCH /api/settings`                             | 13               | personal settings (partial)                                                                                                                                          |
+| `POST /api/progress/reset`                        | 12               | reset of all own progress: cards are soft deleted, study\_set and the vocabulary stay                                                                                |
+| `GET /ping`                                       | -                | healthcheck and "are we online" check, without auth                                                                                                                  |
 
-Всё, что экраны показывают (главная, списки, карточки, поиск, проценты,
-счётчики), клиент считает из локальной копии. Отдельных эндпоинтов для чтения
-экранов нет. Каждый записывающий ответ сервера содержит изменённые строки в
-формате снимка, и клиент сразу пишет их в копию.
+Everything the screens show (home, lists, cards, search, percentages,
+counters), the client calculates from the local copy. There are no separate
+endpoints for reading screens. Every write response from the server contains
+the changed rows in the snapshot format, and the client writes them into the
+copy at once.
 
-**Коды ошибок:** `unauthorized` (401), `csrf` (403), `not_owner` (403 — запись
-в чужую общую или базовую категорию), `not_found` (404 — в том числе чужая
-личная), `validation` (400, с полем `field`), `name_taken` (409), `lang_locked`
-(409 — смена языка непустой категории), `lang_mismatch` (422 — перенос или
-копия слова в категорию другого языка), `plan_expired` (410), `too_large`
-(413), `rate_limited` (429).
+**Error codes:** `unauthorized` (401), `csrf` (403), `not_owner` (403 - a write
+to another user's shared category or to a built-in category), `not_found`
+(404 - including another user's personal category), `validation` (400, with the
+`field` field), `name_taken` (409), `lang_locked` (409 - changing the language
+of a non-empty category), `lang_mismatch` (422 - moving or copying a word to a
+category of another language), `plan_expired` (410), `too_large` (413),
+`rate_limited` (429).
 
-Номера экранов — как на дизайн-холсте. Действия над чужой общей категорией или
-её словами, кроме чтения, копии и личного прогресса, отвечают 403 `not_owner`.
+Screen numbers are as on the design canvas. Actions on another user's shared
+category or its words, except reading, copying and personal progress, return
+403 `not_owner`.
 
-## Фронтенд
+## Frontend
 
-Это одностраничное приложение для телефона, которое ставится на домашний экран
-как PWA. Визуально — iOS в светлой и тёмной теме, как на дизайн-холсте. Экраны
-и их номера описаны там, спека на них ссылается.
+This is a single-page app for phones that is installed on the home screen as a
+PWA. Visually it is iOS in light and dark themes, as on the design canvas.
+Screens and their numbers are described there, the spec refers to them.
 
-- **Навигация:** три вкладки — Learn, Vocabulary, Menu. Карточки обучения
-  открываются поверх вкладок и скрывают нижнее меню. Формы и меню действий —
-  листы снизу (bottom sheet). Свайп вправо от левого края — назад, как в iOS.
-  Каждый экран имеет свой URL (React Router), чтобы работала кнопка «назад»
-  браузера.
-- **Темы:** светлая и тёмная, как в scrawl. Режим Auto (по умолчанию) следует
-  за системой через `prefers-color-scheme`; Light и Dark задаются явно. Выбор
-  хранится на устройстве (`localStorage`, ключ `recall.theme`), поэтому
-  работает офлайн. Цвета берутся только из файлов
-  `internal/theme/themes/light.json` и `dark.json` (структура как в scrawl):
-  сборка превращает каждый ключ в CSS-переменную `--recall-<ключ>`, тема
-  переключается атрибутом `data-recall-theme` на `<html>` без перезагрузки.
-  Вместе с темой меняются `theme-color` (цвет статус-бара) и `color-scheme`.
-  Токены — в таблице ниже. Шрифт системный (`-apple-system`), запасной — Inter
-  в бандле. Сглаживание: в тёмной `antialiased`, в светлой — системное, как в
-  scrawl.
-- **Разметка:** целевая ширина 375–430 px, safe-area через
-  `env(safe-area-inset-*)`, области нажатия не меньше 44 px. На десктопе та же
-  колонка шириной 430 px по центру, фон вокруг — цвет фона приложения.
-- **Карточки:** тап по «глазу» открывает ответ. Кнопки ответа доступны и до
-  открытия ответа (можно ответить сразу). Свайп карточки вправо = Got it, влево
-  = Missed it / Show again. Переход к следующей карточке мгновенный.
-- **Ввод ответа и выбор из вариантов** — только на обратной карточке (экран
-  05), где нужно вспомнить слово на изучаемом языке. Ввод: сравнение через
-  `Norm` (ударения и артикль не обязательны). Варианты: четыре слова — верное и
-  три случайных из той же категории, а если в ней меньше четырёх слов — из
-  других категорий того же языка. Оба упражнения оцениваются сами: верно →
-  зелёная подсветка и Got it, неверно → показ правильного ответа и Missed it;
-  ошибку автооценки исправляет Undo. Ввод и варианты всегда доступны как
-  альтернатива «глазу», отдельных настроек для них нет.
-- **Настройки (экран 13), полный список: Theme (Auto / Light / Dark, на
-  устройстве),** Native language (список языков), Show new words first in
+- **Navigation:** three tabs: Learn, Vocabulary, Menu. Learning cards open on
+  top of the tabs and hide the bottom menu. Forms and action menus are bottom
+  sheets. A swipe right from the left edge goes back, as in iOS. Every screen
+  has its own URL (React Router), so that the browser "back" button works.
+- **Themes:** light and dark, as in scrawl. Auto mode (the default) follows the
+  system through `prefers-color-scheme`; Light and Dark are set explicitly. The
+  choice is stored on the device (`localStorage`, key `recall.theme`), so it
+  works offline. Colors are taken only from the files
+  `internal/theme/themes/light.json` and `dark.json` (structure as in scrawl):
+  the build turns every key into a CSS variable `--recall-<key>`, the theme is
+  switched by the `data-recall-theme` attribute on `<html>` without a reload.
+  Together with the theme, `theme-color` (status bar color) and `color-scheme`
+  change. The tokens are in the table below. The font is the system one
+  (`-apple-system`), the fallback is Inter in the bundle. Smoothing: in dark
+  `antialiased`, in light the system default, as in scrawl.
+- **Layout:** target width 375-430 px, safe area through
+  `env(safe-area-inset-*)`, tap areas not less than 44 px. On desktop the same
+  430 px wide column in the center, the background around it is the app
+  background color.
+- **Cards:** a tap on the "eye" opens the answer. The answer buttons are
+  available before the answer is opened too (you can answer at once). Swipe the
+  card right = Got it, left = Missed it / Show again. Moving to the next card
+  is instant.
+- **Typing the answer and choosing from options** are only on the reverse card
+  (screen 05), where you need to recall the word in the target language.
+  Typing: comparison through `Norm` (stress marks and the article are not
+  required). Options: four words, the right one and three random ones from the
+  same category, and if it has fewer than four words, from other categories of
+  the same language. Both exercises are graded automatically: right → green
+  highlight and Got it, wrong → the right answer is shown and Missed it; Undo
+  fixes a mistake of the automatic grading. Typing and options are always
+  available as an alternative to the "eye", there are no separate settings for
+  them.
+- **Settings (screen 13), full list: Theme (Auto / Light / Dark, on the
+  device),** Native language (list of languages), Show new words first in
   (Target language / Native language), Review mode (Both directions / Target →
-  native only), Daily goal (5–50), Interval to become Mastered (30 / 60 / 90 /
-  180 days), Show transcription, Auto-pronounce words, Speech rate (0.5–1.5).
-  Всё сохраняется сразу, без кнопки Save.
-- **PWA:** манифест и иконки, как в scrawl. Приложение и данные доступны без
-  сети — см. раздел «Офлайн».
-- **Код:** один модуль `api/` с типами ответов, хук `useApi` как в scrawl, без
-  стороннего менеджера состояния. Данные для экранов — из локальной копии в
-  IndexedDB (обёртка `idb`).
-- **Язык интерфейса:** английский. Строки собраны в одном файле, чтобы потом
-  можно было добавить перевод.
+  native only), Daily goal (5-50), Interval to become Mastered (30 / 60 / 90 /
+  180 days), Show transcription, Auto-pronounce words, Speech rate (0.5-1.5).
+  Everything is saved at once, without a Save button.
+- **PWA:** manifest and icons, as in scrawl. The app and data are available
+  without network, see the "Offline" section.
+- **Code:** one `api/` module with response types, a `useApi` hook as in
+  scrawl, no third-party state manager. Data for screens comes from the local
+  copy in IndexedDB (the `idb` wrapper).
+- **Interface language:** English. Strings are collected in one file, so that a
+  translation can be added later.
 
-**Токены тем.** Светлая собрана из системных цветов iOS: серый сгруппированный
-фон, белые карточки, системные статусные цвета. Акцент — индиго iOS
-(`systemIndigo`): остаётся созвучным тёмной теме и читается на белом (контраст
-выше 4.5:1). Жёлтый повтора в светлой теме заменён оранжевым: жёлтый на белом
-не виден. Статусные цвета идут только на метки и полоски, не на текст.
+**Theme tokens.** The light theme is made from iOS system colors: gray grouped
+background, white cards, system status colors. The accent is iOS indigo
+(`systemIndigo`): it stays in tune with the dark theme and is readable on white
+(contrast above 4.5:1). The yellow of review in the light theme is replaced
+with orange: yellow on white is not visible. Status colors are used only for
+labels and bars, not for text.
 
-| Токен                       | Зачем                                              | Dark                         | Light                  |
-| --------------------------- | -------------------------------------------------- | ---------------------------- | ---------------------- |
-| `bg`                        | фон экрана                                         | `#0E0E0F`                    | `#F2F2F7`              |
-| `card`                      | карточки, группы списков, поля                     | `#1C1C1E`                    | `#FFFFFF`              |
-| `fill`                      | кнопки на карточке («глаз»), листы действий, тосты | `#2A2A2D`                    | `#F2F2F7`              |
-| `separator`                 | разделители                                        | `#2C2C2E`                    | `#E5E5EA`              |
-| `segmentActive`             | выбранный сегмент Learn new / Review               | `#232326`                    | `#FFFFFF`              |
-| `tabBar`                    | нижнее меню                                        | `#161618`                    | `#F9F9F9`              |
-| `text`                      | основной текст                                     | `#F5F5F7`                    | `#1D1D1F`              |
-| `textSecondary`             | подписи                                            | `#9A9AA0`                    | `#6E6E73`              |
-| `textTertiary`              | транскрипция, вторичные иконки                     | `#C7C7CC`                    | `#48484A`              |
-| `textFaint`                 | неактивное, статус New                             | `#8E8E93`                    | `#8E8E93`              |
-| `control`                   | рамки чекбоксов, ручка листа, дорожки              | `#48484A` / `#3A3A3C`        | `#C7C7CC` / `#D1D1D6`  |
-| `toggleOff`                 | выключенный переключатель                          | `#39393D`                    | `#E5E5EA`              |
-| `accent`                    | ссылки, иконки, включённые переключатели, кнопки   | `#7C8CFF` (кнопки `#6F7FF7`) | `#5856D6`              |
-| `onAccent`                  | текст на акценте                                   | `#FFFFFF`                    | `#FFFFFF`              |
-| `langChip` / `langChipText` | метка изучаемого языка                             | `#26304F` / `#A9B4FF`        | `#E8E8FD` / `#4745B8`  |
-| `chip` / `chipText`         | нейтральная метка                                  | `#2B2B2E` / `#C7C7CC`        | `#E5E5EA` / `#48484A`  |
-| `learning`                  | статус Learning                                    | `#E5539A`                    | `#FF2D55`              |
-| `review`                    | статус Review                                      | `#F5C84C`                    | `#FF9500`              |
-| `mastered`                  | Mastered, Known, успех                             | `#3CCF6E`                    | `#34C759`              |
-| `danger`                    | удаление, ошибки                                   | `#FF5A5F`                    | `#FF3B30`              |
-| `overlay`                   | затемнение под листом                              | `#00000073`                  | `#00000040`            |
-| `sheetBackdrop`             | страница за открытым листом                        | `#000000`                    | `#D1D1D6`              |
-| `shadow`                    | тосты и плавающая кнопка                           | `0 8px 24px #00000080`       | `0 8px 24px #0000001F` |
+| Token                       | Purpose                                            | Dark                          | Light                  |
+| --------------------------- | -------------------------------------------------- | ----------------------------- | ---------------------- |
+| `bg`                        | screen background                                  | `#0E0E0F`                     | `#F2F2F7`              |
+| `card`                      | cards, list groups, fields                         | `#1C1C1E`                     | `#FFFFFF`              |
+| `fill`                      | buttons on the card ("eye"), action sheets, toasts | `#2A2A2D`                     | `#F2F2F7`              |
+| `separator`                 | separators                                         | `#2C2C2E`                     | `#E5E5EA`              |
+| `segmentActive`             | selected Learn new / Review segment                | `#232326`                     | `#FFFFFF`              |
+| `tabBar`                    | bottom menu                                        | `#161618`                     | `#F9F9F9`              |
+| `text`                      | main text                                          | `#F5F5F7`                     | `#1D1D1F`              |
+| `textSecondary`             | labels                                             | `#9A9AA0`                     | `#6E6E73`              |
+| `textTertiary`              | transcription, secondary icons                     | `#C7C7CC`                     | `#48484A`              |
+| `textFaint`                 | inactive, New status                               | `#8E8E93`                     | `#8E8E93`              |
+| `control`                   | checkbox borders, sheet handle, tracks             | `#48484A` / `#3A3A3C`         | `#C7C7CC` / `#D1D1D6`  |
+| `toggleOff`                 | toggle in the off state                            | `#39393D`                     | `#E5E5EA`              |
+| `accent`                    | links, icons, toggles in the on state, buttons     | `#7C8CFF` (buttons `#6F7FF7`) | `#5856D6`              |
+| `onAccent`                  | text on the accent                                 | `#FFFFFF`                     | `#FFFFFF`              |
+| `langChip` / `langChipText` | target language label                              | `#26304F` / `#A9B4FF`         | `#E8E8FD` / `#4745B8`  |
+| `chip` / `chipText`         | neutral label                                      | `#2B2B2E` / `#C7C7CC`         | `#E5E5EA` / `#48484A`  |
+| `learning`                  | Learning status                                    | `#E5539A`                     | `#FF2D55`              |
+| `review`                    | Review status                                      | `#F5C84C`                     | `#FF9500`              |
+| `mastered`                  | Mastered, Known, success                           | `#3CCF6E`                     | `#34C759`              |
+| `danger`                    | delete, errors                                     | `#FF5A5F`                     | `#FF3B30`              |
+| `overlay`                   | dimming under a sheet                              | `#00000073`                   | `#00000040`            |
+| `sheetBackdrop`             | page behind an open sheet                          | `#000000`                     | `#D1D1D6`              |
+| `shadow`                    | toasts and the floating button                     | `0 8px 24px #00000080`        | `0 8px 24px #0000001F` |
 
-Светлые варианты основных экранов — на холсте, экраны 31–39. Остальные экраны
-строятся по той же таблице: в коде нет ни одного цвета мимо токенов.
+Light versions of the main screens are on the canvas, screens 31-39. The other
+screens are built from the same table: there is not a single color in code
+outside the tokens.
 
-## Офлайн
+## Offline
 
-Офлайн включён всегда — и в установленном PWA, и в обычной вкладке браузера.
-Без сети можно учить новые слова, повторять, искать и смотреть словарь. Всё,
-что меняет словарь, ждёт сети. Потеря нескольких часов прогресса в редком
-случае допустима. Подход взят из scrawl: приложение стартует из копии на
-устройстве, а не с сервера.
+Offline is always on, both in the installed PWA and in a normal browser tab.
+Without network you can learn new words, review, search and view the
+vocabulary. Everything that changes the vocabulary waits for the network.
+Losing a few hours of progress in a rare case is acceptable. The approach is
+taken from scrawl: the app starts from the copy on the device, not from the
+server.
 
-| Что можно без сети                               | Что ждёт сети                                                     |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| Learn new, Review, Mixed, Undo, Show again       | добавить, изменить, удалить слово или категорию                   |
-| Mark as already known, Reset progress слова      | импорт, экспорт, шаринг, копирование                              |
-| выбор категорий для изучения (Choose categories) | настройки (кроме темы — она на устройстве), сброс всего прогресса |
-| поиск, просмотр словаря и карточек слов, озвучка | вход и выход                                                      |
+| What works without network                            | What waits for the network                                              |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| Learn new, Review, Mixed, Undo, Show again            | add, change, delete a word or category                                  |
+| Mark as already known, Reset progress of a word       | import, export, sharing, copying                                        |
+| choosing categories to learn (Choose categories)      | settings (except the theme, it is on the device), reset of all progress |
+| search, viewing the vocabulary and word cards, speech | login and logout                                                        |
 
-**Что лежит на устройстве**
+**What is stored on the device**
 
-- **Приложение:** service worker кэширует весь бандл и офлайн-оболочку
-  (`recall-app-<build>`), как в scrawl: установка целиком или ничего,
-  предыдущая сборка хранится, пока открыты старые вкладки. Любая навигация
-  получает оболочку сразу, если на устройстве есть данные пользователя.
-- **Данные:** IndexedDB, база `recall-<имя пользователя>`. Там настройки, все
-  доступные категории со словами и примерами (свои, общие, базовые), карточки
-  прогресса, `study_set` и очередь неотправленных действий. Картинки — в Cache
-  Storage, только для слов из `study_set`. Расчётный объём — единицы мегабайт
-  на десятки тысяч слов.
-- Хранилище запрашиваем как постоянное (`navigator.storage.persist()`), чтобы
-  браузер не чистил его сам. На HTTP без TLS (кроме localhost) service worker
-  недоступен, и офлайн не работает — приложение говорит об этом в Menu.
+- **App:** the service worker caches the whole bundle and the offline shell
+  (`recall-app-<build>`), as in scrawl: install all or nothing, the previous
+  build is kept while old tabs are open. Any navigation gets the shell at once
+  if the device has the user's data.
+- **Data:** IndexedDB, database `recall-<user name>`. It holds the settings,
+  all available categories with words and examples (own, shared, built-in),
+  progress cards, `study_set` and the queue of unsent actions. Images are in
+  Cache Storage, only for words from `study_set`. The estimated size is a few
+  megabytes for tens of thousands of words.
+- We request the storage as persistent (`navigator.storage.persist()`), so that
+  the browser does not clean it by itself. On HTTP without TLS (except
+  localhost) the service worker is not available, and offline does not work;
+  the app says so in Menu.
 
-**Как работает обучение без сети**
+**How learning works without network**
 
-- Тот же FSRS работает и в браузере:
-  [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) от тех же
-  авторов, с теми же параметрами и нашим детерминированным разбросом. Очереди
-  Learn и Review, счётчики главной и статусы слов строятся локально
-  (`web/src/srs/`). Серверный `internal/srs` и клиентский модуль проверяются
-  одним файлом фикстур `testdata/srs.json`: последовательность действий со
-  временем → ожидаемые состояния карточек.
-- **Действие** сразу меняет локальную копию и ложится в очередь:
-  `{id: UUID, action, word_id?, direction?, category_id?, ref_id?, at}`, `at` —
-  Unix-секунды. Действия: `got` и `missed` (ответ на карточку `direction`;
-  `got` по слову без карточек или с `queued` создаёт прямую карточку; первый
-  `got` по прямой в review создаёт обратную), `known`, `reset` (карточки
-  слова), `start` (`queued`, priority = `at`), `pause`, `study_add` и
-  `study_remove`, `undo` (отмена действия `ref_id`). Это один путь и онлайн, и
-  офлайн.
-- **Undo** на карточке отменяет последнее действие сессии; нажать можно
-  несколько раз подряд, до начала сессии. Локально клиент восстанавливает свой
-  снимок строк до действия и возвращает карточку на экран. Действие ещё в
-  очереди — оно удаляется из неё; уже ушло — в очередь ставится `undo`. Сервер
-  восстанавливает все строки из `prev_json` действия (строка, которой не было,
-  удаляется), только если после него эти строки никто не менял; иначе
-  `skipped`. Действие помечается `undone`.
-- **Отправка:** `POST /api/actions` — сразу после действия (с склейкой за 1
-  секунду), по событию `online`, при открытии и возврате на вкладку, раз в 5
-  минут. При ошибке сети или 5xx — повтор с паузой 5 с, 15 с, 60 с, дальше раз
-  в 5 минут. 403 `csrf` — клиент берёт новый токен из `/api/me` и повторяет
-  один раз. 401 — очередь ждёт входа. Где есть Background Sync (Android
-  Chrome), очередь уйдёт и после закрытия; service worker берёт CSRF-токен из
-  IndexedDB. На iPhone — при следующем открытии.
-- **Сервер — источник истины.** В одной транзакции он отбрасывает уже известные
-  `id` (их прежний `result` возвращается), применяет остальные по порядку `at`
-  своим FSRS от текущего состояния и возвращает `changes` — изменённые строки в
-  формате снимка; клиент пишет их поверх своих. История не переигрывается:
-  действие со старым `at` с другого устройства применяется поверх текущего
-  состояния, такая неточность допустима. `at` в будущем более чем на 5 минут
-  или старше 30 дней заменяется временем приёма. `got` по карточке, у которой
-  срок ещё не наступил (уже повторена на другом устройстве), применяется так же
-  — FSRS корректно считает ранний повтор.
-- Действие над словом или категорией, которые за это время удалили или которые
-  стали недоступны, сервер не применяет и помечает `skipped`. Клиент удаляет
-  действие из очереди при любом `result` (`applied`, `skipped`, `undone`) и
-  ничего не показывает пользователю: правду принесёт дельта.
+- The same FSRS also works in the browser:
+  [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) from the same
+  authors, with the same parameters and our deterministic fuzz. The Learn and
+  Review queues, the home screen counters and word statuses are built locally
+  (`web/src/srs/`). The server `internal/srs` and the client module are checked
+  with one fixture file `testdata/srs.json`: a sequence of actions with time →
+  expected card states.
+- **An action** changes the local copy at once and goes into the queue:
+  `{id: UUID, action, word_id?, direction?, category_id?, ref_id?, at}`, `at`
+  is Unix seconds. Actions: `got` and `missed` (answer on the `direction` card;
+  `got` on a word without cards or with `queued` creates the forward card; the
+  first `got` on the forward card in review creates the reverse one), `known`,
+  `reset` (the word's cards), `start` (`queued`, priority = `at`), `pause`,
+  `study_add` and `study_remove`, `undo` (undo of the `ref_id` action). This is
+  one path both online and offline.
+- **Undo** on a card undoes the last action of the session; it can be pressed
+  several times in a row, back to the start of the session. Locally the client
+  restores its own snapshot of the rows before the action and brings the card
+  back to the screen. If the action is still in the queue, it is removed from
+  it; if it has already been sent, an `undo` is put into the queue. The server
+  restores all rows from the action's `prev_json` (a row that did not exist is
+  deleted), only if nobody changed these rows after it; otherwise `skipped`.
+  The action is marked `undone`.
+- **Sending:** `POST /api/actions` right after an action (with merging within 1
+  second), on the `online` event, on opening and on returning to the tab, once
+  every 5 minutes. On a network error or 5xx, a retry with a pause of 5 s, 15
+  s, 60 s, then once every 5 minutes. 403 `csrf`: the client gets a new token
+  from `/api/me` and retries once. 401: the queue waits for login. Where
+  Background Sync exists (Android Chrome), the queue is sent even after
+  closing; the service worker takes the CSRF token from IndexedDB. On iPhone,
+  on the next opening.
+- **The server is the source of truth.** In one transaction it drops already
+  known `id`s (their earlier `result` is returned), applies the rest in the
+  order of `at` with its own FSRS from the current state and returns `changes`,
+  the changed rows in the snapshot format; the client writes them over its own.
+  The history is not replayed: an action with an old `at` from another device
+  is applied on top of the current state, this inaccuracy is acceptable. An
+  `at` more than 5 minutes in the future or older than 30 days is replaced with
+  the time of receipt. `got` on a card whose due date has not come yet (already
+  reviewed on another device) is applied the same way: FSRS calculates an early
+  review correctly.
+- An action on a word or category that was deleted in the meantime or became
+  unavailable is not applied by the server and is marked `skipped`. The client
+  removes the action from the queue for any `result` (`applied`, `skipped`,
+  `undone`) and shows nothing to the user: the delta will bring the truth.
 
-**Обновление копии**
+**Updating the copy**
 
 - `GET /api/offline/snapshot?since=<rev>` →
-  `{rev, full, settings, categories, words, study_set, cards}`. Строки — с
-  `rev` больше `since`, включая удалённые (с `deleted: true`, только ключ). Без
-  `since` или при `since < meta.min_rev` — полная копия с `full: true`, и
-  клиент заменяет ей всё локальное, кроме очереди.
-- В снимок попадают: свои настройки, свои и доступные категории со словами (с
-  полем `owner`, чтобы писать «by anna»), свой `study_set`, свои карточки.
-  Чужие карточки и study\_set никогда. Категория, ставшая недоступной, приходит
-  как удалённая, и клиент удаляет её слова и карточки сам. Чтобы такая
-  категория попала в дельту, снятие шаринга поднимает её `rev`; для других
-  пользователей сервер отдаёт её как `deleted`.
-- Снимок запускается после отправки очереди, при открытии и раз в 5 минут.
-  Действия из очереди, ещё не подтверждённые сервером, применяются заново
-  поверх пришедших строк, чтобы дельта не «откатила» их на экране. Одновременно
-  синхронизирует только одна вкладка — через `navigator.locks`, как в scrawl;
-  остальные узнают об изменениях через `BroadcastChannel`.
-- Любая правка словаря онлайн сразу записывает `changes` из ответа в локальную
-  копию.
-- Картинки слов из study\_set скачиваются в Cache Storage в фоне после снимка;
-  остальные грузятся по требованию, а без сети вместо них серая заглушка.
-- **Версия локальной схемы.** У IndexedDB есть номер схемы. Новая сборка с
-  другой схемой сначала отправляет очередь (формат действий меняется только
-  совместимо), потом стирает копию и берёт полный снимок. Без сети продолжает
-  работать предыдущая сборка из кэша.
-- **Новая версия приложения** включается при следующем запуске, не посреди
-  сессии карточек.
+  `{rev, full, settings, categories, words, study_set, cards}`. Rows with `rev`
+  greater than `since`, including deleted ones (with `deleted: true`, key
+  only). Without `since` or when `since < meta.min_rev`, a full copy with
+  `full: true`, and the client replaces everything local with it, except the
+  queue.
+- The snapshot contains: own settings, own and available categories with words
+  (with the `owner` field, to write "by anna"), own `study_set`, own cards.
+  Other users' cards and study\_set never. A category that became unavailable
+  comes as deleted, and the client deletes its words and cards itself. So that
+  such a category gets into the delta, turning off sharing raises its `rev`;
+  for other users the server returns it as `deleted`.
+- The snapshot runs after the queue is sent, on opening and once every 5
+  minutes. Actions from the queue that the server has not confirmed yet are
+  applied again on top of the received rows, so that the delta does not "roll
+  them back" on the screen. Only one tab syncs at a time, through
+  `navigator.locks`, as in scrawl; the others learn about changes through
+  `BroadcastChannel`.
+- Any online edit of the vocabulary writes the `changes` from the response into
+  the local copy at once.
+- Images of words from study\_set are downloaded to Cache Storage in the
+  background after the snapshot; the others are loaded on demand, and without
+  network a gray placeholder is shown instead.
+- **Local schema version.** IndexedDB has a schema number. A new build with a
+  different schema first sends the queue (the action format changes only in a
+  compatible way), then erases the copy and takes a full snapshot. Without
+  network the previous build from the cache keeps working.
+- **A new version of the app** turns on at the next start, not in the middle of
+  a card session.
 
-**Сессия и выход**
+**Session and logout**
 
-- Истёкшая сессия не мешает учиться офлайн. Когда сервер отвечает 401, очередь
-  остаётся, и показывается вход. После входа тем же пользователем она уходит.
-- Sign out сначала пытается отправить очередь, затем удаляет локальную базу и
-  картинки пользователя. Если очередь не ушла — предупреждаем: «12 answers not
-  synced yet — sign out anyway?»
-- Данные двух пользователей на одном устройстве не смешиваются: у каждого своя
-  база, а очередь уходит только от имени своего владельца.
+- An expired session does not stop you from learning offline. When the server
+  answers 401, the queue stays, and the login is shown. After login as the same
+  user, it is sent.
+- Sign out first tries to send the queue, then deletes the local database and
+  the user's images. If the queue was not sent, we warn: "12 answers not synced
+  yet - sign out anyway?"
+- The data of two users on one device is not mixed: each has their own
+  database, and the queue is sent only on behalf of its owner.
 
-**Интерфейс без сети** (экраны 29–30)
+**Interface without network** (screens 29-30)
 
-- На главной плашка «Offline · 12 answers will sync later». При неотправленной
-  очереди онлайн — тихий статус «Syncing…».
-- Кнопки, которые ждут сети, не прячутся, а становятся неактивными с подписью
-  «Needs connection».
-- Режим определяется не по `navigator.onLine`, а по тому, отвечает ли сервер на
-  `/ping` за 3 секунды, как в scrawl: флаг браузера часто врёт.
+- On the home screen there is the banner "Offline · 12 answers will sync
+  later". With an unsent queue online, a quiet status "Syncing…".
+- Buttons that wait for the network are not hidden, they become disabled with
+  the label "Needs connection".
+- The mode is detected not by `navigator.onLine`, but by whether the server
+  answers `/ping` within 3 seconds, as in scrawl: the browser flag is often
+  wrong.
 
-## Развёртывание и конфигурация
+## Deployment and configuration
 
-Приложение запускается одной командой из Docker-образа, собранного как у
-scrawl: alpine, пользователь `app` (uid 1001), том `/data`, healthcheck на
-`/ping`. HTTPS обеспечивает обратный прокси снаружи (Caddy, Traefik).
+The app runs with one command from a Docker image built like the scrawl one:
+alpine, user `app` (uid 1001), volume `/data`, healthcheck on `/ping`. HTTPS is
+provided by a reverse proxy outside (Caddy, Traefik).
 
-| Флаг                 | Env                | По умолчанию              | Зачем                                             |
-| -------------------- | ------------------ | ------------------------- | ------------------------------------------------- |
-| `--listen`           | `LISTEN`           | `:7373`                   | адрес сервера                                     |
-| `--data-dir`         | `DATA_DIR`         | `/data`                   | `recall.db`, секрет сессий, бэкапы                |
-| `--auth.users`       | `AUTH_USERS`       | —                         | `имя:bcrypt` через запятую                        |
-| `--auth.users-file`  | `AUTH_USERS_FILE`  | —                         | то же файлом, по одному на строку                 |
-| `--auth.secret-file` | `AUTH_SECRET_FILE` | `${DATA_DIR}/session.key` | ключ подписи сессий                               |
-| `--auth.secure`      | `AUTH_SECURE`      | `auto`                    | Secure-куки: auto / always / never                |
-| `--auth.session-ttl` | `AUTH_SESSION_TTL` | `720h`                    | срок жизни сессии                                 |
-| `--library.dir`      | `LIBRARY_DIR`      | —                         | дополнительные CSV базовых категорий к встроенным |
-| `--backup.every`     | `BACKUP_EVERY`     | `24h`                     | период автобэкапа, `0` — выключен                 |
-| `--backup.keep`      | `BACKUP_KEEP`      | `7`                       | сколько копий хранить                             |
+| Flag                 | Env                | Default                   | Purpose                                                                 |
+| -------------------- | ------------------ | ------------------------- | ----------------------------------------------------------------------- |
+| `--listen`           | `LISTEN`           | `:7373`                   | server address                                                          |
+| `--data-dir`         | `DATA_DIR`         | `/data`                   | `recall.db`, session secret, backups                                    |
+| `--auth.users`       | `AUTH_USERS`       | -                         | `name:bcrypt`, comma separated                                          |
+| `--auth.users-file`  | `AUTH_USERS_FILE`  | -                         | the same as a file, one per line                                        |
+| `--auth.secret-file` | `AUTH_SECRET_FILE` | `${DATA_DIR}/session.key` | session signing key                                                     |
+| `--auth.secure`      | `AUTH_SECURE`      | `auto`                    | Secure cookies: auto / always / never                                   |
+| `--auth.session-ttl` | `AUTH_SESSION_TTL` | `720h`                    | session lifetime                                                        |
+| `--library.dir`      | `LIBRARY_DIR`      | -                         | extra CSV files of built-in categories in addition to the embedded ones |
+| `--backup.every`     | `BACKUP_EVERY`     | `24h`                     | auto backup period, `0` means off                                       |
+| `--backup.keep`      | `BACKUP_KEEP`      | `7`                       | how many copies to keep                                                 |
 
 ```yaml
 services:
@@ -893,165 +929,177 @@ services:
       LIBRARY_DIR: /library
 ```
 
-- Команды бинаря: `serve`, `hash` (bcrypt для пароля), `backup --to`,
+- Binary commands: `serve`, `hash` (bcrypt for a password), `backup --to`,
   `purge-user`.
-- `make run` поднимает сервер с пользователями `alice:alice` и `bob:bob` и
-  примерами из `examples/library`. Так сразу видны шаринг и изоляция.
+- `make run` starts the server with the users `alice:alice` and `bob:bob` and
+  examples from `examples/library`. This way sharing and isolation are visible
+  right away.
 
-## Правила экранов
+## Screen rules
 
-Этот раздел закрывает то, что дизайн показывает на примерах, но не определяет.
-При расхождении с дизайн-холстом права спека.
+This section covers what the design shows on examples but does not define. If
+it differs from the design canvas, the spec is right.
 
-**Статус слова** (списки, поиск, карточка слова) — по самой младшей активной
-карточке слова:
+**Word status** (lists, search, word card) is by the youngest active card of
+the word:
 
-| Подпись          | Цвет полоски | Когда                                 |
-| ---------------- | ------------ | ------------------------------------- |
-| New              | `#8E8E93`    | нет карточек или `queued`             |
-| Paused           | `#8E8E93`    | `paused`                              |
-| Review today     | `#F5C84C`    | `review`, срок сегодня или просрочен  |
-| Review in N days | `#F5C84C`    | `review`, ближайший срок через N дней |
-| Mastered         | `#3CCF6E`    | все активные карточки `mastered`      |
-| Known            | `#3CCF6E`    | `known`                               |
+| Label            | Bar color | When                                        |
+| ---------------- | --------- | ------------------------------------------- |
+| New              | `#8E8E93` | no cards or `queued`                        |
+| Paused           | `#8E8E93` | `paused`                                    |
+| Review today     | `#F5C84C` | `review`, due today or overdue              |
+| Review in N days | `#F5C84C` | `review`, the nearest due date is in N days |
+| Mastered         | `#3CCF6E` | all active cards are `mastered`             |
+| Known            | `#3CCF6E` | `known`                                     |
 
-Розовый `#E5539A` с подписью «Learning» бывает только на карточке Learn new.
-**Процент у категории** = слова Mastered и Known от всех слов категории,
-округлённые вниз; если ни одно слово не начато — «—».
+Pink `#E5539A` with the label "Learning" appears only on the Learn new card.
+**Category percentage** = Mastered and Known words out of all words of the
+category, rounded down; if no word has been started, "-".
 
-**Главная (01):** «N categories chosen» — число категорий в study\_set, с
-метками по языкам; «Learned today: X of Y» — первые Got it на новых словах с
-начала дня; «Words to review: N» — размер очереди Review на сегодня. Пустой
-study\_set: пункты Learn / Review / Mixed ведут на экран 02 с подсказкой
-«Choose what to learn». Очередь Review пуста — экран 26.
+**Home (01):** "N categories chosen" is the number of categories in study\_set,
+with labels by language; "Learned today: X of Y" is the first Got it on new
+words since the start of the day; "Words to review: N" is the size of the
+Review queue for today. Empty study\_set: the Learn / Review / Mixed items lead
+to screen 02 with the hint "Choose what to learn". Empty Review queue:
+screen 26.
 
-**Действия над словом** (карточка слова 18–19, меню на карточке 07):
+**Actions on a word** (word card 18-19, menu on card 07):
 
-| Действие                                 | Своё слово | Чужое или базовое | Без сети |
-| ---------------------------------------- | ---------- | ----------------- | -------- |
-| Edit, Delete                             | да         | нет               | нет      |
-| Copy to my category…                     | да         | да                | нет      |
-| Start learning (для New и Paused)        | да         | да                | да       |
-| Mark as already known (для New и Paused) | да         | да                | да       |
-| Reset progress (есть карточки)           | да         | да                | да       |
-| Show in category                         | да         | да                | да       |
+| Action                                     | Own word | Others' or built-in | Without network |
+| ------------------------------------------ | -------- | ------------------- | --------------- |
+| Edit, Delete                               | yes      | no                  | no              |
+| Copy to my category…                       | yes      | yes                 | no              |
+| Start learning (for New and Paused)        | yes      | yes                 | yes             |
+| Mark as already known (for New and Paused) | yes      | yes                 | yes             |
+| Reset progress (has cards)                 | yes      | yes                 | yes             |
+| Show in category                           | yes      | yes                 | yes             |
 
-Start learning для слова из категории вне study\_set добавляет его в очередь
-первым, не трогая study\_set. Copy открывает список своих категорий того же
-языка.
+Start learning for a word from a category outside study\_set puts it first in
+the queue, without touching study\_set. Copy opens the list of own categories
+of the same language.
 
-**Добавление и правка слова (10, 14, 28)**
+**Adding and editing a word (10, 14, 28)**
 
-- Обязательны слово и перевод; транскрипция, картинка и примеры — нет. Длины —
-  по схеме; до 10 примеров; пример без текста не сохраняется. Заголовки полей —
-  по языку категории и родному языку: «Word (Greek)», «Translation (Russian)».
-- Категория по умолчанию: та, из которой открыт экран; иначе последняя
-  использованная (запоминается на устройстве). В списке только свои категории.
-  Своих нет — предлагаем создать.
-- Дубликат ищется по локальной копии по мере ввода слова (задержка 300 мс):
-  совпадение Norm(term) с term\_norm в своих категориях того же языка — та же
-  область, что и у импорта. При нескольких совпадениях — несколько чипов. Чип
-  «This word already exists» только предупреждает: Save всё равно создаёт
-  отдельное слово. Тап по чипу (15): «Edit existing word» закрывает форму без
-  сохранения и открывает правку существующего; «Copy to “…”» копирует
-  существующее в выбранную категорию и закрывает форму.
-- «Start learning this word» включён — слово New в обычном порядке; выключен —
-  Paused. На экране правки тот же переключатель меняет паузу и не сбрасывает
-  прогресс. Правка слова прогресс не меняет.
-- Картинка: выбор из галереи или камеры (`<input type=file accept=image/*>`),
-  сжатие на клиенте до 1024 px и 512 КБ в WebP/JPEG. На карточке показывается
-  вместе с переводом.
+- The word and the translation are required; the transcription, the image and
+  the examples are not. Lengths are as in the schema; up to 10 examples; an
+  example without text is not saved. Field titles depend on the category
+  language and the native language: "Word (Greek)", "Translation (Russian)".
+- Default category: the one from which the screen was opened; otherwise the
+  last used one (remembered on the device). The list has only own categories.
+  If there are none, we offer to create one.
+- A duplicate is searched in the local copy as the word is typed (300 ms
+  delay): a match of Norm(term) with term\_norm in own categories of the same
+  language, the same scope as for import. With several matches, several chips.
+  The "This word already exists" chip only warns: Save still creates a separate
+  word. A tap on the chip (15): "Edit existing word" closes the form without
+  saving and opens editing of the existing one; `Copy to "…"` copies the
+  existing one to the chosen category and closes the form.
+- "Start learning this word" on: the word is New in the normal order; off:
+  Paused. On the edit screen the same toggle changes the pause and does not
+  reset progress. Editing a word does not change progress.
+- Image: choose from the gallery or camera
+  (`<input type=file accept=image/*>`), compress on the client to 1024 px and
+  512 KB in WebP/JPEG. On the card it is shown together with the translation.
 
-**Категории (02, 08, 09, 11, 27)**
+**Categories (02, 08, 09, 11, 27)**
 
-- Создание и правка — один экран 11 («New category» / «Edit category»). Имя
-  уникально среди своих категорий без учёта регистра. Список языков —
-  фиксированные 30 распространённых языков с английскими названиями; «Other
-  language…» принимает код BCP-47 и проверяет его через
-  `golang.org/x/text/language`. Метка языка — две буквы кода заглавными (EL,
-  EN).
-- Choose categories (02) показывает все доступные категории, сгруппированные по
-  языку; внутри группы — свои, затем базовые, затем чужие общие, по алфавиту.
-  Отметка применяется сразу (действие `study_add` / `study_remove`), «Done»
-  только закрывает лист. Новая своя категория сразу попадает в study\_set.
-- Vocabulary (08): фильтры All / Mine / Shared / Built-in и выбор языка («All
-  languages» по умолчанию) запоминаются на устройстве. Shared — и свои
-  расшаренные, и чужие. Подпись источника: Mine, Shared by you, Built-in, by
-  <имя>. Своя категория открывает экран 09, чужая или базовая — 27.
-- Порядок слов в категории: Newest first / Alphabetical / By status,
-  запоминается на устройстве. Тап по слову открывает карточку слова (18–19),
-  кнопка ▶ только озвучивает.
-- У своей расшаренной категории под переключателем видно, сколько других людей
-  её учат (есть в study\_set или есть карточки). Это число приходит в снимке.
+- Creating and editing is one screen 11 ("New category" / "Edit category"). The
+  name is unique among own categories, ignoring case. The language list is a
+  fixed set of 30 common languages with English names; "Other language…" takes
+  a BCP-47 code and checks it through `golang.org/x/text/language`. The
+  language label is two letters of the code in upper case (EL, EN).
+- Choose categories (02) shows all available categories, grouped by language;
+  inside a group: own, then built-in, then others' shared, alphabetically. A
+  check is applied at once (the `study_add` / `study_remove` action), "Done"
+  only closes the sheet. A new own category goes into study\_set at once.
+- Vocabulary (08): the All / Mine / Shared / Built-in filters and the language
+  choice ("All languages" by default) are remembered on the device. Shared
+  means both own shared ones and others'. Source label: Mine, Shared by you,
+  Built-in, by <name>. An own category opens screen 09, another user's or a
+  built-in one opens 27.
+- Word order in a category: Newest first / Alphabetical / By status, remembered
+  on the device. A tap on a word opens the word card (18-19), the ▶ button only
+  speaks it.
+- An own shared category shows under the toggle how many other people learn it
+  (it is in their study\_set or they have cards). This number comes in the
+  snapshot.
 
-**Подтверждения и Undo** — системный диалог в стиле iOS (Mantine modal):
+**Confirmations and Undo** use a system dialog in iOS style (Mantine modal):
 
-| Действие                                         | Как защищено                            |
-| ------------------------------------------------ | --------------------------------------- |
-| Delete word                                      | без диалога, тост с Undo 5 секунд       |
-| Reset progress слова                             | без диалога, тост с Undo                |
-| Delete category (своя, не расшарена)             | без диалога, тост с Undo                |
-| Delete category (расшарена) и выключение шаринга | диалог с числом учеников, без Undo      |
-| Clear category, Reset progress категории         | диалог с числом слов, потом тост с Undo |
-| Reset all progress                               | диалог с вводом слова RESET, без Undo   |
-| Import                                           | тост с итогом и Undo                    |
-| Sign out с неотправленной очередью               | диалог                                  |
+| Action                                           | How it is protected                                   |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| Delete word                                      | no dialog, toast with Undo for 5 seconds              |
+| Reset progress of a word                         | no dialog, toast with Undo                            |
+| Delete category (own, not shared)                | no dialog, toast with Undo                            |
+| Delete category (shared) and turning off sharing | dialog with the number of learners, no Undo           |
+| Clear category, Reset progress of a category     | dialog with the number of words, then toast with Undo |
+| Reset all progress                               | dialog where you type the word RESET, no Undo         |
+| Import                                           | toast with the result and Undo                        |
+| Sign out with an unsent queue                    | dialog                                                |
 
-Тост с Undo живёт 5 секунд. Мягко удалённое можно вернуть только этим тостом:
-корзины в интерфейсе нет, через 30 дней записи стираются.
+The toast with Undo lives for 5 seconds. Something soft deleted can be brought
+back only with this toast: there is no trash in the interface, after 30 days
+the records are erased.
 
-**Базовые категории и экспорт**
+**Built-in categories and export**
 
-- Синхронизация базовых: язык — имя папки, название — имя файла без `.csv`.
-  Слово, исчезнувшее из файла, из базы не удаляется (чтобы не терять прогресс).
-  Файл с ошибками пропускается целиком, ошибка пишется в лог, сервер стартует.
-- Экспорт: имя файла — название категории с заменой запрещённых символов на `_`
-  (в `Content-Disposition` через `filename*=UTF-8''…`). Число пар примеров =
-  максимум по категории, недостающие поля — `""`. Порядок строк — по
-  `created_at`.
+- Sync of built-in categories: the language is the folder name, the title is
+  the file name without `.csv`. A word that disappeared from the file is not
+  deleted from the database (so that progress is not lost). A file with errors
+  is skipped completely, the error is written to the log, the server starts.
+- Export: the file name is the category title with forbidden characters
+  replaced by `_` (in `Content-Disposition` through `filename*=UTF-8''…`). The
+  number of example pairs = the maximum within the category, missing fields are
+  `""`. Row order is by `created_at`.
 
-## Решения, вопросы и план
+## Decisions, questions and plan
 
-**Принято по умолчанию (меняется по запросу)**
+**Accepted by default (can change on request)**
 
-- Слово без карточек стоит в очереди на изучение. Переключатель «Start learning
-  this word» в выключенном положении ставит его на паузу (карточка `paused`).
-  Действие «Start learning» возвращает слово в очередь первым.
-- Картинка показывается вместе с переводом, отдельной настройки для этого нет.
-- Родной язык влияет на подписи («EL → RU») и на озвучку перевода. Переводы —
-  просто текст, сами по себе они никак не согласованы с этой настройкой.
-- Язык категории можно поменять, пока в ней нет слов. После этого — только
-  через экспорт и импорт в новую категорию.
-- Дневная цель — ориентир. Когда она набрана, показываем экран «Goal reached» с
-  кнопкой «Keep going».
+- A word without cards is in the learning queue. The "Start learning this word"
+  toggle in the off position pauses it (a `paused` card). The "Start learning"
+  action puts the word back into the queue first.
+- The image is shown together with the translation, there is no separate
+  setting for this.
+- The native language affects the labels ("EL → RU") and the speech for the
+  translation. Translations are just text, they are not linked to this setting
+  in any way by themselves.
+- The category language can be changed while it has no words. After that only
+  through export and import into a new category.
+- The daily goal is a guide. When it is reached, we show the "Goal reached"
+  screen with the "Keep going" button.
 
-**Дорисовано на дизайн-холсте по итогам сверки** (экраны 24–28 и правки старых)
+**Added to the design canvas after the review** (screens 24-28 and fixes to old
+ones)
 
-- Экран входа (24) и пункт «Sign out» с именем пользователя в Menu.
-- Конец сессии: «Daily goal reached» (25) и «Nothing to review» (26).
-- Общие категории: фильтры All / Mine / Shared / Built-in и язык в Vocabulary,
-  источник в подписи категории (Mine, Built-in, by anna), переключатель «Share
-  with everyone» в своей категории, экран чужой категории только для чтения
-  (27) с «Learn this category» и «Copy to my categories».
-- «Mark as already known» в меню действий карточки (07).
-- Редактирование слова (28): тот же экран, что Add word, с «Delete word» и
-  паузой изучения.
-- Пустое состояние «No categories chosen» отдельно не рисовали: главная ведёт
-  на «Choose categories» (02) с подсказкой над списком.
+- Login screen (24) and the "Sign out" item with the user name in Menu.
+- End of session: "Daily goal reached" (25) and "Nothing to review" (26).
+- Shared categories: the All / Mine / Shared / Built-in filters and the
+  language in Vocabulary, the source in the category label (Mine, Built-in, by
+  anna), the "Share with everyone" toggle in an own category, a read-only
+  screen of another user's category (27) with "Learn this category" and "Copy
+  to my categories".
+- "Mark as already known" in the card action menu (07).
+- Word editing (28): the same screen as Add word, with "Delete word" and
+  learning pause.
+- The empty state "No categories chosen" was not drawn separately: the home
+  screen leads to "Choose categories" (02) with a hint above the list.
 
-**Решённые продуктовые вопросы**
+**Solved product questions**
 
-- Общая база — встроенные базовые категории по языкам плюс категории, которыми
-  поделились. Для других они только для чтения. _(решено)_
-- Общую категорию правит только владелец. _(решено)_
-- Удалили общую категорию или выключили шаринг — у тех, кто её учил, остаётся
-  личная копия с прогрессом. _(решено)_
-- Выученные слова больше не показываем. Алгоритм повторений — FSRS. _(решено)_
-- _В первом релизе готовых наборов слов нет: механизм базовых категорий делаем,
-  папка с данными пустая, состав наборов — отдельная задача. (решено) Обратная
-  карточка появляется после первого успешного прямого повтора. (решено)_
+- The shared base is the built-in categories by language plus the categories
+  that people shared. For others they are read-only. _(solved)_
+- Only the owner edits a shared category. _(solved)_
+- If a shared category is deleted or sharing is turned off, those who learned
+  it keep a personal copy with progress. _(solved)_
+- Learned words are not shown any more. The review algorithm is FSRS.
+  _(solved)_
+- _In the first release there are no ready word sets: we build the built-in
+  categories mechanism, the data folder is empty, the content of the sets is a
+  separate task. (solved) The reverse card appears after the first successful
+  forward review. (solved)_
 
-**План работ**
+**Work plan**
 
-Подробный план по этапам, с задачами, критериями готовности и тестами — в
+The detailed plan by stages, with tasks, done criteria and tests, is in
 `docs/plan.md`.
