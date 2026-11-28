@@ -6,7 +6,7 @@ import { mixedReviewsPerNew } from '../learn/queue';
 import { card, category, settings, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
-import { Deck, type Item } from './Study';
+import { Deck, goalBarShape, type Item } from './Study';
 
 const later = 2 ** 40;
 
@@ -262,5 +262,16 @@ describe('Deck answers', () => {
 
     // assert
     expect(deck.again.map((a) => a.item)).toEqual([{ ...first, seen: true }]);
+  });
+});
+
+describe('goalBarShape', () => {
+  test.each([
+    ['dashes while a word gets 9px', 180, 20, 'dashes'],
+    ['dots while a word gets 6px', 360, 57, 'dots'],
+    ['a line when dots do not fit', 360, 82, 'line'],
+  ])('%s', (_, width, target, want) => {
+    // act & assert
+    expect(goalBarShape(width, target)).toBe(want);
   });
 });

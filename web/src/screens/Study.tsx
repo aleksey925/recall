@@ -211,6 +211,49 @@ export class Deck {
   }
 }
 
+const dashPitch = 9;
+const dotPitch = 6;
+
+export function goalBarShape(width: number, target: number): 'dashes' | 'dots' | 'line' {
+  const pitch = width / target;
+  if (pitch >= dashPitch) {
+    return 'dashes';
+  }
+  return pitch >= dotPitch ? 'dots' : 'line';
+}
+
+function GoalBar({ learned, target }: { learned: number; target: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null) {
+      return undefined;
+    }
+    setWidth(node.clientWidth);
+    const observer = new ResizeObserver(() => setWidth(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const shape = goalBarShape(width, target);
+  if (shape === 'line') {
+    return (
+      <div ref={ref} className={st.goalLine} data-testid="goal-bar" data-shape={shape}>
+        <span style={{ transform: `scaleX(${Math.min(1, learned / target)})` }} />
+      </div>
+    );
+  }
+  return (
+    <div ref={ref} className={shape === 'dots' ? `${st.goalBar} ${st.goalDots}` : st.goalBar} data-testid="goal-bar" data-shape={shape}>
+      {Array.from({ length: target }, (_, i) => (
+        <span key={i} className={i < learned ? `${st.goalStep} ${st.goalDone}` : st.goalStep} />
+      ))}
+    </div>
+  );
+}
+
 function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const session = useSession();
   const state = useLocal();
@@ -379,8 +422,6 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
 
   const reviewTotal = useMemo(() => dueCards(state).length, [state]);
   const learned = useMemo(() => learnedToday(state), [state]);
-  const target = deck.target(state);
-  const goalSteps = Math.min(target, 20);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
@@ -429,11 +470,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             </button>
           </div>
           {activeKind === 'new' ? (
-            <div className={st.goalBar}>
-              {Array.from({ length: goalSteps }, (_, i) => (
-                <span key={i} className={i < Math.round((learned / target) * goalSteps) ? `${st.goalStep} ${st.goalDone}` : st.goalStep} />
-              ))}
-            </div>
+            <GoalBar learned={learned} target={deck.target(state)} />
           ) : (
             <div className={st.reviewBar}>
               <span style={{ transform: `scaleX(${deck.progress(reviewTotal)})` }} />

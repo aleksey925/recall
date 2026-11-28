@@ -161,6 +161,10 @@ screens by these numbers.
   many more new words in, in Learn new and in Mixed mode, while the study
   screen is open. The bar over the card then has a step for each of them too:
   10 learned plus 4 added is 14 steps, 10 of them filled.
+- The bar of new words has one step per word of the goal and the added words,
+  as in the reference app. A step is a dash while a word gets at least 9px of
+  the bar, a 4px dot while it gets at least 6px, and below that the steps turn
+  into one line filled by learned / total.
 - No new words left: 📚; Choose categories and Review words.
 - Nothing to review: ⏰ (the `clock` category icon), "Words for review will
   show up in 26 minutes" (or "No words to review yet"), and how reviews work;
