@@ -39,7 +39,7 @@ describe('newWords', () => {
     expect(order).toEqual([31, 30, 20, 10]);
   });
 
-  test('words shown later come last, the earliest first, and only from study categories', () => {
+  test('words shown later come last, the earliest first, from any category as started words do', () => {
     // arrange
     const state = copyWith({
       categories: [category(1), category(2)],
@@ -57,7 +57,7 @@ describe('newWords', () => {
     const order = newWords(state);
 
     // assert
-    expect(order).toEqual([13, 12, 11, 10]);
+    expect(order).toEqual([13, 12, 11, 20, 10]);
   });
 });
 

@@ -107,18 +107,18 @@ test('a word learned now comes back for review in 30 minutes', async ({page}, in
     await expect(page.getByTestId('card')).toContainText(term);
 });
 
-async function startWords(page, terms) {
-    await page.evaluate(async (terms) => {
+async function startWords(page, started) {
+    await page.evaluate(async (started) => {
         const me = await (await fetch('/api/me')).json();
         const snap = await (await fetch('/api/offline/snapshot')).json();
         const at = Math.floor(Date.now() / 1000);
-        const actions = terms.map((term, i) => ({
+        const actions = started.map((term, i) => ({
             id: crypto.randomUUID(), action: 'start', word_id: snap.words.find((w) => w.term === term).id, at: at - i,
         }));
         await fetch('/api/actions', {
             method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions}),
         });
-    }, terms);
+    }, started);
 }
 
 async function openLearn(page) {
@@ -130,11 +130,14 @@ async function openLearn(page) {
 }
 
 test('an empty review keeps the tabs, Learn new keeps its session, back goes to the main screen', async ({page}, info) => {
+    // arrange
     await signIn(page);
     const term = `δρόμος ${info.project.name}`;
     await seedCategory(page, `Tabs ${info.project.name}`, [[term, 'дорога']]);
     await startWords(page, [term]);
     await page.reload();
+
+    // act & assert
     await openLearn(page);
     await expect(page.getByTestId('card')).toContainText(term);
     await page.getByTestId('answer-again').click();
@@ -156,12 +159,15 @@ test('an empty review keeps the tabs, Learn new keeps its session, back goes to 
 });
 
 test('a word shown later goes after the other new words, and undo brings it back', async ({page}, info) => {
+    // arrange
     await signIn(page);
     const first = `πρώτο ${info.project.name}`;
     const second = `δεύτερο ${info.project.name}`;
     await seedCategory(page, `Later ${info.project.name}`, [[first, 'первое'], [second, 'второе']]);
     await startWords(page, [first, second]);
     await page.reload();
+
+    // act & assert
     await openLearn(page);
     await expect(page.getByTestId('card')).toContainText(first);
 

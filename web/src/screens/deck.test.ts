@@ -28,4 +28,27 @@ describe('Deck', () => {
     // assert
     expect(first).toEqual({ kind: 'new', wordId: 1, direction: 'fwd' });
   });
+
+  test('a word shown later in the session comes after the Show again words', () => {
+    // arrange
+    const copy = new LocalCopy('alice', applyAction);
+    copy.applySnapshot(
+      snapshot({
+        rev: 1,
+        full: true,
+        categories: [category(1)],
+        words: [word(1, 1), word(2, 1)],
+        study_set: [study(1)],
+      }),
+    );
+    const deck = new Deck();
+    deck.again.push({ item: { kind: 'new', wordId: 1, direction: 'fwd' }, at: 4 });
+    deck.later.add(2);
+
+    // act
+    const next = deck.next('learn', copy.state);
+
+    // assert
+    expect(next).toEqual({ kind: 'new', wordId: 1, direction: 'fwd' });
+  });
 });

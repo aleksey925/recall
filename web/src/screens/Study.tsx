@@ -57,7 +57,7 @@ type Done = 'goal' | 'no-new' | 'no-review';
 interface Entry {
   item: Item;
   action: Action | null;
-  outcome: 'answered' | 'again' | 'retrain' | 'skipped';
+  outcome: 'answered' | 'again' | 'retrain' | 'skipped' | 'menu';
 }
 
 const againAfter = 4;
@@ -93,12 +93,14 @@ export class Deck {
   sinceNew = 0;
   keepGoing = false;
   answered = new Set<string>();
+  later = new Set<number>();
   again: { item: Item; at: number }[] = [];
   retrain: Item[] = [];
   history: Entry[] = [];
 
   next(mode: Mode, state: LocalState): Item | Done {
-    const fresh = newWords(state).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
+    const waiting = newWords(state).filter((id) => !this.answered.has(`new:${id}`) && !this.again.some((a) => a.item.wordId === id));
+    const fresh = [...waiting.filter((id) => !this.later.has(id)), ...waiting.filter((id) => this.later.has(id))];
     const reviews = orderReview(
       dueCards(state).filter((c) => !this.answered.has(cardKey(c.word_id, c.direction))),
       this.seed,
@@ -114,10 +116,11 @@ export class Deck {
       if (goal) {
         return 'goal';
       }
-      if (fresh[0] !== undefined) {
-        return newItem(fresh[0]);
+      const first = fresh[0];
+      if (first !== undefined && !this.later.has(first)) {
+        return newItem(first);
       }
-      return this.again[0]?.item ?? 'no-new';
+      return this.again[0]?.item ?? (first === undefined ? 'no-new' : newItem(first));
     }
     if (mode === 'review') {
       if (reviews[0] !== undefined) {
@@ -226,7 +229,11 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     if (entry === undefined) {
       return;
     }
-    d.shown = Math.max(0, d.shown - 1);
+    if (entry.outcome === 'menu') {
+      d.later.delete(entry.item.wordId);
+    } else {
+      d.shown = Math.max(0, d.shown - 1);
+    }
     if (entry.outcome === 'again') {
       d.again = d.again.filter((a) => itemKey(a.item) !== itemKey(entry.item));
     }
@@ -237,7 +244,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
       d.retrain.unshift(entry.item);
     }
     d.answered.delete(itemKey(entry.item));
-    if (entry.item.kind === 'review' && entry.item.retrain !== true && entry.outcome !== 'again') {
+    if (entry.item.kind === 'review' && entry.item.retrain !== true && entry.outcome !== 'again' && entry.outcome !== 'menu') {
       d.reviewed = Math.max(0, d.reviewed - 1);
     }
     if (entry.action !== null) {
@@ -255,10 +262,12 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     setMenu(false);
     deck.again = deck.again.filter((a) => itemKey(a.item) !== itemKey(item));
     const action = await act(session, kind, { word_id: item.wordId });
-    if (kind !== 'later') {
+    if (kind === 'later') {
+      deck.later.add(item.wordId);
+    } else {
       deck.answered.add(itemKey(item));
     }
-    deck.history.push({ item, action, outcome: 'answered' });
+    deck.history.push({ item, action, outcome: 'menu' });
     advance();
   };
 

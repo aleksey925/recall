@@ -38,10 +38,7 @@ export function newWords(state: LocalState): number[] {
     }
   }
   for (const card of queued.filter((c) => c.priority < 0)) {
-    const word = wordInCopy(state, card.word_id);
-    if (word !== undefined && state.study.has(word.category_id)) {
-      res.push(card.word_id);
-    }
+    res.push(card.word_id);
   }
   return res;
 }

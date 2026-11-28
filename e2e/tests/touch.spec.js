@@ -192,6 +192,7 @@ async function screenMoves(page) {
 }
 
 test('in an app from the home screen a pushed screen comes from the right, and the study tabs move nothing', async ({page}, info) => {
+    // arrange
     phoneOnly(info);
     await asHomeScreenApp(page);
     await signIn(page, 'bob');
@@ -199,6 +200,7 @@ test('in an app from the home screen a pushed screen comes from the right, and t
     await page.reload();
     await recordScreenMoves(page);
 
+    // act & assert
     await page.getByTestId('main-learn').click();
     await expect(page.getByTestId('segment-review')).toBeVisible();
     expect(await screenMoves(page)).toEqual(['translateX(28%)']);

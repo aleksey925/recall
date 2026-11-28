@@ -78,6 +78,7 @@ screens by these numbers.
   progress (review card), Delete (own word), and Cancel apart.
 - Show this word later is the queue action `later`, so it works offline: the
   forward card becomes `queued` with minus the time as its priority. Such words
-  come after all other new words, the earliest first, and only from categories
-  in study. The word also leaves the session's Show again queue; Undo brings it
-  back.
+  come after all other new words, the earliest first, from any category, as
+  words started by hand do. In the session the word also comes after the Show
+  again words and leaves their queue; Undo shows the word again, but does not
+  put it back in that queue.
