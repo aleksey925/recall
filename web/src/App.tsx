@@ -9,10 +9,10 @@ import { CategoryScreen } from './screens/Category';
 import { Choose } from './screens/Choose';
 import { Main } from './screens/Main';
 import { Menu } from './screens/Menu';
+import { Import } from './screens/Import';
 import { Search } from './screens/Search';
 import { Settings } from './screens/Settings';
 import { Study } from './screens/Study';
-import { Stub } from './screens/Stub';
 import { Vocabulary } from './screens/Vocabulary';
 import { WordFormScreen } from './screens/WordForm';
 import { FullLayout, TabsLayout } from './shell/Layout';
@@ -62,7 +62,7 @@ const router = createBrowserRouter([
       { path: '/study/:mode', element: <Study /> },
       { path: '/words/new', element: <WordFormScreen /> },
       { path: '/words/:id/edit', element: <WordFormScreen /> },
-      { path: '/import', element: <Stub title={t.screens.import} /> },
+      { path: '/import', element: <Import /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

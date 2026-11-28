@@ -1,5 +1,4 @@
 export const t = {
-  appName: 'Recall',
   tabs: { learn: 'Learn', vocabulary: 'Vocabulary', menu: 'Menu' },
   loading: 'Loading your words…',
   loadFailed: 'Could not load your words. Check the connection and try again.',
@@ -16,14 +15,7 @@ export const t = {
     signedInAs: (user: string) => `Signed in as ${user}`,
   },
   screens: {
-    choose: 'Choose categories',
     vocabulary: 'Vocabulary',
-    category: 'Category',
-    addWord: 'Add word',
-    editWord: 'Edit word',
     settings: 'Settings',
-    search: 'Search',
-    import: 'Import',
-    study: 'Study',
   },
 } as const;

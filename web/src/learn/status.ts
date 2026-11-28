@@ -51,7 +51,7 @@ export function wordStatus(word: Word, cards: Map<string, Card>, settings: Setti
 
 export function categoryPercent(words: Word[], cards: Map<string, Card>, settings: Settings): string {
   if (words.length === 0) {
-    return '—';
+    return '-';
   }
   let started = false;
   let done = 0;
@@ -66,7 +66,7 @@ export function categoryPercent(words: Word[], cards: Map<string, Card>, setting
     }
   }
   if (!started) {
-    return '—';
+    return '-';
   }
   return `${Math.floor((done * 100) / words.length)} %`;
 }

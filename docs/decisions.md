@@ -79,3 +79,10 @@ Format: date, stage, what was decided and why (1-2 lines).
   spec: typos from 4 and 8 letters, 50 results, 150 ms delay.
 - 2026-11-25, stage 6: all query words must match inside one field (term,
   translation or transcription); a query that mixes fields finds nothing.
+- 2026-11-25, stage 7: an import rule for a duplicate changes only the first
+  matching word (lowest id), even if the term is in several own categories.
+- 2026-11-25, stage 7: a new category of an import is not added to the study
+  set unless "Start learning right away" is on (unlike a category created by
+  hand).
+- 2026-11-25, stage 7: in the preview, new and duplicate rows are selected by
+  default; `same` and `in_file_dup` rows are not.

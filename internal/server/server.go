@@ -53,6 +53,7 @@ type Web struct {
 	Store           *store.Store
 
 	shell     *appShell
+	plans     plans
 	templates *template.Template
 	worker    []byte
 }
@@ -148,6 +149,7 @@ func (wb *Web) router() (http.Handler, error) {
 	router.HandleFunc("GET /api/offline/snapshot", wb.apiSnapshot)
 	router.HandleFunc("GET /api/categories/{id}/learners", wb.withID(wb.apiLearners))
 	router.HandleFunc("GET /api/images/{id}", wb.withID(wb.apiImage))
+	router.HandleFunc("GET /api/categories/{id}/export.csv", wb.withID(wb.apiExport))
 
 	mutating := router.With(wb.Auth.RequireCSRF)
 	mutating.HandleFunc("POST /logout", wb.logout)
@@ -165,6 +167,8 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("POST /api/images", wb.apiUploadImage)
 	mutating.HandleFunc("POST /api/undo/{id}", wb.apiUndo)
 	mutating.HandleFunc("POST /api/actions", wb.apiActions)
+	mutating.HandleFunc("POST /api/import/plan", wb.apiImportPlan)
+	mutating.HandleFunc("POST /api/import/apply", wb.apiImportApply)
 
 	router.HandleFunc("GET /api/{path...}", func(w http.ResponseWriter, _ *http.Request) {
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")

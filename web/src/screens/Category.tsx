@@ -13,6 +13,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 
+import { exportCategory } from '../api/importing';
 import { vocab, type WriteResult } from '../api/vocab';
 import type { Word } from '../api/types';
 import { recall, remember, wordCount } from '../learn/categories';
@@ -158,7 +159,7 @@ function OwnCategory({ id }: { id: number }) {
       if (!shared && learners > 0) {
         const ok = await confirm({
           title: 'Stop sharing?',
-          text: `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category — they keep their own copy.`,
+          text: `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category - they keep their own copy.`,
           action: 'Stop sharing',
           danger: true,
         });
@@ -202,7 +203,7 @@ function OwnCategory({ id }: { id: number }) {
           title: 'Delete shared category?',
           text:
             learners > 0
-              ? `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category — they keep their own copy. This cannot be undone.`
+              ? `${learners === 1 ? '1 person is' : `${learners} people are`} learning this category - they keep their own copy. This cannot be undone.`
               : 'This cannot be undone.',
           action: 'Delete',
           danger: true,
@@ -214,6 +215,14 @@ function OwnCategory({ id }: { id: number }) {
       const res = await vocab.deleteCategory(session, id);
       navigate('/vocabulary', { replace: true });
       undoToast('Category deleted', res);
+    });
+
+  const exportWords = () =>
+    run(async () => {
+      const how = await exportCategory(id, category.name);
+      if (how !== 'cancelled') {
+        toast(`${category.name}.csv ${how === 'shared' ? 'shared' : 'downloaded'} · ${wordCount(words.length)}`);
+      }
     });
 
   return (
@@ -257,7 +266,7 @@ function OwnCategory({ id }: { id: number }) {
         <Row icon={<FileArrowDown size={24} />} to={`/import?category=${id}`} disabled={!online}>
           Import from CSV
         </Row>
-        <Row icon={<DownloadSimple size={24} />} to={`/vocabulary/${id}/export`} disabled={!online || words.length === 0}>
+        <Row icon={<DownloadSimple size={24} />} onClick={() => void exportWords()} disabled={!online || words.length === 0} testId="export">
           Export to CSV
         </Row>
       </Group>

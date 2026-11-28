@@ -43,6 +43,8 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		auth.WriteFieldError(w, http.StatusBadRequest, "validation", verr.Error(), verr.Field)
 	case errors.As(err, &tooLarge):
 		auth.WriteError(w, http.StatusRequestEntityTooLarge, "too_large", "the request body is too large")
+	case errors.Is(err, errPlanExpired):
+		auth.WriteError(w, http.StatusGone, "plan_expired", err.Error())
 	case errors.Is(err, store.ErrNotFound):
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")
 	case errors.Is(err, store.ErrNotOwner):

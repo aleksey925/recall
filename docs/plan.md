@@ -350,24 +350,24 @@ cases); a benchmark on 5 000 synthetic words.
 
 Result: screens 20-23; ReWord files are read and written without losses.
 
-- [ ] `internal/csvio`: reading `;`-CSV with quotes (BOM and CRLF are allowed
+- [x] `internal/csvio`: reading `;`-CSV with quotes (BOM and CRLF are allowed
       on input); writing strictly in the ReWord format (UTF-8 without BOM, LF,
       all fields in quotes, no header, the same number of columns). Columns and
       limits are by the "CSV import and export" section of the spec.
-- [ ] **Step 1:** `POST /api/import/plan` - file + destination → `plan_id` and
+- [x] **Step 1:** `POST /api/import/plan` - file + destination → `plan_id` and
       rows with statuses from the spec; it writes nothing to the vocabulary.
       The plan is kept in the server memory (TTL 30 minutes, no more than 5 per
       user); for a plan that expired or was lost on restart → the client asks
       to choose the file again.
-- [ ] **Step 2:** `POST /api/import/apply` - `plan_id`, the chosen rows, a
+- [x] **Step 2:** `POST /api/import/apply` - `plan_id`, the chosen rows, a
       common rule Skip / Update / Merge / Add, per-row overrides, the flag
       "Start learning right away". One transaction, one `rev`, one `undo_log`
       entry (`import`); duplicates are checked again at write time; a new
       category is created in the same transaction. After applying, the plan is
       deleted, a repeated `apply` does not duplicate anything.
-- [ ] **Rules for duplicates** - exactly as described in the spec; the learning
+- [x] **Rules for duplicates** - exactly as described in the spec; the learning
       progress of a word is kept on Update and Merge.
-- [ ] **Export:** `GET /api/categories/{id}/export.csv` for any available
+- [x] **Export:** `GET /api/categories/{id}/export.csv` for any available
       category; the file name is the category name via `filename*=UTF-8''`,
       invalid characters → `_`. On iOS - `navigator.share({files})` if
       available, otherwise a download.

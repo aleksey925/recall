@@ -163,6 +163,10 @@ func (tx *Tx) insertCategory(owner *string, name, lang string, copiedFrom *int64
 }
 
 func (tx *Tx) CreateCategory(user, name, lang string) (Category, error) {
+	return tx.NewCategory(user, name, lang, true)
+}
+
+func (tx *Tx) NewCategory(user, name, lang string, study bool) (Category, error) {
 	name, err := CleanName(name)
 	if err != nil {
 		return Category{}, err
@@ -180,6 +184,9 @@ func (tx *Tx) CreateCategory(user, name, lang string) (Category, error) {
 	c, err := tx.insertCategory(&user, name, lang, nil, nil)
 	if err != nil {
 		return Category{}, err
+	}
+	if !study {
+		return c, nil
 	}
 	if err := tx.StudyAdd(user, c.ID, tx.now); err != nil {
 		return Category{}, err

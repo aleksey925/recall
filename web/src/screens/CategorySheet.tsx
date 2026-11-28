@@ -18,9 +18,10 @@ interface Props {
   category?: Category;
   hasWords?: boolean;
   initialName?: string;
+  onPick?: (name: string, lang: string) => void;
 }
 
-export function CategorySheet({ open, onClose, onSaved, category, hasWords = false, initialName = '' }: Props) {
+export function CategorySheet({ open, onClose, onSaved, category, hasWords = false, initialName = '', onPick }: Props) {
   const session = useSession();
   const online = useOnline();
   const [name, setName] = useState('');
@@ -39,6 +40,11 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
   }, [open, category, initialName]);
 
   const save = async () => {
+    if (onPick !== undefined) {
+      onPick(name.trim(), lang.trim());
+      onClose();
+      return;
+    }
     setBusy(true);
     setError('');
     try {

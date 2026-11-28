@@ -132,7 +132,3 @@ func (tx *Tx) restore(r Removed) error {
 	}
 	return nil
 }
-
-func (tx *Tx) undoImport(_ string, _ json.RawMessage) error {
-	return errors.New("undo of an import is not supported yet")
-}
