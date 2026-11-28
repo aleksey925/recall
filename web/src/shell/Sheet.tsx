@@ -148,3 +148,12 @@ export function Sheet({ open, onClose, children, plain = false, testId }: SheetP
     </SheetFrame>
   );
 }
+
+export function HelpSheet({ open, onClose, title, children, testId }: { open: boolean; onClose: () => void; title: string; children: ReactNode; testId?: string }) {
+  return (
+    <Sheet open={open} onClose={onClose} testId={testId}>
+      <h2 className={s.helpTitle}>{title}</h2>
+      <p className={s.helpText}>{children}</p>
+    </Sheet>
+  );
+}

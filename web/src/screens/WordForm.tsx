@@ -16,7 +16,7 @@ import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { confirm } from '../shell/confirm';
 import { useBack, useSheetClose } from '../shell/nav';
-import { ActionSheet, Sheet } from '../shell/Sheet';
+import { ActionSheet, HelpSheet, Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 
@@ -335,8 +335,7 @@ function WordForm({ word }: { word?: Word }) {
             type="button"
             className={f.help}
             aria-label="What does it mean?"
-            aria-expanded={help}
-            onClick={() => setHelp(!help)}
+            onClick={() => setHelp(true)}
             data-testid="word-learning-help"
           >
             <Question size={24} />
@@ -350,15 +349,13 @@ function WordForm({ word }: { word?: Word }) {
           />
         </div>
       </Group>
-      {help && (
-        <p className={ui.hint} data-testid="word-learning-hint">
-          {word === undefined
-            ? 'On: the word goes to Learn new in the usual order. Off: the word is paused and is not shown in Learn new until you start learning it.'
-            : started
-              ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
-              : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
-        </p>
-      )}
+      <HelpSheet open={help} onClose={() => setHelp(false)} title={word === undefined ? 'Start learning this word' : 'Learning paused'} testId="word-learning-hint">
+        {word === undefined
+          ? 'On: the word goes to Learn new in the usual order. Off: the word is paused and is not shown in Learn new until you start learning it.'
+          : started
+            ? 'The word is already in learning, so it cannot be paused. Its progress stays as it is.'
+            : 'On: the word is paused and is not shown in Learn new. Progress is kept.'}
+      </HelpSheet>
       {word !== undefined && (
         <>
           <div className={f.gap} />

@@ -39,6 +39,10 @@ Screens 02, 08-11, 14, 15, 18-21, 23, 28, 30 from [screens](screens.md).
 - On the edit screen the "Learning paused" switch puts a `pause` or `start`
   action into the queue after saving. It is inactive for a word that already
   has progress: `start` and `pause` only work on words without it.
+- The question mark next to the learning switch opens a help sheet, as in the
+  reference app: the name of the switch as a 24px bold title and the text in a
+  card of `actionSheet` with an 8px radius (`HelpSheet` in
+  `web/src/shell/Sheet.tsx`, for any help of this kind).
 
 ## Word sheet (18, 19)
 

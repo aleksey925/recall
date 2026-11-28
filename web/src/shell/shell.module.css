@@ -401,6 +401,20 @@ button.row:not(:disabled):active {
   color: var(--recall-text);
 }
 
+.helpTitle {
+  margin: 14px 4px 16px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.helpText {
+  margin: 0 4px 20px;
+  padding: 20px 16px;
+  border-radius: 8px;
+  background: var(--recall-actionSheet);
+  font-size: 16px;
+}
+
 .sheetFill {
   background: var(--recall-bg);
 }
