@@ -9,6 +9,7 @@ import { CategoryScreen } from './screens/Category';
 import { Choose } from './screens/Choose';
 import { Main } from './screens/Main';
 import { Menu } from './screens/Menu';
+import { Search } from './screens/Search';
 import { Settings } from './screens/Settings';
 import { Study } from './screens/Study';
 import { Stub } from './screens/Stub';
@@ -49,7 +50,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Main /> },
       { path: '/vocabulary', element: <Vocabulary /> },
       { path: '/vocabulary/:id', element: <CategoryScreen /> },
-      { path: '/search', element: <Stub title={t.screens.search} /> },
+      { path: '/search', element: <Search /> },
       { path: '/menu', element: <Menu /> },
       { path: '/settings', element: <Settings /> },
     ],
