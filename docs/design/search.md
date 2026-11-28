@@ -11,6 +11,18 @@ is no search on the server.
 - The index is updated after every change of the copy; only words whose
   `updated_at`, `rev`, category or owner changed are normalized again.
 
+## Norm
+
+`Norm` (`internal/search/norm.go`, `web/src/search/norm.ts`, both checked with
+`testdata/norm.json`) builds `term_norm` and is used for duplicates, the import
+and search:
+
+- lowercase, spaces collapsed, punctuation removed without a space ("e-mail" ->
+  "email");
+- combining marks are removed (tonos, dialytika, Latin diacritics), "ё" -> "е",
+  "ς" -> "σ". "й" is kept: without it "мой" and "мои" would become duplicates;
+- a leading article is dropped: "the", "a", "an", "ο", "η", "το", "οι", "τα".
+
 ## Ranks
 
 A query is split into words; every query word must match inside one field, and

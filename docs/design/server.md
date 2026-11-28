@@ -56,7 +56,28 @@ is still reset with every build.
 ## API errors
 
 Always `{"error": {"code", "message", "field"?}}`. `store` errors are mapped to
-the spec's codes in one place - `fail` in `internal/server/api.go`.
+codes in one place - `fail` in `internal/server/api.go`:
+
+| Code            | Status | When                                                        |
+| --------------- | ------ | ----------------------------------------------------------- |
+| `validation`    | 400    | a bad field, unknown JSON fields, invalid settings          |
+| `not_owner`     | 403    | a write to a readable category of someone else              |
+| `not_found`     | 404    | a missing object, or one the user cannot read               |
+| `name_taken`    | 409    | the user already has a category with this name              |
+| `lang_locked`   | 409    | the language of a category with words changes               |
+| `plan_expired`  | 410    | an import plan is gone or already applied                   |
+| `too_large`     | 413    | the body is over the limit                                  |
+| `lang_mismatch` | 422    | a word moves or is copied to a category of another language |
+
+## Images
+
+- `POST /api/images` takes a JPEG or WebP up to 512 KB and 1024 px on the
+  longest side; the client compresses the image before the upload. A bad image
+  is 400 `validation` with the field `image`.
+- The WebP size is read from the chunk header (`VP8 `, `VP8L`, `VP8X`), with no
+  image library.
+- `GET /api/images/{id}` serves an image the user can read, cached for a year
+  as `private, immutable`.
 
 ## Write responses
 

@@ -1,7 +1,6 @@
 # Vocabulary
 
-Screens 02, 08-11, 14, 15, 18, 19, 28. Behavior follows the "Screen rules"
-section of the spec; here is what the spec leaves open.
+Screens 02, 08-11, 14, 15, 18, 19, 28, 30 from [screens](screens.md).
 
 ## Vocabulary (08, 30)
 
@@ -10,7 +9,7 @@ section of the spec; here is what the spec leaves open.
 - Category order: by language, inside it - own, built-in, someone else's
   shared, alphabetically (the same as on screen 02).
 - The language label is colored for the first language group of the list, and
-  neutral for the others, as in the mockup.
+  neutral for the others.
 - Without a network Import, Add category and "+ Word" are inactive, and there
   is a "Needs connection" banner above the list.
 
@@ -38,10 +37,14 @@ section of the spec; here is what the spec leaves open.
 - An image is uploaded right after it is chosen, already compressed (WebP,
   otherwise JPEG; up to 1024 px and 512 KB).
 - On the edit screen the "Learning paused" switch puts a `pause` or `start`
-  action into the queue after saving.
+  action into the queue after saving. It is inactive for a word that already
+  has progress: `start` and `pause` only work on words without it.
 
 ## Word sheet (18, 19)
 
-- The items follow the "Word actions" table of the spec. Start learning, Mark
-  as already known and Reset progress are queue actions and work without a
-  network; Known and Reset show a toast with Undo.
+- Items, in this order: Edit (own word), Copy to category…, Start learning and
+  Mark as already known (word without progress), Reset word progress (word with
+  cards), Show in category, Delete (own word). Edit, Copy and Delete need a
+  network.
+- Start learning, Mark as already known and Reset word progress are queue
+  actions and work without a network; Known and Reset show a toast with Undo.

@@ -1,7 +1,7 @@
 # Frontend
 
 How `web/` is built: the build, the startup, the local copy, the action queue,
-the service worker and themes.
+the service worker, themes and the browser tests.
 
 ## Build
 
@@ -27,6 +27,9 @@ the service worker and themes.
   scheme without a reload.
 - Mantine components are recolored through `cssVariablesResolver`: their
   variables refer to `--recall-*`.
+- Three token pairs stay below 4.5:1 contrast: light `danger` on white (3.55),
+  dark `onAccent` on `accentButton` (3.47) and light `textFaint` on cards
+  (3.26, used only for placeholders and disabled controls).
 
 ## Startup
 
@@ -86,8 +89,9 @@ the service worker and themes.
 - `/static/` - from the cache; `/api/images/` - the `recall-images` cache; the
   rest of `/api/` - network only.
 - Navigation: if the device has the user's data (the `/__recall/signed-in` mark
-  in the `recall-state` cache, set by the app), the shell from the cache is
-  served at once; otherwise the network, and without a network - the shell.
+  in the `recall-state` cache, set by the app, because a worker cannot read
+  `localStorage`), the shell from the cache is served at once; otherwise the
+  network, and without a network - the shell.
 
 ## Session, sign out and updates
 
@@ -108,3 +112,12 @@ the service worker and themes.
 - The server also serves the sign-in page at `/static/<digest>/login.html`; the
   worker keeps it and shows it when `/login` cannot be reached, with "No
   connection".
+
+## Browser tests
+
+- `make e2e` runs Playwright against `dist/recall`, started by Playwright's
+  `webServer` with a fresh data directory. Projects: desktop (Chromium) and
+  iphone (WebKit).
+- `tests/screens.spec.js` saves screenshots of key screens in both themes at
+  375 and 430 px to `e2e/screenshots/` and fails on sideways scrolling. It does
+  not compare pixels: fonts differ between machines.

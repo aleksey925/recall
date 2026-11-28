@@ -8,6 +8,9 @@ checked with the fixtures `testdata/srs.json` and `testdata/actions.json`.
 
 - FSRS-5, own implementation ([ADR 2](../adr/0002-own-fsrs.md)). Got it = Good,
   Missed it = Again.
+- The weights are `testdata/fsrs_params.json`. TS imports the file; Go keeps
+  them in the constant `srs.DefaultParams`, because Go cannot embed a file from
+  a directory above the package, and a test checks that both are equal.
 - Due date: `due_at = at + days × 86400`, where days is the FSRS interval after
   the spread.
 - Spread: for an interval of 3 days or more, a shift within
