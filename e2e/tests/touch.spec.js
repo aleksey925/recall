@@ -127,6 +127,23 @@ test('a held word opens its menu and not its form, a tap opens the form', async 
     await expect(page.getByTestId('word-term-input')).toHaveValue('νύχτα');
 });
 
+test('a held category opens its menu and stays on Vocabulary', async ({page}, info) => {
+    phoneOnly(info);
+    // arrange
+    const name = `Hold list ${info.project.name}`;
+    await signIn(page, 'bob');
+    await seedCategory(page, name, []);
+    await page.goto('/vocabulary');
+    const row = page.getByTestId('category-row').filter({hasText: name});
+
+    // act
+    await hold(row, 700);
+
+    // assert
+    await expect(page.getByTestId('category-menu')).toContainText(name);
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});
+
 test('Escape closes only the sheet on top', async ({page}, info) => {
     await signIn(page, 'bob');
     await seedCategory(page, `Escape ${info.project.name}`, []);

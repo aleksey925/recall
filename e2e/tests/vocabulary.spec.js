@@ -144,11 +144,16 @@ test('a word started by hand shows Learning without a toast, and its reset shows
 
     // assert
     await expect(row).toContainText('Learning');
-    await expect(page.getByTestId('toast')).toHaveCount(0);
 
     // act
     await row.click({button: 'right'});
+
+    // assert
+    await expect(page.getByTestId('word-menu')).toBeVisible();
     await expect(page.getByTestId('word-start')).toHaveCount(0);
+    await expect(page.getByTestId('toast')).toHaveCount(0);
+
+    // act
     await page.getByTestId('word-reset').click();
 
     // assert

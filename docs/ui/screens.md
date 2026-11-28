@@ -24,7 +24,7 @@ screens by these numbers.
 | 17  | Search - empty                            | `/search`                         |
 | 20  | Import - pick a file                      | `/import`                         |
 | 21  | Import - preview                          | `/import`                         |
-| 22  | Category export to CSV                    | sheet over 09, 27                 |
+| 22  | Category export to CSV                    | sheet over 08, 09, 27             |
 | 23  | Import - duplicates and merge             | `/import`                         |
 | 24  | Login                                     | `/login` (rendered by the server) |
 | 25  | Daily goal reached                        | `/study/*`                        |

@@ -24,7 +24,7 @@ interface WordAction {
   run: () => void;
 }
 
-function useWordActions(word: Word | undefined, category: Category | undefined, onClose: () => void): { actions: WordAction[]; copySheet: ReactNode } {
+function useWordActions(word: Word | undefined, category: Category | undefined): { actions: WordAction[]; copySheet: ReactNode } {
   const session = useSession();
   const state = useLocal();
   const navigate = useNavigate();
@@ -88,10 +88,7 @@ function useWordActions(word: Word | undefined, category: Category | undefined, 
       label: 'Show in category',
       online: false,
       group: 0,
-      run: () => {
-        onClose();
-        navigate(home);
-      },
+      run: () => navigate(home),
     },
     own && {
       key: 'delete',
@@ -102,7 +99,6 @@ function useWordActions(word: Word | undefined, category: Category | undefined, 
       danger: true,
       run: () => void run(async () => {
         const res = await vocab.deleteWord(session, word.id);
-        onClose();
         const undoId = res.undo_id;
         toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
       }),
@@ -118,10 +114,9 @@ export function WordMenu({ wordId, onClose }: { wordId: number | null; onClose: 
   if (wordId !== null && wordId !== kept) {
     setKept(wordId);
   }
-  const shownId = wordId ?? kept;
-  const word = shownId === null ? undefined : state.words.get(shownId);
+  const word = kept === null ? undefined : state.words.get(kept);
   const category = word === undefined ? undefined : state.categories.get(word.category_id);
-  const { actions, copySheet } = useWordActions(word, category, onClose);
+  const { actions, copySheet } = useWordActions(word, category);
   if (word === undefined || category === undefined) {
     return null;
   }

@@ -339,19 +339,26 @@ func TestCopyOwnCategoryLeavesProgressOnTheOriginal(t *testing.T) {
 	w := mkWord(t, s, bob, src.ID, "μπορώ")
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, src.ID, 77) }))
 	putCard(t, s, bob, w.ID, Forward)
+	before := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
 
 	// act
 	dst := inTx(t, s, func(tx *Tx) (Category, error) { return tx.CopyCategory(bob, src.ID) })
 
 	// assert
-	assert.Equal(t, "Verbs (2)", dst.Name)
+	assert.Equal(t, src.Name+" (2)", dst.Name)
 	assert.True(t, dst.OwnedBy(bob))
 	words := inTx(t, s, func(tx *Tx) ([]int64, error) { return tx.int64s("SELECT id FROM words WHERE category_id = ?", dst.ID) })
 	require.Len(t, words, 1)
+	term := inTx(t, s, func(tx *Tx) (string, error) {
+		var v string
+		err := tx.queryRow("SELECT term FROM words WHERE id = ?", words[0]).Scan(&v)
+		return v, err
+	})
+	assert.Equal(t, w.Term, term)
 	copied := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, words[0]) })
 	assert.Empty(t, copied)
 	kept := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
-	assert.Len(t, kept, 1)
+	assert.Equal(t, before, kept)
 	_, dstActive := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, dst.ID) })
 	assert.False(t, dstActive)
 	_, srcActive := inTx2(t, s, func(tx *Tx) (StudyEntry, bool, error) { return tx.StudyEntry(bob, src.ID) })

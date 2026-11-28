@@ -63,6 +63,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 27, 28, 30-32 from
   "Shared by bob", " · read-only".
 - An own category has "+ Word" at the bottom, as on Vocabulary: the word form
   with this category already chosen. A category that is not own has none.
+  Without a network "+ Word" is inactive, and an own category shows "Changing
+  the category works online. Learning works offline." under the top.
 - Word order switches in a cycle: Newest first → Alphabetical → By status and
   is remembered (`recall.category.order`). By status: New, Paused, Learning,
   Review, Mastered, Known.

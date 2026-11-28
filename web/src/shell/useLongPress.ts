@@ -2,7 +2,7 @@ import { type MouseEvent, type PointerEvent, useEffect, useRef } from 'react';
 
 import { tick } from './haptics';
 
-export const longPressMs = 500;
+const longPressMs = 500;
 const slop = 10;
 
 export interface LongPressHandlers {
