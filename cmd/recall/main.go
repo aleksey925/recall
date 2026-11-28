@@ -181,6 +181,9 @@ func run(ctx context.Context, opts *serveOptions) error {
 		return fmt.Errorf("setup auth: %w", err)
 	}
 	st := store.New(database)
+	if err = st.ForceFullSnapshots(ctx); err != nil {
+		return fmt.Errorf("start a new rev: %w", err)
+	}
 	if syncErr := library.Sync(ctx, st, opts.Library.Dir, authSvc.Users()); syncErr != nil {
 		return syncErr
 	}

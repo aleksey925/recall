@@ -92,3 +92,15 @@ func (s *Store) PurgeUser(ctx context.Context, user string) error {
 		return err
 	})
 }
+
+func (s *Store) ForceFullSnapshots(ctx context.Context) error {
+	return s.Tx(ctx, func(tx *Tx) error {
+		var rev int64
+		if err := tx.queryRow("UPDATE meta SET value = MAX(value, ?) WHERE key = 'rev' RETURNING value",
+			s.now().UnixMilli()).Scan(&rev); err != nil {
+			return fmt.Errorf("move rev: %w", err)
+		}
+		_, err := tx.exec("UPDATE meta SET value = ? WHERE key = 'min_rev'", rev)
+		return err
+	})
+}

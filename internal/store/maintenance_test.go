@@ -2,11 +2,14 @@ package store
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/aleksey925/recall/internal/db"
 )
 
 func TestCleanupKeepsRecentTombstones(t *testing.T) {
@@ -106,4 +109,52 @@ func TestPurgeUser(t *testing.T) {
 	assert.Empty(t, snap.Cards)
 	assert.Empty(t, snap.StudySet)
 	assert.Len(t, snapshot(t, s, bob, -1).Categories, 1)
+}
+
+func TestForceFullSnapshotsSendsEveryEarlierRevAFullSnapshot(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	seen := snapshot(t, s, alice, -1).Rev
+
+	// act
+	require.NoError(t, s.ForceFullSnapshots(context.Background()))
+
+	// assert
+	snap := snapshot(t, s, alice, seen)
+	assert.True(t, snap.Full)
+	assert.Equal(t, map[int64]bool{c.ID: false}, categoryIDs(snap.Categories))
+	assert.False(t, snapshot(t, s, alice, snap.Rev).Full)
+}
+
+func TestForceFullSnapshotsAfterARestoreSendsFullSnapshotsToCopiesOfTheLostChanges(t *testing.T) {
+	// arrange
+	ctx := context.Background()
+	s, clock := newStore(t)
+	require.NoError(t, s.ForceFullSnapshots(ctx))
+	kept := mkCategory(t, s, alice, "Verbs", "el")
+	backup := filepath.Join(t.TempDir(), "backup.db")
+	require.NoError(t, s.DB().Backup(ctx, backup))
+	for _, name := range []string{"Lost 1", "Lost 2", "Lost 3"} {
+		mkCategory(t, s, alice, name, "el")
+	}
+	seen := snapshot(t, s, alice, -1).Rev
+	d, err := db.Open(ctx, backup)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = d.Close(ctx) })
+	restored := New(d)
+	clock.now = clock.now.Add(time.Second)
+	restored.SetClock(clock.Now)
+
+	// act
+	require.NoError(t, restored.ForceFullSnapshots(ctx))
+	for _, name := range []string{"New 1", "New 2", "New 3", "New 4"} {
+		mkCategory(t, restored, alice, name, "el")
+	}
+
+	// assert
+	snap := snapshot(t, restored, alice, seen)
+	assert.True(t, snap.Full)
+	assert.Contains(t, categoryIDs(snap.Categories), kept.ID)
+	assert.Len(t, snap.Categories, 5)
 }
