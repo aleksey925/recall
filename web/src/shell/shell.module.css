@@ -14,8 +14,12 @@
   top: 0;
   left: 0;
   right: 0;
+  box-sizing: content-box;
   height: calc(env(safe-area-inset-top) + 4px);
+  padding-bottom: 8px;
   background: var(--recall-bg);
+  background-clip: content-box;
+  pointer-events: none;
   z-index: 50;
 }
 

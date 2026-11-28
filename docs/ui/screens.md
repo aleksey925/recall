@@ -50,7 +50,11 @@ screens by these numbers.
 - A solid strip of the background color is fixed over the status bar and 4px
   below it, over the sheets too: iOS paints the status bar in the color of what
   stands at the top edge of the safe area, and the card of the word sheet
-  turned it gray. The content starts below the strip.
+  turned it gray. The content starts below the strip. In an app from the home
+  screen the safe area on top is 0, and WebKit skips a fixed box 10px high or
+  less when it picks that color, so the strip box is 8px taller with that part
+  unpainted (`background-clip: content-box`) and lets taps through. Checked on
+  an iPhone.
 - The tab bar is 49px high plus the bottom safe area, as in iOS.
 - Sizes follow the screenshots of the reference app, measured at 3 px per
   point: a screen with tabs keeps 20px at the sides, a row is at least 47px
