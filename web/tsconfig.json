@@ -23,6 +23,6 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "vite.config.ts", "vite.themes.ts", "vite.sw.config.ts"],
+  "include": ["src", "vite.config.ts", "vite.themes.ts", "vite.icons.ts", "vite.icons.test.ts", "vite.sw.config.ts"],
   "exclude": ["src/sw"]
 }

@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import { iconWeights } from './vite.icons.ts';
 import { themes } from './vite.themes.ts';
 
 const backend = 'http://127.0.0.1:7575';
@@ -8,7 +9,7 @@ const backend = 'http://127.0.0.1:7575';
 const serverPaths = ['/api', '/static', '/login', '/logout', '/ping', '/manifest.webmanifest', '/sw.js'];
 
 export default defineConfig(({ command }) => ({
-  plugins: [react(), themes('themes.css')],
+  plugins: [react(), themes('themes.css'), iconWeights()],
 
   base: command === 'build' ? './' : '/',
 
@@ -37,6 +38,6 @@ export default defineConfig(({ command }) => ({
   },
 
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'vite.*.test.ts'],
   },
 }));
