@@ -168,17 +168,8 @@ func (tx *Tx) importDuplicate(existing Word, fields WordFields, rule string, und
 	case RuleUpdate:
 		next.Transcription, next.Translation, next.Examples = fields.Transcription, fields.Translation, fields.Examples
 	case RuleMerge:
-		if next.Transcription == "" {
-			next.Transcription = fields.Transcription
-		}
-		if next.Translation == "" {
-			next.Translation = fields.Translation
-		}
-		for _, ex := range fields.Examples {
-			if !slices.Contains(next.Examples, ex) && len(next.Examples) < maxExamples {
-				next.Examples = append(next.Examples, ex)
-			}
-		}
+		next = mergeFields(existing, fields)
+		next.ImageID = existing.ImageID
 	default:
 		sum.Skipped++
 		return nil

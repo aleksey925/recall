@@ -80,3 +80,20 @@ test('bob cannot change alice\'s shared category', async ({page}) => {
 
     expect(['403 not_owner', 'none']).toContain(res);
 });
+
+test('a built-in category is read-only and can be learned', async ({page}) => {
+    await signIn(page);
+    await page.goto('/vocabulary');
+    await page.getByTestId('filter-builtin').click();
+    const row = page.getByTestId('category-row').filter({hasText: 'Greetings'});
+    await expect(row).toContainText('Built-in');
+
+    await row.click();
+
+    await expect(page.getByTestId('shared-note')).toContainText('Built-in category');
+    await expect(page.getByTestId('word-row')).toHaveCount(3);
+    await page.getByTestId('learn-category').click();
+    await expect(page.getByTestId('learn-category')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('learn-category').click();
+    await expect(page.getByTestId('learn-category')).toHaveAttribute('aria-checked', 'false');
+});

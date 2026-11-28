@@ -19,6 +19,7 @@ import (
 	"github.com/jessevdk/go-flags"
 
 	"github.com/aleksey925/recall/internal/auth"
+	"github.com/aleksey925/recall/internal/library"
 	"github.com/aleksey925/recall/internal/server"
 	"github.com/aleksey925/recall/internal/store"
 )
@@ -170,6 +171,9 @@ func run(ctx context.Context, opts *serveOptions) error {
 		}
 	}()
 	st := store.New(database)
+	if err = library.Sync(ctx, st, opts.Library.Dir); err != nil {
+		return err
+	}
 
 	authSvc, err := auth.NewService(auth.Config{
 		Users:      opts.Auth.Users,

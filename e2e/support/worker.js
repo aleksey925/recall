@@ -1,10 +1,15 @@
+async function controlled(page, timeout) {
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {timeout});
+}
+
 async function waitForWorker(page) {
-    await page.evaluate(async () => {
-        await navigator.serviceWorker.ready;
-        if (navigator.serviceWorker.controller === null) {
-            await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, {once: true}));
-        }
-    });
+    try {
+        await controlled(page, 5_000);
+    } catch {
+        await page.reload();
+        await controlled(page, 10_000);
+    }
 }
 
 module.exports = {waitForWorker};
