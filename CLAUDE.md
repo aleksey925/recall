@@ -25,7 +25,6 @@ testdata/                shared Go and TS fixtures: fsrs_params.json, srs.json,
                          norm.json, actions.json; csv/ - ReWord files
 web/                     React + Mantine; web/src/srs/ - the same FSRS in TS
 e2e/                     Playwright against the built binary
-docs/design/             how each part works and the rules it keeps
 docs/ui/                 how each screen looks and behaves
 docs/adr/                decisions, with the options turned down
 ```
@@ -42,58 +41,43 @@ the link names.
   `assert` markers in tests. A reason that must survive goes into the doc it
   belongs to.
 - All database queries go through `store`. SQL in handlers is forbidden.
-  [storage](docs/design/storage.md)
 - The user name comes only from the session and is passed as the first argument
   to every `store` method. Someone else's object answers 404, like a missing
-  one. [storage](docs/design/storage.md#access)
+  one.
 - FSRS is computed the same way in Go (`internal/srs`) and TS (`web/src/srs`);
   both sides are checked with one fixture `testdata/srs.json`. If you changed a
   formula in one language, change it in the other and regenerate the fixture
   (`go test ./internal/srs -run TestFixture -update`).
-  [learning](docs/design/learning.md), [ADR 2](docs/adr/0002-own-fsrs.md)
+  [ADR 2](docs/adr/0002-own-fsrs.md)
 - Colors only from the themes in `internal/theme/themes/` (`--recall-*`
   variables), hover only inside `@media (hover: hover)`. One column 430 px wide
-  on any screen, no breakpoints. [frontend](docs/design/frontend.md#themes)
+  on any screen, no breakpoints.
 - The person does not wait for the network: an answer on a card shows the next
   card at once, the request goes in the background. The server is the source of
   truth. [ADR 3](docs/adr/0003-offline-first-client.md)
 - The built frontend is committed: a change in `web/` - then `make ui` and a
   commit of the result. Nothing is loaded from a CDN.
-  [frontend](docs/design/frontend.md#build)
 - All docs and CLAUDE.md are written in English, plain and simple.
 
 ## Docs
 
 One kind of knowledge per place:
 
-- `docs/design/` - how a part works and the rules it keeps, with the reasons.
-  Kept current: a change in behavior updates its doc in the same change.
-- `docs/ui/` - how a screen looks and behaves. Kept current the same way.
+- `docs/ui/` - how a screen looks and behaves. Kept current: a change in
+  behavior updates its doc in the same change.
 - `docs/adr/` - one decision per file, with the options turned down. An ADR is
   not rewritten: a new decision is a new file, and the old one's status names
   the file that replaced it.
 
 Before changing a part, read its doc:
 
-- SQLite, migrations, `rev`, transactions, deletion, tombstones, the snapshot,
-  `min_rev`, cleanup: [storage](docs/design/storage.md)
-- routes, CSP, CSRF, the session cookie, login rate limits, API error codes,
-  image upload: [server](docs/design/server.md)
-- the build, themes, startup, the local copy in IndexedDB, the action queue and
-  sync, the service worker, sign out, updates, the browser tests:
-  [frontend](docs/design/frontend.md)
-- FSRS, the due date spread, actions and undo, `/api/actions`, the queues for
-  today: [learning](docs/design/learning.md)
-- the search index, ranks, typos, `Norm`: [search](docs/design/search.md)
-- the ReWord CSV format, the import plan, duplicate rules, export:
-  [import](docs/design/import.md)
-- sharing a category, learners, copies on unshare and delete:
-  [sharing](docs/design/sharing.md)
-- built-in categories and `--library.dir`: [library](docs/design/library.md)
 - the list of screens and routes, the screen top, the tab titles, icons:
   [screens](docs/ui/screens.md)
 - the vocabulary, category, word form and word sheet screens:
   [vocabulary](docs/ui/vocabulary.md)
+- sheets, the screens that are sheets, screen moves, swipe back, the tabs and
+  history, the study card swipe, toasts, the pressed state:
+  [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)
 - how to install and configure the server: [README](README.md)
 
