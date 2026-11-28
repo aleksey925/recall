@@ -9,6 +9,7 @@ import (
 const (
 	TombstoneAge = 30 * 24 * time.Hour
 	ImageAge     = 24 * time.Hour
+	ActionAge    = 60 * 24 * time.Hour
 )
 
 type CleanupStats struct {
@@ -18,6 +19,7 @@ type CleanupStats struct {
 	Study      int64
 	Images     int64
 	Undo       int64
+	Actions    int64
 }
 
 func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
@@ -31,7 +33,7 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 				(SELECT id FROM categories WHERE deleted_at < ?1)), 0),
 			COALESCE((SELECT MAX(rev) FROM cards WHERE deleted_at < ?1 OR word_id IN
 				(SELECT id FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1))), 0),
-			COALESCE((SELECT MAX(rev) FROM study_set WHERE removed = 1 OR category_id IN
+			COALESCE((SELECT MAX(rev) FROM study_set WHERE category_id IN
 				(SELECT id FROM categories WHERE deleted_at < ?1)), 0))`, before).Scan(&maxRev); err != nil {
 			return fmt.Errorf("find purged revs: %w", err)
 		}
@@ -44,7 +46,7 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 			{&st.Cards, `DELETE FROM cards WHERE deleted_at < ?1 OR word_id IN
 				(SELECT id FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1))`,
 				[]any{before}},
-			{&st.Study, "DELETE FROM study_set WHERE removed = 1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
+			{&st.Study, "DELETE FROM study_set WHERE category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
 				[]any{before}},
 			{&st.Words, "DELETE FROM words WHERE deleted_at < ?1 OR category_id IN (SELECT id FROM categories WHERE deleted_at < ?1)",
 				[]any{before}},
@@ -52,6 +54,7 @@ func (s *Store) Cleanup(ctx context.Context) (CleanupStats, error) {
 			{&st.Images, "DELETE FROM images WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM words w WHERE w.image_id = images.id)",
 				[]any{tx.now - int64(ImageAge/time.Second)}},
 			{&st.Undo, "DELETE FROM undo_log WHERE expires_at < ?", []any{tx.now}},
+			{&st.Actions, "DELETE FROM actions WHERE at < ?", []any{tx.now - int64(ActionAge/time.Second)}},
 		}
 		for _, step := range steps {
 			res, err := tx.exec(step.query, step.args...)

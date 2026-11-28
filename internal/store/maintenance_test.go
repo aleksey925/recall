@@ -44,6 +44,50 @@ func TestCleanupPurgesOldRows(t *testing.T) {
 	assert.Equal(t, CleanupStats{Categories: 1, Words: 1, Cards: 1, Study: 1, Images: 1, Undo: 1}, stats)
 }
 
+func TestCleanupKeepsStudyRemovals(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(alice, c.ID, testNow.Unix()) }))
+	since := snapshot(t, s, alice, -1).Rev
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyRemove(alice, c.ID) }))
+	want := snapshot(t, s, alice, since)
+
+	// act
+	stats, err := s.Cleanup(context.Background())
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, CleanupStats{}, stats)
+	got := snapshot(t, s, alice, since)
+	assert.Equal(t, want.StudySet, got.StudySet)
+	assert.False(t, got.Full)
+}
+
+func TestCleanupPurgesOldActions(t *testing.T) {
+	// arrange
+	s, clock := newStore(t)
+	saved := map[string]int64{"old": testNow.Unix(), "recent": testNow.Add(ActionAge).Unix()}
+	for id, at := range saved {
+		require.NoError(t, txErr(s, func(tx *Tx) error {
+			return tx.SaveAction(alice, Action{ID: id, Action: "got", Result: ResultApplied, At: at})
+		}))
+	}
+	clock.now = testNow.Add(ActionAge + time.Hour)
+
+	// act
+	stats, err := s.Cleanup(context.Background())
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), stats.Actions)
+	kept := map[string]bool{}
+	for id := range saved {
+		_, kept[id] = inTx2(t, s, func(tx *Tx) (string, bool, error) { return tx.ActionResult(alice, id) })
+	}
+	assert.Equal(t, map[string]bool{"old": false, "recent": true}, kept)
+}
+
 func TestPurgeUser(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
