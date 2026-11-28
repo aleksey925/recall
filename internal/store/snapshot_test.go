@@ -207,3 +207,21 @@ func TestChangesHoldOnlyTheTransaction(t *testing.T) {
 	assert.Empty(t, changes.Categories)
 	assert.Empty(t, changes.Cards)
 }
+
+func TestLearnersCountOtherPeople(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkShared(t, s, alice, "Verbs", "el")
+	w := mkWord(t, s, alice, c.ID, "μπορώ")
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, c.ID, 1) }))
+	putCard(t, s, bob, w.ID, Forward)
+	putCard(t, s, carol, w.ID, Forward)
+	putCard(t, s, alice, w.ID, Forward)
+
+	// act
+	snap := snapshot(t, s, alice, -1)
+
+	// assert
+	require.Len(t, snap.Categories, 1)
+	assert.Equal(t, new(2), snap.Categories[0].Learners)
+}

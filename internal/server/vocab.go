@@ -101,20 +101,6 @@ func (wb *Web) undoable(kind string, op func(tx *store.Tx, user string, id int64
 	}
 }
 
-func (wb *Web) apiLearners(w http.ResponseWriter, r *http.Request, id int64) {
-	var n int
-	err := wb.Store.Tx(r.Context(), func(tx *store.Tx) error {
-		var err error
-		n, err = tx.Learners(currentUser(r), id)
-		return err
-	})
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	writeJSON(w, result{"count": n})
-}
-
 func (wb *Web) apiCopyCategory(w http.ResponseWriter, r *http.Request, id int64) {
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
 		c, err := tx.CopyCategory(user, id)

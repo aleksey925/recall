@@ -413,21 +413,14 @@ func (tx *Tx) ResetCategoryProgress(user string, id int64) (Removed, error) {
 	return Removed{Cards: keys}, nil
 }
 
-func (tx *Tx) Learners(user string, id int64) (int, error) {
-	if _, err := tx.OwnCategory(user, id); err != nil {
-		return 0, err
-	}
-	return countLearners(tx.queryRow, user, id)
-}
+const learnersQuery = `SELECT user_name FROM study_set WHERE category_id = ?1 AND removed = 0 AND user_name != ?2
+	UNION
+	SELECT c.user_name FROM cards c JOIN words w ON w.id = c.word_id
+	WHERE w.category_id = ?1 AND w.deleted_at IS NULL AND c.deleted_at IS NULL AND c.user_name != ?2`
 
 func countLearners(queryRow func(string, ...any) *sql.Row, owner string, id int64) (int, error) {
 	var n int
-	err := queryRow(`SELECT COUNT(*) FROM (
-		SELECT user_name FROM study_set WHERE category_id = ?1 AND removed = 0 AND user_name != ?2
-		UNION
-		SELECT c.user_name FROM cards c JOIN words w ON w.id = c.word_id
-		WHERE w.category_id = ?1 AND w.deleted_at IS NULL AND c.deleted_at IS NULL AND c.user_name != ?2)`,
-		id, owner).Scan(&n)
+	err := queryRow("SELECT COUNT(*) FROM ("+learnersQuery+")", id, owner).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("count learners: %w", err)
 	}
@@ -526,11 +519,7 @@ func (tx *Tx) changeLang(c Category, to string) (string, error) {
 }
 
 func (tx *Tx) learnerNames(owner string, id int64) ([]string, error) {
-	rows, err := tx.query(`SELECT user_name FROM study_set WHERE category_id = ?1 AND removed = 0 AND user_name != ?2
-		UNION
-		SELECT c.user_name FROM cards c JOIN words w ON w.id = c.word_id
-		WHERE w.category_id = ?1 AND w.deleted_at IS NULL AND c.deleted_at IS NULL AND c.user_name != ?2
-		ORDER BY 1`, id, owner)
+	rows, err := tx.query(learnersQuery+" ORDER BY 1", id, owner)
 	if err != nil {
 		return nil, err
 	}

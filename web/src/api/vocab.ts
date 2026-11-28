@@ -41,7 +41,6 @@ export const vocab = {
   deleteWord: (s: Session, id: number) => mutate(s, 'DELETE', `/api/words/${id}`),
   copyWord: (s: Session, id: number, categoryId: number) => mutate(s, 'POST', `/api/words/${id}/copy`, { category_id: categoryId }),
   undo: (s: Session, undoId: string) => mutate(s, 'POST', `/api/undo/${undoId}`),
-  learners: async (id: number) => (await requestJSON<{ count: number }>('GET', `/api/categories/${id}/learners`)).count,
   uploadImage: async (blob: Blob): Promise<number> => {
     const res = await withFreshCsrf(() => request('POST', '/api/images', blob));
     return ((await res.json()) as { image_id: number }).image_id;

@@ -152,7 +152,6 @@ func (wb *Web) router() (http.Handler, error) {
 
 	router.HandleFunc("GET /api/me", wb.apiMe)
 	router.HandleFunc("GET /api/offline/snapshot", wb.apiSnapshot)
-	router.HandleFunc("GET /api/categories/{id}/learners", wb.withID(wb.apiLearners))
 	router.HandleFunc("GET /api/images/{id}", wb.withID(wb.apiImage))
 	router.HandleFunc("GET /api/categories/{id}/export.csv", wb.withID(wb.apiExport))
 

@@ -99,9 +99,6 @@ func TestRevGrowsByOnePerTransaction(t *testing.T) {
 
 	// assert
 	assert.Equal(t, []int64{1, 2, 3}, revs)
-	current, err := s.Rev(context.Background())
-	require.NoError(t, err)
-	assert.Equal(t, int64(3), current)
 }
 
 func TestRolledBackTransactionSpendsNoRev(t *testing.T) {

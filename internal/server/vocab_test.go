@@ -283,8 +283,6 @@ func TestBobAndAlicesVocabulary(t *testing.T) {
 		{name: "clear", method: http.MethodPost, path: "/api/categories/{id}/clear",
 			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
 		{name: "reset progress", method: http.MethodPost, path: "/api/categories/{id}/reset-progress", sharedStatus: http.StatusOK},
-		{name: "learners", method: http.MethodGet, path: "/api/categories/{id}/learners",
-			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},
 		{name: "copy category", method: http.MethodPost, path: "/api/categories/{id}/copy", sharedStatus: http.StatusOK},
 		{name: "add word", method: http.MethodPost, path: "/api/words",
 			sharedStatus: http.StatusForbidden, sharedCode: "not_owner"},

@@ -44,8 +44,6 @@ func TestBobCannotReachAlicesData(t *testing.T) {
 			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
 		{name: "clear category", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.ClearCategory(bob, f.private.ID); return err },
 			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
-		{name: "learners", call: func(tx *Tx, f fixtureIDs) error { _, err := tx.Learners(bob, f.private.ID); return err },
-			privateErr: ErrNotFound, sharedErr: ErrNotOwner},
 		{name: "reset progress", call: func(tx *Tx, f fixtureIDs) error {
 			_, err := tx.ResetCategoryProgress(bob, f.private.ID)
 			return err

@@ -111,11 +111,3 @@ func newID() string {
 	h := hex.EncodeToString(b[:])
 	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
 }
-
-func (s *Store) Rev(ctx context.Context) (int64, error) {
-	var rev int64
-	if err := s.db.R.QueryRowContext(ctx, "SELECT value FROM meta WHERE key = 'rev'").Scan(&rev); err != nil {
-		return 0, fmt.Errorf("read rev: %w", err)
-	}
-	return rev, nil
-}
