@@ -17,6 +17,11 @@ export async function mutate(session: Session, method: string, path: string, bod
   return res;
 }
 
+async function sentFirst(session: Session, method: string, path: string): Promise<WriteResult> {
+  await session.sync.flush();
+  return mutate(session, method, path);
+}
+
 export interface WordInput {
   category_ids: number[];
   term: string;
@@ -34,7 +39,8 @@ export const vocab = {
     mutate(s, 'PATCH', `/api/categories/${id}`, patch),
   deleteCategory: (s: Session, id: number) => mutate(s, 'DELETE', `/api/categories/${id}`),
   clearCategory: (s: Session, id: number) => mutate(s, 'POST', `/api/categories/${id}/clear`),
-  resetCategory: (s: Session, id: number) => mutate(s, 'POST', `/api/categories/${id}/reset-progress`),
+  resetCategory: (s: Session, id: number) => sentFirst(s, 'POST', `/api/categories/${id}/reset-progress`),
+  resetAll: (s: Session) => sentFirst(s, 'POST', '/api/progress/reset'),
   copyCategory: (s: Session, id: number) => mutate(s, 'POST', `/api/categories/${id}/copy`),
   createWord: (s: Session, input: WordInput) => mutate(s, 'POST', '/api/words', input),
   updateWord: (s: Session, id: number, input: WordInput) => mutate(s, 'PATCH', `/api/words/${id}`, input),

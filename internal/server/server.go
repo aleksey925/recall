@@ -27,12 +27,12 @@ var templateFiles embed.FS
 var assets = gzassets.Sub(assetFiles, assetDir)
 
 const (
-	throttleLimit          = 64
-	defaultShutdownTimeout = 5 * time.Second
-	readHeaderTimeout      = 5 * time.Second
-	readTimeout            = 30 * time.Second
-	writeTimeout           = 60 * time.Second
-	idleTimeout            = 60 * time.Second
+	throttleLimit     = 64
+	shutdownTimeout   = 5 * time.Second
+	readHeaderTimeout = 5 * time.Second
+	readTimeout       = 30 * time.Second
+	writeTimeout      = 60 * time.Second
+	idleTimeout       = 60 * time.Second
 )
 
 const contentSecurityPolicy = "default-src 'none'; base-uri 'none'; form-action 'self'; " +
@@ -45,11 +45,10 @@ var gzipContentTypes = []string{
 }
 
 type Web struct {
-	ListenAddr      string
-	Version         string
-	ShutdownTimeout time.Duration
-	Auth            *auth.Service
-	Store           *store.Store
+	ListenAddr string
+	Version    string
+	Auth       *auth.Service
+	Store      *store.Store
 
 	shell        *appShell
 	plans        plans
@@ -98,11 +97,7 @@ func (wb *Web) Run(ctx context.Context) error {
 }
 
 func (wb *Web) shutdown(ctx context.Context, srv *http.Server) error {
-	timeout := wb.ShutdownTimeout
-	if timeout <= 0 {
-		timeout = defaultShutdownTimeout
-	}
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {

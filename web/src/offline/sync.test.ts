@@ -19,7 +19,7 @@ beforeEach(async () => {
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', new EventTarget());
   db = await openCopy('alice');
-  copy = new LocalCopy('alice', () => null);
+  copy = new LocalCopy(() => null);
   sync = new Sync('alice', db, copy);
 });
 
@@ -91,6 +91,42 @@ describe('Sync', () => {
     expect(await queued()).toEqual([]);
     expect(copy.state.queue).toEqual([]);
     expect(copy.state.rev).toBe(pulled.rev);
+  });
+
+  test('an action of a later batch cannot be cancelled while the first batch is on its way', async () => {
+    // arrange
+    let answerFirst: (res: Response) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (answerFirst = resolve))),
+    );
+    const actions = Array.from({ length: 501 }, (_, i) => ({ ...answer, id: `a${i}` }));
+    for (const a of actions) {
+      await sync.enqueue(a);
+    }
+    const round = sync.run();
+
+    // act
+    const dropped = await sync.cancel('a500');
+
+    // assert
+    expect(dropped).toBe(false);
+    answerFirst(new Response('', { status: 503 }));
+    await round;
+    expect(await sync.cancel('a500')).toBe(true);
+  });
+
+  test('a pull that brings nothing new leaves the copy as it is', async () => {
+    // arrange
+    serverAnswers(200, snapshot({ rev: 7 }));
+    await sync.run();
+    const before = copy.state;
+
+    // act
+    await sync.run();
+
+    // assert
+    expect(copy.state).toBe(before);
   });
 
   test.each([500, 503])('a batch that fails with %i stays in the queue', async (status) => {

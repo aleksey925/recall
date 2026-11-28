@@ -3,7 +3,7 @@ import { cardKey } from '../api/types';
 
 import { daysUntil } from './day';
 
-export type StatusKind = 'new' | 'paused' | 'learning' | 'review' | 'mastered' | 'known';
+type StatusKind = 'new' | 'paused' | 'learning' | 'review' | 'mastered' | 'known';
 
 export interface WordStatus {
   kind: StatusKind;
@@ -22,7 +22,7 @@ export function wordCards(cards: Map<string, Card>, wordId: number): Card[] {
   return res;
 }
 
-export function activeCards(cards: Card[], settings: Settings): Card[] {
+function activeCards(cards: Card[], settings: Settings): Card[] {
   return cards.filter((c) => c.direction === 'fwd' || settings.review_both_ways);
 }
 

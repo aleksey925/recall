@@ -4,7 +4,7 @@ import { request, withFreshCsrf } from './client';
 import type { Example, Word } from './types';
 import { mutate, type WriteResult } from './vocab';
 
-export type RowStatus = 'new' | 'duplicate' | 'same' | 'in_file_dup' | 'error';
+type RowStatus = 'new' | 'duplicate' | 'same' | 'in_file_dup' | 'error';
 export type Rule = 'skip' | 'use' | 'update' | 'merge' | 'add';
 
 export interface PlanRow {

@@ -11,7 +11,7 @@ import { Deck, type Item } from './Study';
 const later = 2 ** 40;
 
 function copyWith(cards: Card[], goal = 10): LocalCopy {
-  const copy = new LocalCopy('alice', applyAction);
+  const copy = new LocalCopy(applyAction);
   copy.applySnapshot(
     snapshot({
       rev: 1,
@@ -29,7 +29,7 @@ function copyWith(cards: Card[], goal = 10): LocalCopy {
 describe('Deck', () => {
   test('learn mode shows new words until the goal', () => {
     // arrange
-    const copy = new LocalCopy('alice', applyAction);
+    const copy = new LocalCopy(applyAction);
     copy.applySnapshot(
       snapshot({
         rev: 1,
@@ -51,7 +51,7 @@ describe('Deck', () => {
 
   test('a word shown later in the session comes after the Show again words', () => {
     // arrange
-    const copy = new LocalCopy('alice', applyAction);
+    const copy = new LocalCopy(applyAction);
     copy.applySnapshot(
       snapshot({
         rev: 1,
@@ -206,6 +206,22 @@ describe('Deck', () => {
 
     // assert
     expect(next).toEqual(deck.again[0]?.item);
+  });
+
+  test('a Show again word deleted during the session does not come back', () => {
+    // arrange
+    const copy = copyWith([]);
+    const deck = new Deck();
+    const first = deck.next('learn', copy.state) as Item;
+    deck.answer(first, false);
+    copy.applyChanges(snapshot({ words: [{ id: first.wordId, deleted: true }] }));
+
+    // act
+    const next = deck.next('mixed', copy.state);
+
+    // assert
+    expect(next).toEqual({ kind: 'new', wordId: 2, direction: 'fwd' });
+    expect(deck.again).toEqual([]);
   });
 });
 

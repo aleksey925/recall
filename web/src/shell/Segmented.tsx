@@ -7,11 +7,10 @@ interface SegmentedProps<T extends string> {
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   testId?: string;
-  disabled?: boolean;
   pills?: boolean;
 }
 
-export function Segmented<T extends string>({ value, options, onChange, testId, disabled, pills = false }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, options, onChange, testId, pills = false }: SegmentedProps<T>) {
   const index = options.findIndex((option) => option.value === value);
   return (
     <div
@@ -29,7 +28,6 @@ export function Segmented<T extends string>({ value, options, onChange, testId, 
           aria-checked={option.value === value}
           className={option.value === value ? `${s.option} ${s.active}` : s.option}
           onClick={() => onChange(option.value)}
-          disabled={disabled}
           data-testid={testId === undefined ? undefined : `${testId}-${option.value}`}
         >
           {option.label}

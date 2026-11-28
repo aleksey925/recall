@@ -53,14 +53,9 @@
   font-weight: 600;
 }
 
-.option:not(.active, :disabled):active {
+.option:not(.active):active {
   opacity: 0.5;
   transition: var(--press-in);
-}
-
-.option:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .pills {

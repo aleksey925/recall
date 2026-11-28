@@ -27,8 +27,6 @@ type manifestChunk struct {
 type appShell struct {
 	version string
 	page    []byte
-	entry   string
-	css     []string
 }
 
 const shellTemplate = `<!doctype html>
@@ -103,7 +101,7 @@ func newAppShell(files gzassets.Files) (*appShell, error) {
 	if err = tmpl.Execute(&buf, data); err != nil {
 		return nil, fmt.Errorf("render shell: %w", err)
 	}
-	return &appShell{version: version, page: buf.Bytes(), entry: data.Entry, css: data.CSS}, nil
+	return &appShell{version: version, page: buf.Bytes()}, nil
 }
 
 func (wb *Web) shellHandler(w http.ResponseWriter, _ *http.Request) {

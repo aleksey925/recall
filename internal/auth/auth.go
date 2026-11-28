@@ -97,7 +97,7 @@ type sessionKey struct{}
 func (s *Service) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if tok, ok := s.session(r); ok {
-			if tok.expiry.Sub(s.now()) < s.ttl/2 {
+			if tok.expiry.Sub(s.now()) < s.ttl/2 && !isPublic(r.URL.Path) {
 				s.issue(w, r, tok.user, tok.nonce)
 			}
 			ctx := context.WithValue(context.WithValue(r.Context(), userKey{}, tok.user), sessionKey{}, tok)

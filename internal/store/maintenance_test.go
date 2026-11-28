@@ -68,12 +68,11 @@ func TestCleanupKeepsStudyRemovals(t *testing.T) {
 func TestCleanupPurgesOldActions(t *testing.T) {
 	// arrange
 	s, clock := newStore(t)
-	at := testNow.Add(-29 * 24 * time.Hour).Unix()
 	received := map[string]time.Time{"old": testNow, "recent": testNow.Add(ActionAge)}
 	for id, when := range received {
 		clock.now = when
 		require.NoError(t, txErr(s, func(tx *Tx) error {
-			return tx.SaveAction(alice, Action{ID: id, Action: "got", Result: ResultApplied, At: at})
+			return tx.SaveAction(alice, Action{ID: id, Result: ResultApplied})
 		}))
 	}
 	clock.now = testNow.Add(ActionAge + time.Hour)

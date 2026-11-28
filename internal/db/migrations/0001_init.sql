@@ -15,7 +15,7 @@ CREATE TABLE user_settings (
 );
 
 CREATE TABLE categories (
-  id          INTEGER PRIMARY KEY,
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
   owner       TEXT,
   name        TEXT NOT NULL,
   name_norm   TEXT NOT NULL,
@@ -30,11 +30,11 @@ CREATE TABLE categories (
 );
 CREATE UNIQUE INDEX categories_name ON categories(owner, lang, name_norm)
   WHERE deleted_at IS NULL AND owner IS NOT NULL;
-CREATE INDEX categories_rev ON categories(rev);
+CREATE INDEX categories_rev ON categories(owner, rev);
 CREATE INDEX categories_template ON categories(owner, template_id);
 
 CREATE TABLE images (
-  id         INTEGER PRIMARY KEY,
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
   owner      TEXT NOT NULL,
   mime       TEXT NOT NULL,
   data       BLOB NOT NULL,
@@ -42,14 +42,13 @@ CREATE TABLE images (
 );
 
 CREATE TABLE words (
-  id            INTEGER PRIMARY KEY,
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
   owner         TEXT,
   lang          TEXT NOT NULL,
   term          TEXT NOT NULL,
   term_norm     TEXT NOT NULL,
   transcription TEXT NOT NULL DEFAULT '',
   translation   TEXT NOT NULL,
-  trans_norm    TEXT NOT NULL,
   image_id      INTEGER REFERENCES images(id),
   examples      TEXT NOT NULL DEFAULT '[]',
   template_id   INTEGER REFERENCES words(id),
@@ -60,7 +59,7 @@ CREATE TABLE words (
   rev           INTEGER NOT NULL
 );
 CREATE INDEX words_owner_term ON words(owner, lang, term_norm);
-CREATE INDEX words_rev ON words(rev);
+CREATE INDEX words_rev ON words(owner, rev);
 CREATE INDEX words_image ON words(image_id);
 CREATE INDEX words_template ON words(template_id);
 
@@ -105,17 +104,11 @@ CREATE INDEX cards_word ON cards(word_id);
 CREATE TABLE actions (
   id          TEXT PRIMARY KEY,
   user_name   TEXT NOT NULL,
-  action      TEXT NOT NULL,
-  word_id     INTEGER,
-  direction   TEXT,
-  category_id INTEGER,
-  ref_id      TEXT,
   prev_json   TEXT,
   result      TEXT NOT NULL,
-  at          INTEGER NOT NULL,
   received_at INTEGER NOT NULL
 );
-CREATE INDEX actions_user ON actions(user_name, at);
+CREATE INDEX actions_user ON actions(user_name);
 
 CREATE TABLE undo_log (
   id         TEXT PRIMARY KEY,

@@ -199,7 +199,7 @@ test('without a voice for the language the listen buttons are disabled', async (
     await expect(page.getByTestId('word-row').first().getByRole('button', {name: 'Listen'})).toBeDisabled();
 });
 
-test('a tap on an own word opens its form', async ({page}, info) => {
+test('a tap on a word opens its form', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');
     await createCategory(page, `Tap ${info.project.name}`);
@@ -213,7 +213,7 @@ test('a tap on an own word opens its form', async ({page}, info) => {
     await expect(page.getByTestId('word-term-input')).toHaveValue('τρώω');
 });
 
-test('the actions of an own category are in its menu, not on the screen', async ({page}, info) => {
+test('the actions of a category are in its menu, not on the screen', async ({page}, info) => {
     // arrange
     const name = `Actions ${info.project.name}`;
     await signIn(page, 'bob');
@@ -230,7 +230,7 @@ test('the actions of an own category are in its menu, not on the screen', async 
     expect(items).toEqual(['edit-category', 'copy-category', 'category-import', 'export', 'reset-category', 'clear-category', 'delete-category']);
 });
 
-test('an own category is copied with its words', async ({page}, info) => {
+test('a category is copied with its words', async ({page}, info) => {
     // arrange
     const name = `Copy ${info.project.name}`;
     await signIn(page, 'bob');

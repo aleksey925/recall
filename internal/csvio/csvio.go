@@ -97,7 +97,10 @@ func record(all []string, at int, sep separator) (fields []string, broken bool, 
 		text.WriteString("\n" + all[next])
 		joined, joinedBroken, joinedOpen := sep.split(text.String())
 		if !joinedOpen {
-			return joined, joinedBroken, next
+			if joinedBroken {
+				break
+			}
+			return joined, false, next
 		}
 	}
 	return fields, broken, at

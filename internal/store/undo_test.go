@@ -44,7 +44,7 @@ func TestActionResultIsRemembered(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	require.NoError(t, txErr(s, func(tx *Tx) error {
-		return tx.SaveAction(alice, Action{ID: "a1", Action: "got", Result: ResultApplied, At: testNow.Unix()})
+		return tx.SaveAction(alice, Action{ID: "a1", Result: ResultApplied})
 	}))
 
 	// act

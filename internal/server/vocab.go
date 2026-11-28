@@ -172,8 +172,7 @@ func (wb *Web) apiUndo(w http.ResponseWriter, r *http.Request) {
 
 func (wb *Web) apiResetProgress(w http.ResponseWriter, r *http.Request) {
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		n, err := tx.ResetAllProgress(user)
-		return result{"cards": n}, err
+		return nil, tx.ResetAllProgress(user)
 	})
 }
 

@@ -2,10 +2,10 @@ import type { Word } from '../api/types';
 
 import { norm } from './norm';
 
-export const maxResults = 50;
+const maxResults = 50;
 export const maxQuery = 100;
 
-export type Rank = 1 | 2 | 3 | 4 | 5;
+type Rank = 1 | 2 | 3 | 4 | 5;
 
 export interface Hit {
   word: Word;
@@ -75,7 +75,7 @@ export function distance(a: string, b: string, limit: number): number {
   return (rows[x.length] as number[])[y.length] as number;
 }
 
-export function allowedTypos(token: string): number {
+function allowedTypos(token: string): number {
   const length = [...token].length;
   if (length >= 8) {
     return 2;

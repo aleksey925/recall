@@ -88,8 +88,9 @@ and the keyboard. The code is in `web/src/shell/`.
 
 ## Study card
 
-- The card has no swipe: an answer is only a tap on Got it or Missed it / Show
-  again.
+- The card has no swipe: an answer is a tap on Got it or Missed it / Show
+  again, or the end of an exercise on a reverse card
+  ([screens](screens.md#study-03-07-25-26)).
 - A button fills green (Got it) or red (Missed it / Show again) as soon as it
   is touched. 80 ms after the tap the card flies toward the side of the button
   (Got it left, Missed it right), speeding up and turning 12° around its bottom

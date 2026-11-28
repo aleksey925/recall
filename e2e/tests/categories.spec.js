@@ -3,7 +3,7 @@ const {expect, test} = require('@playwright/test');
 const {seedCategory} = require('../support/api');
 const {signIn} = require('../support/session');
 
-test('a category from the library is the user own one, with own words', async ({page}) => {
+test('a category from the library opens with its words', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
@@ -14,13 +14,12 @@ test('a category from the library is the user own one, with own words', async ({
     await row.click();
 
     // assert
-    await expect(page.getByTestId('shared-note')).toHaveCount(0);
     await expect(page.getByText('Greek · Words · 3', {exact: true})).toBeVisible();
     await expect(page.getByTestId('word-row')).toHaveCount(3);
     await expect(page.getByTestId('category-add-word')).toBeVisible();
 });
 
-test('a right click on a category from the library opens the menu of an own category', async ({page}) => {
+test('a right click on a category from the library opens its menu', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');

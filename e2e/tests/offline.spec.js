@@ -87,8 +87,8 @@ test('settings are saved on the server and need a network', async ({page, contex
     await page.getByTestId('settings-goal').click();
     await page.getByTestId('goal-15').click();
     await expect(page.getByTestId('settings-goal')).toContainText('15');
-    const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
-    expect(me.settings.daily_goal).toBe(15);
+    const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
+    expect(snap.settings.daily_goal).toBe(15);
 
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));

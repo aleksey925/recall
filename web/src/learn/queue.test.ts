@@ -10,7 +10,7 @@ import { dayStart } from './day';
 import { dueCards, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
 
 function copyWith(patch: Parameters<typeof snapshot>[0]) {
-  const copy = new LocalCopy('alice', applyAction);
+  const copy = new LocalCopy(applyAction);
   copy.applySnapshot(snapshot({ rev: 1, full: true, ...patch }));
   return copy.state;
 }

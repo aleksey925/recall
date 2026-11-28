@@ -27,7 +27,7 @@ function declarations(theme: ThemeFile): string {
   return lines.join('\n');
 }
 
-export function themesStylesheet(): string {
+function themesStylesheet(): string {
   const light = readTheme('light');
   const dark = readTheme('dark');
   const keys = (t: ThemeFile): string => Object.keys(t.palette).sort().join(' ');

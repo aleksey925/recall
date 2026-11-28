@@ -8,14 +8,14 @@ export interface Progress {
   study: Map<number, StudyEntry>;
 }
 
-export interface CardChange {
+interface CardChange {
   word_id: number;
   direction: Direction;
   before: Card | null;
   after: Card | null;
 }
 
-export interface StudyChange {
+interface StudyChange {
   category_id: number;
   before: StudyEntry | null;
   after: StudyEntry | null;
@@ -54,7 +54,7 @@ function emptyCard(wordId: number, direction: Direction, at: number): Card {
   };
 }
 
-export function sameCard(a: Card | undefined, b: Card | null): boolean {
+function sameCard(a: Card | undefined, b: Card | null): boolean {
   if (a === undefined || b === null) {
     return (a === undefined) === (b === null);
   }

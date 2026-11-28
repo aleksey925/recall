@@ -19,6 +19,8 @@ const (
 	StateKnown    = "known"
 )
 
+const easeStart = 2.5
+
 type Card struct {
 	WordID     int64   `json:"word_id"`
 	Direction  string  `json:"direction"`
@@ -103,7 +105,7 @@ func (tx *Tx) Cards(user string, wordID int64) ([]Card, error) {
 	return res, closeRows(rows)
 }
 
-func (tx *Tx) ResetAllProgress(user string) (int, error) {
-	keys, err := tx.dropCards("user_name = ?", user)
-	return len(keys), err
+func (tx *Tx) ResetAllProgress(user string) error {
+	_, err := tx.dropCards("user_name = ?", user)
+	return err
 }

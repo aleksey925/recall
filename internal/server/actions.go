@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -37,13 +38,16 @@ func (wb *Web) apiActions(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, &store.ValidationError{Field: "actions", Message: fmt.Sprintf("more than %d actions", maxActions)})
 		return
 	}
+	slices.SortStableFunc(req.Actions, func(a, b srs.Action) int { return cmp.Compare(a.At, b.At) })
 	now := time.Now().Unix()
 	for i := range req.Actions {
-		if at := req.Actions[i].At; at > now+futureSlack || at < now-oldestActionAt {
+		switch at := req.Actions[i].At; {
+		case at > now+futureSlack:
 			req.Actions[i].At = now
+		case at < now-oldestActionAt:
+			req.Actions[i].At = now - oldestActionAt
 		}
 	}
-	slices.SortStableFunc(req.Actions, func(a, b srs.Action) int { return int(a.At - b.At) })
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
 		settings, err := tx.Settings(user)
 		if err != nil {
@@ -108,10 +112,7 @@ func applyAction(tx *store.Tx, user string, rules srs.Rules, a srs.Action) (stri
 		}
 		res = store.ResultApplied
 	}
-	err = tx.SaveAction(user, store.Action{
-		ID: a.ID, Action: a.Action, WordID: a.WordID, Direction: a.Direction, CategoryID: a.CategoryID, RefID: a.RefID,
-		PrevJSON: prev, Result: res, At: a.At,
-	})
+	err = tx.SaveAction(user, store.Action{ID: a.ID, PrevJSON: prev, Result: res})
 	return res, err
 }
 
@@ -197,7 +198,7 @@ func keepChange(tx *store.Tx, user string, a srs.Action, change srs.Change) (*st
 		return nil, fmt.Errorf("encode the change: %w", err)
 	}
 	if a.Action == srs.ActUndo && a.RefID != nil {
-		if setErr := tx.SetActionResult(*a.RefID, store.ResultUndone); setErr != nil {
+		if setErr := tx.SetActionResult(user, *a.RefID, store.ResultUndone); setErr != nil {
 			return nil, setErr
 		}
 	}

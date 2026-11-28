@@ -13,16 +13,9 @@ const (
 )
 
 type Action struct {
-	ID         string
-	Action     string
-	WordID     *int64
-	Direction  *string
-	CategoryID *int64
-	RefID      *string
-	PrevJSON   *string
-	Result     string
-	At         int64
-	ReceivedAt int64
+	ID       string
+	PrevJSON *string
+	Result   string
 }
 
 func (tx *Tx) ActionResult(user, id string) (string, bool, error) {
@@ -41,33 +34,28 @@ func (tx *Tx) ActionResult(user, id string) (string, bool, error) {
 }
 
 func (tx *Tx) SaveAction(user string, a Action) error {
-	if _, err := tx.exec(`INSERT INTO actions (id, user_name, action, word_id, direction, category_id, ref_id, prev_json,
-		result, at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		a.ID, user, a.Action, a.WordID, a.Direction, a.CategoryID, a.RefID, a.PrevJSON, a.Result, a.At, tx.now); err != nil {
+	if _, err := tx.exec(`INSERT INTO actions (id, user_name, prev_json, result, received_at) VALUES (?, ?, ?, ?, ?)`,
+		a.ID, user, a.PrevJSON, a.Result, tx.now); err != nil {
 		return fmt.Errorf("save action: %w", err)
 	}
 	return nil
 }
 
 func (tx *Tx) ActionByID(user, id string) (Action, error) {
-	var a Action
-	var wordID, categoryID sql.NullInt64
-	var direction, refID, prev sql.NullString
-	err := tx.queryRow(`SELECT id, action, word_id, direction, category_id, ref_id, prev_json, result, at, received_at
-		FROM actions WHERE id = ? AND user_name = ?`, id, user).Scan(&a.ID, &a.Action, &wordID, &direction, &categoryID,
-		&refID, &prev, &a.Result, &a.At, &a.ReceivedAt)
+	a := Action{ID: id}
+	var prev sql.NullString
+	err := tx.queryRow("SELECT prev_json, result FROM actions WHERE id = ? AND user_name = ?", id, user).Scan(&prev, &a.Result)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Action{}, ErrNotFound
 	}
 	if err != nil {
 		return Action{}, fmt.Errorf("read action: %w", err)
 	}
-	a.WordID, a.CategoryID = nullInt(wordID), nullInt(categoryID)
-	a.Direction, a.RefID, a.PrevJSON = nullString(direction), nullString(refID), nullString(prev)
+	a.PrevJSON = nullString(prev)
 	return a, nil
 }
 
-func (tx *Tx) SetActionResult(id, result string) error {
-	_, err := tx.exec("UPDATE actions SET result = ? WHERE id = ?", result, id)
+func (tx *Tx) SetActionResult(user, id, result string) error {
+	_, err := tx.exec("UPDATE actions SET result = ? WHERE id = ? AND user_name = ?", result, id, user)
 	return err
 }

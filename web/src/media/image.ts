@@ -1,5 +1,5 @@
-export const maxSide = 1024;
-export const maxBytes = 512 * 1024;
+const maxSide = 1024;
+const maxBytes = 512 * 1024;
 const jpegQuality = 0.85;
 const minQuality = 0.4;
 

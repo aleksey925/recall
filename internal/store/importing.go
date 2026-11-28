@@ -60,7 +60,7 @@ type previousWord struct {
 
 func (s *Store) OwnWordsInLang(ctx context.Context, user, lang string) ([]Word, error) {
 	var words []Word
-	err := s.Tx(ctx, func(tx *Tx) error {
+	err := s.view(ctx, func(tx *Tx) error {
 		var err error
 		const where = "owner = ? AND lang = ? AND deleted_at IS NULL"
 		if words, err = tx.words(where+" ORDER BY id", user, lang); err != nil {
@@ -85,7 +85,7 @@ func (s *Store) OwnWordsInLang(ctx context.Context, user, lang string) ([]Word, 
 func (s *Store) CategoryWords(ctx context.Context, user string, categoryID int64) (Category, []Word, error) {
 	var c Category
 	var words []Word
-	err := s.Tx(ctx, func(tx *Tx) error {
+	err := s.view(ctx, func(tx *Tx) error {
 		var err error
 		if c, err = tx.OwnCategory(user, categoryID); err != nil {
 			return err
@@ -216,8 +216,8 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 	})
 	changed := next.Transcription != existing.Transcription || next.Translation != existing.Translation ||
 		!slices.Equal(next.Examples, existing.Examples)
-	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, edited = edited OR ?,
-		updated_at = ?, rev = ? WHERE id = ?`, next.Transcription, next.Translation, search.Norm(next.Translation),
+	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = edited OR ?,
+		updated_at = ?, rev = ? WHERE id = ?`, next.Transcription, next.Translation,
 		examplesJSON(next.Examples), changed, tx.now, tx.rev, existing.ID)
 	return err
 }
@@ -250,8 +250,8 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 		}
 	}
 	for _, prev := range slices.Backward(undo.Previous) {
-		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, trans_norm = ?, examples = ?, updated_at = ?,
-			rev = ? WHERE id = ? AND deleted_at IS NULL`, prev.Transcription, prev.Translation, search.Norm(prev.Translation),
+		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, updated_at = ?,
+			rev = ? WHERE id = ? AND deleted_at IS NULL`, prev.Transcription, prev.Translation,
 			examplesJSON(prev.Examples), tx.now, tx.rev, prev.ID); err != nil {
 			return err
 		}
@@ -281,7 +281,7 @@ func (s *Store) CategoryNameTaken(ctx context.Context, user, name, lang string) 
 
 func (s *Store) Category(ctx context.Context, user string, id int64) (Category, error) {
 	var c Category
-	err := s.Tx(ctx, func(tx *Tx) error {
+	err := s.view(ctx, func(tx *Tx) error {
 		var err error
 		c, err = tx.OwnCategory(user, id)
 		return err

@@ -3,7 +3,7 @@ export interface Sample {
   pos: number;
 }
 
-export const flickWindowMs = 100;
+const flickWindowMs = 100;
 
 export function addSample(samples: readonly Sample[], sample: Sample): Sample[] {
   return [...samples.filter((point) => sample.at - point.at <= flickWindowMs), sample];

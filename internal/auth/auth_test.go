@@ -188,6 +188,24 @@ func TestSessionSlides(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, expired.Code)
 }
 
+func TestSessionDoesNotSlideOnAPublicPath(t *testing.T) {
+	// arrange
+	svc, c := newTestService(t)
+	cookie, err := login(t, svc, httptest.NewRequest(http.MethodPost, "/login", http.NoBody), "alice", "alice-pw")
+	require.NoError(t, err)
+	r := httptest.NewRequest(http.MethodGet, "/static/v1/app/index.js", http.NoBody)
+	r.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	c.now = start.Add(500 * time.Hour)
+
+	// act
+	svc.Middleware(echoUser()).ServeHTTP(rec, r)
+
+	// assert
+	assert.Empty(t, rec.Result().Cookies())
+	assert.Equal(t, "alice", rec.Body.String())
+}
+
 func TestRemovedUserLosesTheSession(t *testing.T) {
 	// arrange
 	dir := t.TempDir()

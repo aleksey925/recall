@@ -157,9 +157,9 @@ func examplesJSON(examples []Example) string {
 
 func (tx *Tx) insertWord(owner *string, lang string, f WordFields) (int64, error) {
 	var id int64
-	err := tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation, trans_norm,
-		image_id, examples, created_at, updated_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-		owner, lang, f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
+	err := tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation,
+		image_id, examples, created_at, updated_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		owner, lang, f.Term, search.Norm(f.Term), f.Transcription, f.Translation,
 		f.ImageID, examplesJSON(f.Examples), tx.now, tx.now, tx.rev).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("insert word: %w", err)
@@ -206,7 +206,7 @@ func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, paused 
 		}
 	}
 	if paused {
-		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StatePaused}); err != nil {
+		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StatePaused, Ease: easeStart}); err != nil {
 			return Word{}, err
 		}
 	}
@@ -234,8 +234,8 @@ func (tx *Tx) UpdateWord(user string, id int64, categoryIDs []int64, f WordField
 	changed := f.Term != w.Term || f.Transcription != w.Transcription || f.Translation != w.Translation ||
 		!equalPtr(f.ImageID, w.ImageID) || !slices.Equal(f.Examples, w.Examples)
 	if _, err = tx.exec(`UPDATE words SET term = ?, term_norm = ?, transcription = ?, translation = ?,
-		trans_norm = ?, image_id = ?, examples = ?, edited = edited OR ?, updated_at = ?, rev = ? WHERE id = ?`,
-		f.Term, search.Norm(f.Term), f.Transcription, f.Translation, search.Norm(f.Translation),
+		image_id = ?, examples = ?, edited = edited OR ?, updated_at = ?, rev = ? WHERE id = ?`,
+		f.Term, search.Norm(f.Term), f.Transcription, f.Translation,
 		f.ImageID, examplesJSON(f.Examples), changed, tx.now, tx.rev, id); err != nil {
 		return Word{}, err
 	}

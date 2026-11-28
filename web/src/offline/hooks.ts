@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 
-import type { Card, Category, Settings, StudyEntry, Word } from '../api/types';
+import type { Category, Settings } from '../api/types';
 
 import type { LocalState } from './copy';
 import type { Session } from './session';
@@ -37,24 +37,4 @@ export function useSettings(): Settings {
 export function useCategories(): Category[] {
   const state = useLocal();
   return useMemo(() => [...state.categories.values()], [state.categories, state.version]);
-}
-
-export function useCategory(id: number): Category | undefined {
-  return useLocal().categories.get(id);
-}
-
-export function useWords(categoryId: number): Word[] {
-  const state = useLocal();
-  return useMemo(() => {
-    const ids = state.wordsByCategory.get(categoryId) ?? [];
-    return ids.map((id) => state.words.get(id)).filter((w): w is Word => w !== undefined);
-  }, [state.wordsByCategory, state.words, categoryId, state.version]);
-}
-
-export function useCards(): Map<string, Card> {
-  return useLocal().cards;
-}
-
-export function useStudySet(): Map<number, StudyEntry> {
-  return useLocal().study;
 }

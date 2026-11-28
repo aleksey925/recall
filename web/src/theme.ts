@@ -4,11 +4,11 @@ import light from '../../internal/theme/themes/light.json';
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 export type Scheme = 'light' | 'dark';
 
-export const themeKey = 'recall.theme';
+const themeKey = 'recall.theme';
 const attribute = 'data-recall-theme';
 const darkQuery = '(prefers-color-scheme: dark)';
 
-export const barColors: Record<Scheme, string> = { light: light.palette.bg, dark: dark.palette.bg };
+const barColors: Record<Scheme, string> = { light: light.palette.bg, dark: dark.palette.bg };
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

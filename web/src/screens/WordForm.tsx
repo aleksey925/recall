@@ -57,7 +57,7 @@ function useDuplicates(term: string, lang: string | undefined, except: number | 
       }
     }
     return res;
-  }, [key, lang, except, state.words]);
+  }, [key, lang, except, state.words, state.version]);
 }
 
 function WordForm({ word }: { word?: Word }) {
@@ -180,10 +180,13 @@ function WordForm({ word }: { word?: Word }) {
       return;
     }
     setError('');
+    setBusy(true);
     try {
       setImageId(await vocab.uploadImage(await compressImage(file)));
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      setBusy(false);
     }
   };
   const addDuplicate = async () => {
@@ -283,10 +286,10 @@ function WordForm({ word }: { word?: Word }) {
       )}
       <label className={f.image}>
         {imageId === null ? <ImageIcon size={32} /> : <img src={imageURL(imageId)} alt="" />}
-        <input type="file" accept="image/*" hidden disabled={!online} onChange={(e) => void pickImage(e.target.files?.[0])} data-testid="word-image-input" />
+        <input type="file" accept="image/*" hidden disabled={busy || !online} onChange={(e) => void pickImage(e.target.files?.[0])} data-testid="word-image-input" />
       </label>
       {imageId !== null && (
-        <button type="button" className={`${ui.link} ${f.removePicture}`} onClick={() => setImageId(null)}>
+        <button type="button" className={`${ui.link} ${f.removePicture}`} disabled={busy} onClick={() => setImageId(null)}>
           Remove picture
         </button>
       )}

@@ -8,7 +8,7 @@ import { useCanSpeak } from '../tts/useVoices';
 
 import w from './word.module.css';
 
-export function marked(text: string): ReactNode[] {
+function marked(text: string): ReactNode[] {
   return text.split('#').map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part));
 }
 

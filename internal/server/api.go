@@ -63,7 +63,3 @@ func currentUser(r *http.Request) string {
 	user, _ := auth.User(r)
 	return user
 }
-
-type changesResponse struct {
-	Changes store.Snapshot `json:"changes"`
-}

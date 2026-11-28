@@ -1,6 +1,6 @@
 export type Direction = 'fwd' | 'rev';
 
-export type CardState = 'queued' | 'paused' | 'review' | 'mastered' | 'known';
+type CardState = 'queued' | 'paused' | 'review' | 'mastered' | 'known';
 
 export interface Settings {
   native_lang: string;
@@ -83,8 +83,6 @@ export interface Snapshot {
 export interface Me {
   user: string;
   csrf: string;
-  version: string;
-  settings: Settings;
 }
 
 export type ActionKind = 'got' | 'missed' | 'known' | 'reset' | 'start' | 'pause' | 'later' | 'study_add' | 'study_remove' | 'undo';

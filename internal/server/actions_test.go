@@ -66,6 +66,22 @@ func TestActionsRunInTimeOrder(t *testing.T) {
 	assert.Equal(t, []actionResult{{ID: "early", Result: "applied"}, {ID: "late", Result: "applied"}}, res.Results)
 }
 
+func TestAnActionTooOldKeepsItsPlaceInTimeOrder(t *testing.T) {
+	// arrange
+	ts := newTestServer(t)
+	s := ts.login(alice)
+	word := ts.mkWord(s, ts.mkCategory(s, "Verbs"), "μπορώ")
+	now := time.Now().Unix()
+	day := int64(24 * 60 * 60)
+
+	// act
+	res := decode[actionsResponse](t, ts.send(s, actionJSON("late", "got", word, now-29*day),
+		actionJSON("early", "got", word, now-31*day)))
+
+	// assert
+	assert.Equal(t, []actionResult{{ID: "early", Result: "applied"}, {ID: "late", Result: "applied"}}, res.Results)
+}
+
 func TestActionOnADeletedWordIsSkipped(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)

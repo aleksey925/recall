@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -269,6 +270,17 @@ func TestImportUndoRemovesANewCategory(t *testing.T) {
 	assert.Empty(t, snap["categories"])
 }
 
+func TestImportAnErrorRowLeavesItsTermToTheNextRow(t *testing.T) {
+	// arrange
+	rows := []csvio.Row{{Line: 1, Term: "σπίτι"}, {Line: 2, Term: "σπίτι", Translation: "дом"}}
+
+	// act
+	res := classify(rows, nil)
+
+	// assert
+	assert.Equal(t, []string{StatusError, StatusNew}, []string{res[0].Status, res[1].Status})
+}
+
 func TestExportThenImportGivesTheSameWords(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)
@@ -287,7 +299,7 @@ func TestExportThenImportGivesTheSameWords(t *testing.T) {
 
 	// assert
 	require.Equal(t, http.StatusOK, export.Code)
-	assert.Equal(t, "attachment; filename=Verbs.csv; filename*=UTF-8''Verbs.csv", export.Header().Get("Content-Disposition"))
+	assert.Equal(t, "attachment; filename=Verbs.csv", export.Header().Get("Content-Disposition"))
 	res := decode[struct {
 		Summary store.ImportSummary `json:"summary"`
 	}](t, applied)
@@ -311,8 +323,10 @@ func TestExportFileNameIsSafe(t *testing.T) {
 	rec := ts.do(http.MethodGet, idPath("/api/categories/{id}/export.csv", c), nil, s.apply)
 
 	// assert
-	assert.Contains(t, rec.Header().Get("Content-Disposition"),
-		"filename*=UTF-8''%D0%93%D1%80%D0%B5%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%20%D0%B3%D0%BB%D0%B0%D0%B3%D0%BE%D0%BB%D1%8B_1.csv")
+	_, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"filename": "Греческий_ глаголы_1.csv"}, params)
+	assert.Equal(t, 1, strings.Count(rec.Header().Get("Content-Disposition"), "filename"))
 	assert.Empty(t, rec.Body.String())
 }
 

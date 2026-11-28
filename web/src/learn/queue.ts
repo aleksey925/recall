@@ -68,7 +68,7 @@ export function dueCards(state: LocalState, now: Date = new Date()): Card[] {
   return [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at <= current && inStudy(state, c));
 }
 
-export function seededRandom(seed: number): () => number {
+function seededRandom(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;

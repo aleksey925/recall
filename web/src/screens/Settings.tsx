@@ -40,7 +40,7 @@ const goalOptions: Choice<number>[] = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].ma
 const masteredOptions: Choice<number>[] = [30, 60, 90, 180].map((n) => ({ value: n, label: `${n} days` }));
 const nativeOptions: Choice<string>[] = languages.map((l) => ({ value: l.code, label: l.name }));
 
-export function useThemeChoice(): ThemeChoice {
+function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribeTheme, themeChoice);
 }
 

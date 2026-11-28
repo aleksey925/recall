@@ -12,7 +12,6 @@ var raw []byte
 
 type Icon struct {
 	ID       string   `json:"id"`
-	Group    string   `json:"group"`
 	Keywords []string `json:"keywords"`
 }
 

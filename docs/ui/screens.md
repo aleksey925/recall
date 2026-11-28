@@ -11,6 +11,7 @@ screens by these numbers.
 | 04  | New word - revealed           | `/study/learn`                    |
 | 05  | Review - reverse direction    | `/study/review`                   |
 | 06  | Review - revealed             | `/study/review`                   |
+| -   | Mixed mode - cards of 03-06   | `/study/mixed`                    |
 | 07  | Card actions                  | sheet over 03-06                  |
 | 08  | Vocabulary                    | `/vocabulary`                     |
 | 09  | Category                      | `/vocabulary/:id`                 |
@@ -24,7 +25,7 @@ screens by these numbers.
 | 17  | Search - empty                | `/search`                         |
 | 20  | Import - pick a file          | `/import`                         |
 | 21  | Import - preview              | `/import`                         |
-| 22  | Category export to CSV        | sheet over 08, 09                 |
+| 22  | Category export to CSV        | item in 31, no screen of its own  |
 | 23  | Import - duplicates and merge | `/import`                         |
 | 24  | Login                         | `/login` (rendered by the server) |
 | 25  | Daily goal reached            | `/study/*`                        |
@@ -122,6 +123,19 @@ screens by these numbers.
   address, moves nothing, and back leaves the study screen. Each mode keeps its
   session (the Show again queue, the Undo history) while the study screen is
   open.
+- Mixed mode (`/study/mixed`, from Main) shows reviews and new words in one
+  session: a new word after every 3 reviews, or when no review is left, and new
+  words stop at the daily goal. The lit tab follows the kind of the card on
+  screen. A tap on either tab leaves Mixed mode for that tab.
+- A reverse card has two more tools next to Show the answer: Type the answer (a
+  field and Check, compared after normalization, as in search) and Choose the
+  answer (the word and 3 others of its category, or of its language when the
+  category has fewer, in random order). The back then opens in green or red,
+  and the card is answered by itself: Got it 600 ms after a right answer,
+  Missed it 1400 ms after a wrong one. A tap on Got it or Missed it in that
+  time answers at once.
+- Export to CSV (22) in the category actions (31) opens the system share sheet
+  on a touch device and downloads the file elsewhere.
 - Show again (Learn new) and Missed it (Review) put the word into the session's
   pile: it comes back after 4 other cards, or at once when no other card is
   left, until it gets Got it. Missed it on a review card sends one `missed`

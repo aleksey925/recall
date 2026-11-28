@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
 
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { openDB } from 'idb';
 
-import { addToQueue, applySnapshot, checkSchema, type CopyDB, dbName, openCopy, readAll, removeCopy, removeFromQueue } from './db';
+import { addToQueue, applySnapshot, type CopyDB, dbName, openCopy, readAll, removeCopy, removeFromQueue } from './db';
 import { card, category, snapshot, study, word } from './testdata';
 
 let db: CopyDB | undefined;
@@ -126,6 +126,19 @@ describe('applySnapshot', () => {
     expect(rows.rev).toBe(5);
     expect(rows.categories).toEqual([category(3)]);
   });
+
+  test('changes of a write that a pull already passed do not bring back a deleted word', async () => {
+    // arrange
+    const copy = await fresh();
+    await applySnapshot(copy, snapshot({ rev: 12, full: true, categories: [category(1)] }));
+
+    // act
+    const applied = await applySnapshot(copy, snapshot({ rev: 11, words: [word(10, 1)] }), true);
+
+    // assert
+    expect(applied).toBe(false);
+    expect((await readAll(copy)).words).toEqual([]);
+  });
 });
 
 describe('queue', () => {
@@ -141,52 +154,6 @@ describe('queue', () => {
 
     // assert
     expect((await readAll(copy)).queue.map((a) => a.id)).toEqual(['a', 'c']);
-  });
-});
-
-describe('checkSchema', () => {
-  test('a copy of another schema sends the queue first and is wiped', async () => {
-    // arrange
-    const copy = await fresh();
-    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1)], words: [word(10, 1)] }));
-    await addToQueue(copy, { id: 'a1', action: 'study_add', category_id: 1, at: 7 });
-    const sent: string[] = [];
-
-    // act
-    const wiped = await checkSchema(copy, async () => {
-      sent.push(...(await readAll(copy)).queue.map((a) => a.id));
-      await removeFromQueue(copy, ['a1']);
-    }, 2);
-
-    // assert
-    expect(wiped).toBe(true);
-    expect(sent).toEqual(['a1']);
-    const rows = await readAll(copy);
-    expect(rows.rev).toBeNull();
-    expect(rows.categories).toEqual([]);
-    expect(rows.queue).toEqual([]);
-  });
-
-  test('a copy that cannot send its queue keeps working as it is', async () => {
-    // arrange
-    const copy = await fresh();
-    await applySnapshot(copy, snapshot({ rev: 5, full: true, categories: [category(1)] }));
-
-    // act
-    const wiped = await checkSchema(copy, () => Promise.reject(new Error('offline')), 2);
-
-    // assert
-    expect(wiped).toBe(false);
-    expect((await readAll(copy)).categories).toEqual([category(1)]);
-  });
-
-  test('a new copy only records the schema', async () => {
-    // arrange
-    const copy = await fresh();
-
-    // act & assert
-    expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
-    expect(await checkSchema(copy, () => Promise.reject(new Error('never')))).toBe(false);
   });
 });
 
@@ -216,5 +183,19 @@ describe('openCopy', () => {
     expect(rows.rev).toBeNull();
     expect(rows.words).toEqual([]);
     expect(rows.queue.map(({ seq: _seq, ...action }) => action)).toEqual([queued]);
+  });
+
+  test('an open copy steps aside and reloads its tab when another tab removes it', async () => {
+    // arrange
+    const reload = vi.fn();
+    vi.stubGlobal('window', { location: { reload } });
+    await fresh();
+
+    // act
+    await removeCopy(`user${user}`);
+
+    // assert
+    expect(reload).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });

@@ -11,7 +11,7 @@ import { planMotion, useScreenEnter } from './screenMotion';
 import s from './shell.module.css';
 import { useSwipeBack } from './useSwipeBack';
 
-export function TabBar() {
+function TabBar() {
   const { pathname } = useLocation();
   const tabs = [
     { to: '/', label: t.tabs.learn, icon: <Cards size={31} weight="fill" />, end: true },
@@ -57,7 +57,7 @@ export function TabBar() {
   );
 }
 
-export function Column({ children, full = false }: { children: ReactNode; full?: boolean }) {
+function Column({ children, full = false }: { children: ReactNode; full?: boolean }) {
   const screen = useRef<HTMLElement>(null);
   useScreenEnter(screen);
   useSwipeBack(screen);

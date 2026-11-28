@@ -101,6 +101,7 @@ export class Deck {
   history: Entry[] = [];
 
   next(mode: Mode, state: LocalState): Item | Done {
+    this.again = this.again.filter((a) => state.words.has(a.item.wordId));
     const newItem = (id: number): Item => ({ kind: 'new', wordId: id, direction: 'fwd' });
     const reviewItem = (c: Card): Item => ({ kind: 'review', wordId: c.word_id, direction: c.direction });
     const dueAgain = this.again.find((a) => a.at <= this.shown);
@@ -532,6 +533,8 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
   const [exercise, setExercise] = useState<'type' | 'choose' | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
+  const verdictTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(verdictTimer.current), []);
   const card = state.cards.get(cardKey(word.id, item.direction));
   const reverse = item.direction === 'rev';
   const nativeFirst = item.kind === 'new' && settings.new_side_first === 'native';
@@ -562,7 +565,7 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
   const judge = (good: boolean) => {
     setVerdict(good);
     onReveal();
-    setTimeout(() => onAnswer(good), good ? 600 : 1400);
+    verdictTimer.current = window.setTimeout(() => onAnswer(good), good ? 600 : 1400);
   };
 
   const learning = item.seen === true || wordStatus(word, state.cards, settings).kind === 'learning';

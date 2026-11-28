@@ -13,7 +13,7 @@ export function errorText(error: unknown): string {
       case 'lang_mismatch':
         return 'The categories have different languages.';
       case 'not_found':
-        return 'It is gone: someone deleted it.';
+        return 'It was deleted, maybe on another device.';
       case 'too_large':
         return 'The file is too large.';
       default:

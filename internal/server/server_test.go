@@ -307,10 +307,8 @@ func TestMe(t *testing.T) {
 	rec := ts.do(http.MethodGet, "/api/me", nil, s.apply)
 
 	// assert
-	assert.Equal(t, meResponse{User: alice, CSRF: s.csrf, Version: "test", Settings: decode[meResponse](t, rec).Settings},
-		decode[meResponse](t, rec))
+	assert.Equal(t, meResponse{User: alice, CSRF: s.csrf}, decode[meResponse](t, rec))
 	assert.NotEmpty(t, s.csrf)
-	assert.Equal(t, store.DefaultSettings.DailyGoal, decode[meResponse](t, rec).Settings.DailyGoal)
 }
 
 func TestAPIWithoutSession(t *testing.T) {
@@ -377,7 +375,7 @@ func TestSettings(t *testing.T) {
 		} `json:"changes"`
 	}](t, rec)
 	assert.Equal(t, 20, res.Changes.Settings.DailyGoal)
-	other := decode[meResponse](t, ts.do(http.MethodGet, "/api/me", nil, ts.login(bob).apply))
+	other := decode[store.Snapshot](t, ts.do(http.MethodGet, "/api/offline/snapshot", nil, ts.login(bob).apply))
 	assert.Equal(t, store.DefaultSettings.DailyGoal, other.Settings.DailyGoal)
 }
 

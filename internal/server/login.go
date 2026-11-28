@@ -55,11 +55,10 @@ func (wb *Web) renderLogin(w http.ResponseWriter, status int, data loginData) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	buf := bytes.NewBuffer(page)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	if _, err := buf.WriteTo(w); err != nil {
+	if _, err := w.Write(page); err != nil {
 		log.Printf("[DEBUG] write the sign-in page: %v", err)
 	}
 }

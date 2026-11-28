@@ -7,7 +7,6 @@ import type { StoredRows } from './db';
 
 export interface LocalState {
   version: number;
-  user: string;
   rev: number | null;
   settings: Settings;
   categories: Map<number, Category>;
@@ -17,8 +16,6 @@ export interface LocalState {
   cards: Map<string, Card>;
   queue: readonly Action[];
 }
-
-export type { Progress };
 
 export type Applier = (progress: Progress, action: Action, state: LocalState, history: Map<string, Change>) => Change | null;
 
@@ -44,11 +41,10 @@ export class LocalCopy {
   private current: LocalState;
   private readonly applier: Applier;
 
-  constructor(user: string, applier: Applier) {
+  constructor(applier: Applier) {
     this.applier = applier;
     this.current = {
       version: 0,
-      user,
       rev: null,
       settings: defaultSettings,
       categories: new Map(),
@@ -99,9 +95,7 @@ export class LocalCopy {
 
   applyChanges(snap: Snapshot, acked: readonly string[] = []): void {
     this.mergeRows(snap);
-    if (snap.settings !== undefined) {
-      this.current.settings = snap.settings;
-    }
+    this.current.settings = snap.settings;
     if (acked.length > 0) {
       const done = new Set(acked);
       this.current.queue = this.current.queue.filter((a) => !done.has(a.id));
@@ -158,10 +152,6 @@ export class LocalCopy {
         this.baseCards.set(key, row);
       }
     }
-  }
-
-  changeOf(actionId: string): Change | undefined {
-    return this.history.get(actionId);
   }
 
   private record(action: Action, change: Change | null): void {

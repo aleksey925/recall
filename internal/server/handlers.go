@@ -8,20 +8,12 @@ import (
 )
 
 type meResponse struct {
-	User     string         `json:"user"`
-	CSRF     string         `json:"csrf"`
-	Version  string         `json:"version"`
-	Settings store.Settings `json:"settings"`
+	User string `json:"user"`
+	CSRF string `json:"csrf"`
 }
 
 func (wb *Web) apiMe(w http.ResponseWriter, r *http.Request) {
-	user := currentUser(r)
-	settings, err := wb.Store.Settings(r.Context(), user)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	writeJSON(w, meResponse{User: user, CSRF: wb.Auth.CSRFToken(r), Version: wb.Version, Settings: settings})
+	writeJSON(w, meResponse{User: currentUser(r), CSRF: wb.Auth.CSRFToken(r)})
 }
 
 func (wb *Web) apiSnapshot(w http.ResponseWriter, r *http.Request) {
@@ -48,19 +40,8 @@ func (wb *Web) apiSettings(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	user := currentUser(r)
-	var res changesResponse
-	err := wb.Store.Tx(r.Context(), func(tx *store.Tx) error {
-		if _, err := tx.UpdateSettings(user, patch); err != nil {
-			return err
-		}
-		var err error
-		res.Changes, err = tx.Changes(user)
-		return err
+	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
+		_, err := tx.UpdateSettings(user, patch)
+		return nil, err
 	})
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	writeJSON(w, res)
 }

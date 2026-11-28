@@ -82,6 +82,12 @@ func (s *Store) read(ctx context.Context, fn func(*sql.Tx) error) error {
 	return fn(sqlTx)
 }
 
+func (s *Store) view(ctx context.Context, fn func(*Tx) error) error {
+	return s.read(ctx, func(sqlTx *sql.Tx) error {
+		return fn(&Tx{ctx: ctx, tx: sqlTx, now: s.now().Unix()})
+	})
+}
+
 func (tx *Tx) exec(query string, args ...any) (sql.Result, error) {
 	res, err := tx.tx.ExecContext(tx.ctx, query, args...)
 	if err != nil {

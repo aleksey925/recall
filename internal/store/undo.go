@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/aleksey925/recall/internal/search"
@@ -104,11 +103,15 @@ func (tx *Tx) restoreCategory(user string, id int64) error {
 }
 
 func (tx *Tx) restore(user string, r Removed) error {
+	removedWords := make(map[int64]bool, len(r.Words))
+	for _, id := range r.Words {
+		removedWords[id] = true
+	}
 	for _, l := range r.Links {
 		res, err := tx.exec(`INSERT OR IGNORE INTO word_categories (word_id, category_id, added_at) SELECT ?, ?, ?
 			WHERE EXISTS (SELECT 1 FROM categories c JOIN words w ON w.id = ? WHERE c.id = ? AND c.owner = ? AND c.deleted_at IS NULL
 				AND c.lang = w.lang AND (? OR w.deleted_at IS NULL))`,
-			l.WordID, l.CategoryID, tx.now, l.WordID, l.CategoryID, user, slices.Contains(r.Words, l.WordID))
+			l.WordID, l.CategoryID, tx.now, l.WordID, l.CategoryID, user, removedWords[l.WordID])
 		if err != nil {
 			return err
 		}
@@ -125,14 +128,16 @@ func (tx *Tx) restore(user string, r Removed) error {
 	}
 	for _, wordID := range r.Words {
 		if _, err := tx.exec(`UPDATE words SET deleted_at = NULL, updated_at = ?, rev = ?
-			WHERE id = ? AND deleted_at IS NOT NULL AND id IN (SELECT word_id FROM word_categories)`, tx.now, tx.rev, wordID); err != nil {
+			WHERE id = ? AND deleted_at IS NOT NULL AND EXISTS (SELECT 1 FROM word_categories l WHERE l.word_id = words.id)`,
+			tx.now, tx.rev, wordID); err != nil {
 			return err
 		}
 	}
 	for _, k := range r.Cards {
 		if _, err := tx.exec(`UPDATE cards SET deleted_at = NULL, updated_at = ?, rev = ?
 			WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NOT NULL
-			AND word_id IN (SELECT id FROM words WHERE deleted_at IS NULL)`, tx.now, tx.rev, user, k.WordID, k.Direction); err != nil {
+			AND EXISTS (SELECT 1 FROM words w WHERE w.id = cards.word_id AND w.deleted_at IS NULL)`,
+			tx.now, tx.rev, user, k.WordID, k.Direction); err != nil {
 			return err
 		}
 	}

@@ -6,13 +6,13 @@ import { addToQueue, applySnapshot, type CopyDB, readAll, removeFromQueue } from
 import { channelName } from './keys';
 import { ping } from './net';
 
-export const batchSize = 500;
+const batchSize = 500;
 const sendDelay = 1000;
 const pullEvery = 5 * 60 * 1000;
 const retryDelays = [5000, 15000, 60000];
 const offlineCheckEvery = 30 * 1000;
 
-export type SyncStatus = 'idle' | 'syncing' | 'signed-out';
+type SyncStatus = 'idle' | 'syncing' | 'signed-out';
 
 interface ActionsResponse {
   results: { id: string; result: string }[];
@@ -107,14 +107,15 @@ export class Sync {
   async flush(): Promise<void> {
     await this.run();
     if (this.copy.state.queue.length > 0) {
-      throw new Error('the queue was not sent');
+      throw new NetworkError('the queue was not sent');
     }
   }
 
   async applyChanges(changes: Snapshot): Promise<void> {
-    await applySnapshot(this.db, { ...changes, full: false }, true);
-    this.copy.applyChanges(changes);
-    this.announce();
+    if (await applySnapshot(this.db, { ...changes, full: false }, true)) {
+      this.copy.applyChanges(changes);
+      this.announce();
+    }
   }
 
   async run(): Promise<void> {
@@ -144,16 +145,17 @@ export class Sync {
 
   private async send(): Promise<void> {
     const queue = this.copy.state.queue;
+    for (const a of queue) {
+      this.sent.add(a.id);
+    }
     for (let start = 0; start < queue.length; start += batchSize) {
       const batch = queue.slice(start, start + batchSize);
-      for (const a of batch) {
-        this.sent.add(a.id);
-      }
       let res: ActionsResponse;
       try {
         res = await withFreshCsrf(() => requestJSON<ActionsResponse>('POST', '/api/actions', { actions: batch }));
       } catch (error) {
         if (!rejected(error)) {
+          this.forget(queue.slice(start + batchSize).map((a) => a.id));
           throw error;
         }
         console.error('the server rejected actions', error);
@@ -162,8 +164,11 @@ export class Sync {
       }
       const done = res.results.map((r) => r.id);
       await removeFromQueue(this.db, done);
-      await applySnapshot(this.db, { ...res.changes, full: false }, true);
-      this.copy.applyChanges(res.changes, done);
+      if (await applySnapshot(this.db, { ...res.changes, full: false }, true)) {
+        this.copy.applyChanges(res.changes, done);
+      } else {
+        this.copy.dropQueued(done);
+      }
       this.forget(done);
       this.set({ pending: this.copy.state.queue.length });
     }
@@ -193,6 +198,9 @@ export class Sync {
 
   private async pull(): Promise<void> {
     const snap = await getSnapshot(this.copy.state.rev);
+    if (!snap.full && snap.rev === this.copy.state.rev) {
+      return;
+    }
     await applySnapshot(this.db, snap);
     this.copy.applySnapshot(snap);
     this.announce();

@@ -3,13 +3,11 @@ import type { Me, Snapshot } from './types';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly field: string | undefined;
 
-  constructor(status: number, code: string, message: string, field?: string) {
+  constructor(status: number, code: string, message: string) {
     super(message);
     this.status = status;
     this.code = code;
-    this.field = field;
   }
 }
 
@@ -21,21 +19,17 @@ export function setCsrf(token: string): void {
   csrfToken = token;
 }
 
-export function csrf(): string {
-  return csrfToken;
-}
-
 async function parseError(res: Response): Promise<ApiError> {
   try {
-    const body = (await res.json()) as { error?: { code?: string; message?: string; field?: string } };
-    return new ApiError(res.status, body.error?.code ?? 'unknown', body.error?.message ?? res.statusText, body.error?.field);
+    const body = (await res.json()) as { error?: { code?: string; message?: string } };
+    return new ApiError(res.status, body.error?.code ?? 'unknown', body.error?.message ?? res.statusText);
   } catch {
     return new ApiError(res.status, 'unknown', res.statusText);
   }
 }
 
-export async function request(method: string, path: string, body?: unknown, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers);
+export async function request(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers = new Headers();
   if (method !== 'GET') {
     headers.set('X-CSRF-Token', csrfToken);
   }
@@ -48,7 +42,7 @@ export async function request(method: string, path: string, body?: unknown, init
   }
   let res: Response;
   try {
-    res = await fetch(path, { ...init, method, headers, body: payload, credentials: 'same-origin' });
+    res = await fetch(path, { method, headers, body: payload, credentials: 'same-origin' });
   } catch (error) {
     throw new NetworkError(error instanceof Error ? error.message : 'network error');
   }

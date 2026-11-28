@@ -19,16 +19,28 @@ export function CopySheet({ wordId, onClose }: Props) {
   const state = useLocal();
   const toast = useToast();
   const [error, setError] = useState('');
-  const word = wordId === null ? undefined : state.words.get(wordId);
+  const [kept, setKept] = useState(wordId);
+  if (wordId !== null && wordId !== kept) {
+    setKept(wordId);
+  }
+  const open = wordId !== null;
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setError('');
+    }
+  }
+  const word = kept === null ? undefined : state.words.get(kept);
   const targets = [...state.categories.values()]
     .filter((c) => c.lang === word?.lang && !word.categories.includes(c.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const copy = async (categoryId: number, name: string) => {
-    if (wordId === null) {
+    if (kept === null) {
       return;
     }
     try {
-      await vocab.copyWord(session, wordId, categoryId);
+      await vocab.copyWord(session, kept, categoryId);
       onClose();
       toast(`Copied to “${name}”`);
     } catch (err) {
@@ -36,8 +48,8 @@ export function CopySheet({ wordId, onClose }: Props) {
     }
   };
   return (
-    <Sheet open={wordId !== null} onClose={onClose} testId="copy-sheet">
-      <h2 className={ui.headerTitle}>Copy to my category</h2>
+    <Sheet open={open} onClose={onClose} testId="copy-sheet">
+      <h2 className={ui.headerTitle}>Copy to category</h2>
       {error !== '' && <p className={ui.error}>{error}</p>}
       <Group>
         {targets.map((c) => (
@@ -46,7 +58,7 @@ export function CopySheet({ wordId, onClose }: Props) {
           </Row>
         ))}
       </Group>
-      {targets.length === 0 && <p className={ui.empty}>You have no categories in this language yet.</p>}
+      {open && targets.length === 0 && <p className={ui.empty}>There is no other category in this language.</p>}
     </Sheet>
   );
 }

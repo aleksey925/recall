@@ -1,4 +1,4 @@
-export const dayStartHour = 4;
+const dayStartHour = 4;
 
 export function nowSeconds(): number {
   return Math.floor(Date.now() / 1000);

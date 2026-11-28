@@ -30,11 +30,11 @@ async function pickVoice(lang: string): Promise<SpeechSynthesisVoice | undefined
   return candidates.find((v) => v.localService) ?? candidates[0];
 }
 
-export function speechText(text: string): string {
+function speechText(text: string): string {
   return text.replaceAll('#', '');
 }
 
-export const browserSpeech: SpeechSource = {
+export const speech: SpeechSource = {
   async canSpeak(lang) {
     return (await pickVoice(lang)) !== undefined;
   },
@@ -55,5 +55,3 @@ export const browserSpeech: SpeechSource = {
     });
   },
 };
-
-export const speech: SpeechSource = browserSpeech;

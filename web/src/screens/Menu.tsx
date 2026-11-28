@@ -2,7 +2,7 @@ import { ArrowsClockwise, ClockCounterClockwise, Gear, Info, SignOut, Warning } 
 import { useState } from 'react';
 
 import { request } from '../api/client';
-import { mutate } from '../api/vocab';
+import { vocab } from '../api/vocab';
 import { useOnline, useSession, useSyncState } from '../offline/hooks';
 import { endSession } from '../offline/session';
 import { applyUpdate, useUpdateReady } from '../offline/update';
@@ -60,7 +60,7 @@ export function Menu() {
       return;
     }
     try {
-      await mutate(session, 'POST', '/api/progress/reset');
+      await vocab.resetAll(session);
       toast('All progress reset');
     } catch (err) {
       toast(errorText(err));

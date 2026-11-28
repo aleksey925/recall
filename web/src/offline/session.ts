@@ -2,11 +2,11 @@ import { ApiError, getMe, getSnapshot, setCsrf } from '../api/client';
 import { applyAction } from '../srs/actions';
 
 import { LocalCopy } from './copy';
-import { applySnapshot, checkSchema, type CopyDB, getMeta, openCopy, readAll, removeCopy, setMeta } from './db';
+import { applySnapshot, type CopyDB, getMeta, openCopy, readAll, removeCopy, setMeta } from './db';
 import { imageCache, signedInKey, stateCache } from './keys';
 import { Sync } from './sync';
 
-export const userKey = 'recall.user';
+const userKey = 'recall.user';
 
 export interface Session {
   user: string;
@@ -54,32 +54,32 @@ async function markSignedIn(on: boolean): Promise<void> {
 
 async function open(user: string): Promise<Session> {
   const db = await openCopy(user);
-  const copy = new LocalCopy(user, applyAction);
+  const copy = new LocalCopy(applyAction);
   copy.load(await readAll(db));
   const csrf = await getMeta(db, 'csrf');
   if (typeof csrf === 'string') {
     setCsrf(csrf);
   }
-  const sync = new Sync(user, db, copy);
-  if (await checkSchema(db, () => sync.flush())) {
-    copy.load(await readAll(db));
-  }
-  return { user, db, copy, sync };
+  return { user, db, copy, sync: new Sync(user, db, copy) };
 }
 
-async function checkUser(session: Session): Promise<void> {
+async function checkUser(session: Session): Promise<boolean> {
   try {
     const me = await getMe();
-    setCsrf(me.csrf);
-    await setMeta(session.db, 'csrf', me.csrf);
     if (me.user !== session.user) {
       rememberUser(me.user);
       window.location.reload();
+      return false;
     }
+    setCsrf(me.csrf);
+    await setMeta(session.db, 'csrf', me.csrf);
+    return true;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       goToLogin();
+      return false;
     }
+    return true;
   }
 }
 
@@ -88,7 +88,7 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   if (last !== null) {
     const session = await open(last);
     if (session.copy.state.rev !== null) {
-      void checkUser(session).then(() => session.sync.start());
+      void checkUser(session).then((same) => same && session.sync.start());
       void markSignedIn(true);
       return session;
     }
@@ -122,18 +122,21 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   return session;
 }
 
-export async function endSession(session: Session): Promise<void> {
-  session.sync.stop();
-  session.db.close();
-  await removeCopy(session.user);
+function forgetUser(): void {
   try {
     localStorage.removeItem(userKey);
   } catch {
     return;
-  } finally {
-    await markSignedIn(false);
-    if (typeof caches !== 'undefined') {
-      await caches.delete(imageCache).catch(() => false);
-    }
+  }
+}
+
+export async function endSession(session: Session): Promise<void> {
+  session.sync.stop();
+  session.db.close();
+  forgetUser();
+  await removeCopy(session.user);
+  await markSignedIn(false);
+  if (typeof caches !== 'undefined') {
+    await caches.delete(imageCache).catch(() => false);
   }
 }

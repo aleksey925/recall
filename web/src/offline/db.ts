@@ -5,7 +5,7 @@ import { isDeleted } from '../api/types';
 
 export const schemaVersion = 3;
 
-export type QueuedAction = Action & { seq?: number };
+type QueuedAction = Action & { seq?: number };
 
 interface CopySchema extends DBSchema {
   meta: { key: string; value: unknown };
@@ -53,6 +53,10 @@ export function openCopy(user: string): Promise<CopyDB> {
         db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex('id', 'id', { unique: true });
       }
     },
+    blocking(_current, _blocked, event) {
+      (event.target as IDBDatabase).close();
+      window.location.reload();
+    },
   });
 }
 
@@ -83,8 +87,13 @@ export async function readAll(db: CopyDB): Promise<StoredRows> {
   };
 }
 
-export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false): Promise<void> {
+export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false): Promise<boolean> {
   const tx = db.transaction(['meta', ...dataStores] as const, 'readwrite');
+  const pulled = await tx.objectStore('meta').get('rev');
+  if (keepRev && typeof pulled === 'number' && pulled >= snap.rev) {
+    await tx.done;
+    return false;
+  }
   const categories = tx.objectStore('categories');
   const words = tx.objectStore('words');
   const study = tx.objectStore('study_set');
@@ -128,6 +137,7 @@ export async function applySnapshot(db: CopyDB, snap: Snapshot, keepRev = false)
     puts.push(tx.objectStore('meta').put(snap.rev, 'rev'));
   }
   await Promise.all([...puts, tx.done]);
+  return true;
 }
 
 async function deleteCards(cards: CardStore, wordId: number): Promise<void> {
@@ -157,31 +167,4 @@ export async function setMeta(db: CopyDB, key: string, value: unknown): Promise<
 
 export async function getMeta(db: CopyDB, key: string): Promise<unknown> {
   return db.get('meta', key);
-}
-
-export const dataVersion = 2;
-
-export async function wipeData(db: CopyDB): Promise<void> {
-  const tx = db.transaction(['meta', ...dataStores] as const, 'readwrite');
-  await Promise.all(dataStores.map((name) => tx.objectStore(name).clear()));
-  await tx.objectStore('meta').delete('rev');
-  await tx.done;
-}
-
-export async function checkSchema(db: CopyDB, flush: () => Promise<void>, version = dataVersion): Promise<boolean> {
-  const stored = await getMeta(db, 'schemaVersion');
-  if (stored === version) {
-    return false;
-  }
-  const outdated = stored !== undefined || (await getMeta(db, 'rev')) !== undefined;
-  if (outdated) {
-    try {
-      await flush();
-    } catch {
-      return false;
-    }
-    await wipeData(db);
-  }
-  await setMeta(db, 'schemaVersion', version);
-  return outdated;
 }

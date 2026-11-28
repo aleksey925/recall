@@ -7,7 +7,6 @@ import (
 	"log"
 	"mime"
 	"net/http"
-	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -258,7 +257,7 @@ func classify(rows []csvio.Row, existing []store.Word) []planRow {
 		default:
 			pr.Status = StatusNew
 		}
-		if key != "" {
+		if key != "" && pr.Status != StatusError {
 			seen[key] = true
 		}
 		res = append(res, pr)
@@ -345,8 +344,7 @@ func (wb *Web) apiExport(w http.ResponseWriter, r *http.Request, id int64) {
 	h := w.Header()
 	h.Set("Content-Type", "text/csv; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name})+
-		"; filename*=UTF-8''"+url.PathEscape(name))
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	if err = csvio.Write(w, rows); err != nil {
 		log.Printf("[DEBUG] write the export of category %d: %v", id, err)
 	}

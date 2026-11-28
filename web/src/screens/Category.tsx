@@ -69,7 +69,7 @@ export function CategoryScreen() {
   );
 }
 
-export function WordList({ words, categoryId, lang }: { words: Word[]; categoryId: number; lang: string }) {
+function WordList({ words, categoryId, lang }: { words: Word[]; categoryId: number; lang: string }) {
   const state = useLocal();
   const navigate = useNavigate();
   const canSpeak = useCanSpeak(lang);
@@ -110,7 +110,7 @@ export function WordList({ words, categoryId, lang }: { words: Word[]; categoryI
       <Group label={`${langName(lang)} · Words · ${words.length}`}>
         <Row
           icon={<SortAscending size={24} />}
-          hint={<span className={v.share}>{orderLabels[order]}</span>}
+          hint={<span className={ui.value}>{orderLabels[order]}</span>}
           onClick={() => {
             const next = nextOrder[order];
             setOrder(next);

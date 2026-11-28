@@ -94,6 +94,7 @@ func TestCreatePausedWordGetsAPausedCard(t *testing.T) {
 	require.Len(t, cards, 1)
 	assert.Equal(t, StatePaused, cards[0].State)
 	assert.Equal(t, Forward, cards[0].Direction)
+	assert.InEpsilon(t, easeStart, cards[0].Ease, 0)
 }
 
 func TestWordCategoriesChangeWithinOneLanguage(t *testing.T) {

@@ -56,7 +56,7 @@ export function Search() {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const hits = useMemo(() => idx.search(query), [idx, query]);
+  const hits = useMemo(() => idx.search(query), [idx, query, state.version]);
   const best = hits.filter((h) => h.rank <= 2);
   const close = hits.filter((h) => h.rank > 2);
 

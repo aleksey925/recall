@@ -20,7 +20,7 @@ const big = snapshot({
 describe('a snapshot of 5000 words', () => {
   test('is applied to the copy in memory in well under a second', () => {
     // arrange
-    const copy = new LocalCopy('alice', applyAction);
+    const copy = new LocalCopy(applyAction);
 
     // act
     const start = performance.now();

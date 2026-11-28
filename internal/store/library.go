@@ -71,8 +71,8 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 			slices.Equal(row.Examples, existing.Examples) {
 			continue
 		}
-		if _, err = tx.exec(`UPDATE words SET term = ?, transcription = ?, translation = ?, trans_norm = ?, examples = ?,
-			updated_at = ?, rev = ? WHERE id = ?`, row.Term, row.Transcription, row.Translation, search.Norm(row.Translation),
+		if _, err = tx.exec(`UPDATE words SET term = ?, transcription = ?, translation = ?, examples = ?,
+			updated_at = ?, rev = ? WHERE id = ?`, row.Term, row.Transcription, row.Translation,
 			examplesJSON(row.Examples), tx.now, tx.rev, existing.ID); err != nil {
 			return res, err
 		}
@@ -111,7 +111,7 @@ func (tx *Tx) SeedLibrary(user string) (SeedResult, error) {
 		}
 	}
 	updated, err := tx.exec(`UPDATE words SET term = t.term, transcription = t.transcription, translation = t.translation,
-		trans_norm = t.trans_norm, examples = t.examples, updated_at = ?, rev = ?
+		examples = t.examples, updated_at = ?, rev = ?
 		FROM words t WHERE t.id = words.template_id AND words.owner = ? AND words.edited = 0 AND words.deleted_at IS NULL
 		AND (words.term != t.term OR words.transcription != t.transcription OR words.translation != t.translation
 			OR words.examples != t.examples)`,
@@ -140,8 +140,8 @@ func (tx *Tx) seedCategory(user string, templateID int64, res *SeedResult) error
 	}
 	for _, wordID := range words {
 		var newID int64
-		if err = tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation, trans_norm, examples,
-			template_id, created_at, updated_at, rev) SELECT ?, lang, term, term_norm, transcription, translation, trans_norm, examples,
+		if err = tx.queryRow(`INSERT INTO words (owner, lang, term, term_norm, transcription, translation, examples,
+			template_id, created_at, updated_at, rev) SELECT ?, lang, term, term_norm, transcription, translation, examples,
 			id, ?, ?, ? FROM words WHERE id = ? RETURNING id`, user, tx.now, tx.now, tx.rev, wordID).Scan(&newID); err != nil {
 			return fmt.Errorf("copy word %d: %w", wordID, err)
 		}

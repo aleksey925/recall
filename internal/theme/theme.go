@@ -19,10 +19,8 @@ const (
 )
 
 type Theme struct {
-	ID            string            `json:"-"`
-	Scheme        string            `json:"scheme"`
-	FontSmoothing string            `json:"fontSmoothing"`
-	Palette       map[string]string `json:"palette"`
+	Scheme  string            `json:"scheme"`
+	Palette map[string]string `json:"palette"`
 }
 
 func (t Theme) Color(token string) string { return t.Palette[token] }
@@ -53,7 +51,6 @@ func load(fsys fs.FS) (map[string]Theme, error) {
 		if t.Scheme != id {
 			return nil, fmt.Errorf("theme %s: scheme is %q", id, t.Scheme)
 		}
-		t.ID = id
 		res[id] = t
 	}
 	want := slices.Sorted(maps.Keys(res[Light].Palette))

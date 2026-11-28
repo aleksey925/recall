@@ -107,6 +107,12 @@ func TestReadShapes(t *testing.T) {
 			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
 		},
 		{
+			name:   "two line breaks inside quotes",
+			input:  "\"run\";\"\";\"бежать\nбегать\nноситься\"\n\"go\";\"\";\"идти\"\n",
+			rows:   []Row{{Line: 1, Term: "run", Translation: "бежать бегать носиться"}, {Line: 4, Term: "go", Translation: "идти"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
 			name:   "tabs win over semicolons inside the translations",
 			input:  "run\tбежать; бегать\ngo\tидти; ходить\n",
 			rows:   []Row{{Line: 1, Term: "run", Translation: "бежать; бегать"}, {Line: 2, Term: "go", Translation: "идти; ходить"}},
@@ -340,6 +346,22 @@ func TestReadKeepsTheRowsAroundABrokenOne(t *testing.T) {
 	assert.Equal(t, []Row{
 		{Line: 1, Term: "μπορώ", Transcription: "боро", Translation: "мочь"},
 		{Line: 2, Term: "θέλω;тэло\"", Transcription: "хотеть", Problem: "broken quotes"},
+		{Line: 3, Term: "ξέρω", Transcription: "ксэро", Translation: "знать"},
+	}, table.Rows)
+}
+
+func TestReadKeepsTheRowAfterAnUnclosedQuote(t *testing.T) {
+	// arrange
+	input := "\"μπορώ\";\"боро\";\"мочь\"\n\"θέλω;тэло;хотеть\n\"ξέρω\";\"ксэро\";\"знать\"\n"
+
+	// act
+	table, err := Read(strings.NewReader(input))
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, []Row{
+		{Line: 1, Term: "μπορώ", Transcription: "боро", Translation: "мочь"},
+		{Line: 2, Term: "θέλω;тэло;хотеть", Problem: "broken quotes"},
 		{Line: 3, Term: "ξέρω", Transcription: "ксэро", Translation: "знать"},
 	}, table.Rows)
 }
