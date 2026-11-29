@@ -40,7 +40,7 @@ snapshot:
 run:
 	go run ./cmd/recall serve \
     --listen=:7575 \
-    --data-dir=./var \
+    --data-dir=./.data \
     --auth.users=admin:admin
 
 e2e: build

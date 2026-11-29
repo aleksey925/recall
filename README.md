@@ -118,7 +118,7 @@ cd recall
 mise install
 make deps
 make build
-./dist/recall serve --data-dir=./var --auth.users=alice:alice
+./dist/recall serve --data-dir=./.data --auth.users=alice:alice
 ```
 
 `make run` does the same with one user, `admin` with the password `admin`.

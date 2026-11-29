@@ -4,7 +4,7 @@
 .vscode
 .agentbox
 dist
-var
+.data
 **/node_modules
 e2e
 # the frontend source is not part of the image build: the bundle it produces is

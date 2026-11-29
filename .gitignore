@@ -3,7 +3,7 @@
 .DS_Store
 
 /dist/
-/var/
+/.data/
 coverage.out
 coverage.out.tmp
 *.test
