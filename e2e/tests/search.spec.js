@@ -65,7 +65,7 @@ test('closing the search goes back instead of adding a step', async ({page}) => 
     await expect(page.getByTestId('main')).toBeVisible();
 });
 
-test('a tap on Search words focuses a field in the tap, then the search field takes the focus over', async ({page}) => {
+test('a tap on Search words focuses its own field in the tap, then the search field takes the focus over', async ({page}) => {
     // arrange
     await signIn(page);
     await page.getByTestId('tab-vocabulary').click();
@@ -79,6 +79,5 @@ test('a tap on Search words focuses a field in the tap, then the search field ta
 
     // assert
     await expect(page.getByTestId('search-input')).toBeFocused();
-    expect(await page.evaluate(() => window.focused)).toEqual(['search-open', 'keyboard-proxy', 'search-input']);
-    await expect(page.getByTestId('keyboard-proxy')).toHaveCount(0);
+    expect(await page.evaluate(() => window.focused)).toEqual(['search-open', 'search-input']);
 });

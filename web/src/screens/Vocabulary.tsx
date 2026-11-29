@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router';
 import { byLang, recall, remember, usableLang } from '../learn/categories';
 import { useOnline } from '../offline/hooks';
 import { OfflineNote } from '../shell/Bits';
-import { openKeyboard } from '../shell/keyboard';
 import { Group, Header, Row, Title } from '../shell/List';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
@@ -41,18 +40,20 @@ export function Vocabulary() {
           Import
         </button>
       </Header>
-      <button
-        type="button"
-        className={`${ui.search} ${v.searchButton}`}
-        onClick={() => {
-          openKeyboard('Search words');
-          navigate('/search');
-        }}
-        data-testid="search-open"
-      >
+      <label className={`${ui.search} ${v.searchField}`}>
         <MagnifyingGlass size={20} />
-        Search words…
-      </button>
+        <input
+          className={v.searchInput}
+          placeholder="Search words…"
+          aria-label="Search words"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          onFocus={() => navigate('/search')}
+          data-testid="search-open"
+        />
+      </label>
       <div className={v.filters}>
         <div className={v.langSlot}>
           <LangFilter value={lang} langs={langs} onChange={chooseLang} />

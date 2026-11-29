@@ -1,8 +1,22 @@
-.searchButton {
-  width: 100%;
+.searchField {
+  cursor: text;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
   border: 0;
-  cursor: pointer;
-  text-align: left;
+  background: none;
+  color: var(--recall-text);
+  font: inherit;
+  outline: none;
+  padding: 0;
+}
+
+.searchInput::placeholder {
+  color: var(--recall-textSecondary);
+  opacity: 1;
 }
 
 .filters {
