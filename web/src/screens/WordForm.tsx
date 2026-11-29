@@ -274,11 +274,11 @@ function WordForm({ word }: { word?: Word }) {
           {duplicates.map((d) => {
             const from = categoriesOf(d, state.categories)[0];
             return (
-            <button key={d.id} type="button" className={f.duplicate} onClick={() => setDuplicate(d)} data-testid="duplicate-chip">
-              {from !== undefined && <IconMark icon={from.icon} name={from.name} />}
-              <span>{d.translation}</span>
-              <span className={f.duplicateWhere}>· {categoryNames(d, state.categories)}</span>
-            </button>
+              <button key={d.id} type="button" className={f.duplicate} onClick={() => setDuplicate(d)} data-testid="duplicate-chip">
+                {from !== undefined && <IconMark icon={from.icon} name={from.name} />}
+                <span>{d.translation}</span>
+                <span className={f.duplicateWhere}>· {categoryNames(d, state.categories)}</span>
+              </button>
             );
           })}
         </div>
@@ -386,7 +386,6 @@ function WordForm({ word }: { word?: Word }) {
       <Sheet open={picker} onClose={() => setPicker(false)}>
         <CategorySections
           list={choices}
-          aside={() => null}
           row={(c) => (
             <CategoryRow
               key={c.id}

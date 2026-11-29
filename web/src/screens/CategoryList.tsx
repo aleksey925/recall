@@ -31,7 +31,7 @@ function percentClass(percent: number): string | undefined {
 
 interface CategorySectionsProps {
   list: readonly Category[];
-  aside: (list: Category[]) => ReactNode;
+  aside?: (list: Category[]) => ReactNode;
   row: (category: Category) => ReactNode;
 }
 
@@ -43,7 +43,7 @@ export function CategorySections({ list, aside, row }: CategorySectionsProps) {
         <h2 className={s.kind}>{library ? 'Built-in' : 'My categories'}</h2>
         {byLang(part).map(([code, cats]) => (
           <div key={code} data-testid="lang-section">
-            <Group label={langName(code)} aside={aside(cats)}>
+            <Group label={langName(code)} aside={aside?.(cats)}>
               {cats.map(row)}
             </Group>
           </div>

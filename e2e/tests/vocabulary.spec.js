@@ -18,6 +18,14 @@ async function createCategory(page, name) {
     await expect(page).toHaveURL(/\/vocabulary\/\d+$/);
 }
 
+async function categoryIcon(page, name) {
+    const back = page.url();
+    await page.goto('/vocabulary');
+    const src = await page.getByTestId('category-row').filter({hasText: name}).locator('img').getAttribute('src');
+    await page.goto(back);
+    return src;
+}
+
 async function addWord(page, term, translation, withImage = false) {
     await page.getByTestId('category-add-word').click();
     await page.getByTestId('word-term-input').fill(term);
@@ -97,10 +105,7 @@ test('a duplicate chip shows the icon of the category the word is in, without th
     await signIn(page, 'bob');
     await createCategory(page, name);
     await addWord(page, 'πίνω', 'пить');
-    const categoryURL = page.url();
-    await page.goto('/vocabulary');
-    const icon = await page.getByTestId('category-row').filter({hasText: name}).locator('img').getAttribute('src');
-    await page.goto(categoryURL);
+    const icon = await categoryIcon(page, name);
     await page.getByTestId('category-add-word').click();
 
     // act
@@ -112,7 +117,7 @@ test('a duplicate chip shows the icon of the category the word is in, without th
     await expect(chip).toHaveText(`пить· ${name}`);
 });
 
-test('an existing word goes into another category as the same word',async ({page}, info) => {
+test('an existing word goes into another category as the same word', async ({page}, info) => {
     const suffix = info.project.name;
     await signIn(page, 'bob');
     await createCategory(page, `Home ${suffix}`);
@@ -144,8 +149,7 @@ test('Copy to category lists own categories of the word language above built-in 
     await addWord(page, 'τρώω', 'есть');
     const fromURL = page.url();
     await createCategory(page, `Copy into ${suffix}`);
-    await page.goto('/vocabulary');
-    const icon = await page.getByTestId('category-row').filter({hasText: `Copy into ${suffix}`}).locator('img').getAttribute('src');
+    const icon = await categoryIcon(page, `Copy into ${suffix}`);
     await page.goto(fromURL);
     await page.getByTestId('word-row').click({button: 'right'});
 
@@ -160,7 +164,7 @@ test('Copy to category lists own categories of the word language above built-in 
     await expect(sheet.getByTestId('copy-target').filter({hasText: `Copy from ${suffix}`})).toHaveCount(0);
 });
 
-test('without network the forms are not available',async ({page, context}) => {
+test('without network the forms are not available', async ({page, context}) => {
     await signIn(page);
     await page.goto('/vocabulary');
     await expect(page.getByTestId('add-word')).toBeEnabled();
@@ -369,10 +373,7 @@ test('the word form shows the category icon, and its category list checks the ch
     await signIn(page, 'bob');
     await createCategory(page, name);
     await addWord(page, 'διαβάζω', 'читать');
-    const categoryURL = page.url();
-    await page.goto('/vocabulary');
-    const icon = await page.getByTestId('category-row').filter({hasText: name}).locator('img').getAttribute('src');
-    await page.goto(categoryURL);
+    const icon = await categoryIcon(page, name);
     await page.getByTestId('word-row').click();
 
     // act

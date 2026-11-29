@@ -54,7 +54,6 @@ export function CopySheet({ wordId, onClose }: Props) {
       {error !== '' && <p className={ui.error}>{error}</p>}
       <CategorySections
         list={targets}
-        aside={() => null}
         row={(c) => <CategoryRow key={c.id} category={c} onClick={() => void copy(c.id, c.name)} testId="copy-target" />}
       />
       {open && targets.length === 0 && <p className={ui.empty}>There is no other category in this language.</p>}
