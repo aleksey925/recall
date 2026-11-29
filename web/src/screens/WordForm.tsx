@@ -5,10 +5,10 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
 import { IconMark, RowMark } from '../icons/IconTile';
-import { categoriesOf, categoryNames, compareCategories } from '../learn/categories';
+import { categoriesOf, categoryNames } from '../learn/categories';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
-import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
+import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { OfflineNote, SheetHeader, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
@@ -20,7 +20,7 @@ import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
-import { CategoryCheck, CategoryRow, CategorySections } from './CategoryList';
+import { CategoryCheck, CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
 
@@ -69,8 +69,7 @@ function WordForm({ word }: { word?: Word }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [query] = useSearchParams();
-  const categories = useCategories();
-  const all = useMemo(() => [...categories].sort(compareCategories), [categories]);
+  const { all } = useSortedCategories();
   const initialCategories = (): number[] => {
     if (word !== undefined) {
       return word.categories;

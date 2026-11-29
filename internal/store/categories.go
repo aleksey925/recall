@@ -87,6 +87,15 @@ func (tx *Tx) OwnCategory(user string, id int64) (Category, error) {
 	return c, nil
 }
 
+func (tx *Tx) CategoryExists(user string, id int64) (bool, error) {
+	var ok bool
+	err := tx.queryRow("SELECT EXISTS (SELECT 1 FROM categories WHERE id = ? AND owner = ? AND deleted_at IS NULL)", id, user).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("check category: %w", err)
+	}
+	return ok, nil
+}
+
 func CleanName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {

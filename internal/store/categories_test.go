@@ -3,9 +3,10 @@ package store
 import (
 	"testing"
 
-	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/aleksey925/recall/internal/srs"
 )
 
 func TestCategoryNameUniqueness(t *testing.T) {
@@ -171,6 +172,35 @@ func TestDeleteCategoryCascades(t *testing.T) {
 	}, removed)
 	err := txErr(s, func(tx *Tx) error { _, readErr := tx.OwnCategory(alice, c.ID); return readErr })
 	require.ErrorIs(t, err, ErrNotFound)
+}
+
+func TestCategoryExists(t *testing.T) {
+	tests := []struct {
+		name string
+		user string
+		gone bool
+		want bool
+	}{
+		{name: "an own category", user: alice, want: true},
+		{name: "a category of another user", user: bob, want: false},
+		{name: "a deleted category", user: alice, gone: true, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			s, _ := newStore(t)
+			c := mkCategory(t, s, alice, "Verbs", "el")
+			if tt.gone {
+				inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, c.ID) })
+			}
+
+			// act
+			got := inTx(t, s, func(tx *Tx) (bool, error) { return tx.CategoryExists(tt.user, c.ID) })
+
+			// assert
+			assert.Equal(t, tt.want, got)
+		})
+	}
 }
 
 func TestClearCategoryKeepsTheCategory(t *testing.T) {

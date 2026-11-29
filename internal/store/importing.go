@@ -177,7 +177,7 @@ func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *imp
 	if err != nil {
 		return err
 	}
-	if _, err = tx.addLink(id, category.ID); err != nil {
+	if _, err = tx.insertLink(id, category.ID); err != nil {
 		return err
 	}
 	undo.Created = append(undo.Created, id)
@@ -202,7 +202,7 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 		sum.Skipped++
 		return nil
 	}
-	linked, err := tx.link(existing.ID, category.ID)
+	linked, err := tx.linkAndTouch(existing.ID, category.ID)
 	if err != nil {
 		return err
 	}

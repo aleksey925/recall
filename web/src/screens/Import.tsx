@@ -7,9 +7,9 @@ import { applyPlan, formatNote, makePlan, maxImportBytes, type Plan, type PlanRo
 import type { Word } from '../api/types';
 import { undoOf } from '../api/vocab';
 import { IconMark } from '../icons/IconTile';
-import { categoryNames, compareCategories } from '../learn/categories';
+import { categoryNames } from '../learn/categories';
 import { langName } from '../langs';
-import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
+import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
 import { OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
@@ -21,7 +21,7 @@ import { useToast } from '../shell/Toast';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
-import { CategoryCheck, CategoryRow, CategorySections } from './CategoryList';
+import { CategoryCheck, CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import s from './import.module.css';
 
@@ -94,8 +94,7 @@ export function Import() {
   const navigate = useNavigate();
   const toast = useToast();
   const [query] = useSearchParams();
-  const categories = useCategories();
-  const all = useMemo(() => [...categories].sort(compareCategories), [categories]);
+  const { all } = useSortedCategories();
   const wanted = Number(query.get('category'));
   const [categoryId, setCategoryId] = useState<number | undefined>(all.find((c) => c.id === wanted)?.id ?? all[0]?.id);
   const [mode, setMode] = useState<'existing' | 'new'>(all.length === 0 ? 'new' : 'existing');

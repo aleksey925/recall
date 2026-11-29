@@ -164,9 +164,13 @@ test('the same picture can be picked twice in the word form', async ({page}) => 
     // arrange
     await signIn(page, 'bob');
     await page.goto('/words/new');
+    const picture = {name: 'p.png', mimeType: 'image/png', buffer: png};
+    await page.getByTestId('word-image-input').setInputFiles(picture);
+    await page.getByRole('button', {name: 'Remove picture'}).click();
+    await expect(page.locator('label img')).toHaveCount(0);
 
     // act
-    await page.getByTestId('word-image-input').setInputFiles({name: 'p.png', mimeType: 'image/png', buffer: png});
+    await page.getByTestId('word-image-input').setInputFiles(picture);
 
     // assert
     await expect(page.locator('label img')).toBeVisible();

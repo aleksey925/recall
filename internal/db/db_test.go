@@ -53,6 +53,19 @@ func readPragmas(t *testing.T, conn interface {
 	return p
 }
 
+func openAtVersion(t *testing.T, version int) (*DB, []migration) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "recall.db")
+	w, err := sql.Open("sqlite", dsn(path))
+	require.NoError(t, err)
+	d := &DB{W: w, path: path}
+	t.Cleanup(func() { _ = d.Close(context.Background()) })
+	all, err := migrations()
+	require.NoError(t, err)
+	require.NoError(t, d.migrateWith(context.Background(), all[:version]))
+	return d, all
+}
+
 func TestPragmasOnEveryConnection(t *testing.T) {
 	// arrange
 	d := openTemp(t)
@@ -176,25 +189,11 @@ func TestNewerSchemaIsRefused(t *testing.T) {
 	require.ErrorContains(t, err, "newer than this binary")
 }
 
-func openAtVersion(t *testing.T, version int) (*DB, []migration) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "recall.db")
-	w, err := sql.Open("sqlite", dsn(path))
-	require.NoError(t, err)
-	d := &DB{W: w, path: path}
-	t.Cleanup(func() { _ = d.Close(context.Background()) })
-	all, err := migrations()
-	require.NoError(t, err)
-	require.NoError(t, d.migrateWith(context.Background(), all[:version]))
-	return d, all
-}
-
 func TestMigrationDropsNativeLangAndKeepsSettings(t *testing.T) {
 	// arrange
 	ctx := context.Background()
 	d, all := openAtVersion(t, 1)
-	w := d.W
-	_, err := w.ExecContext(ctx, "INSERT INTO user_settings (user_name, native_lang, daily_goal, rev) VALUES ('alice', 'en', 25, 3)")
+	_, err := d.W.ExecContext(ctx, "INSERT INTO user_settings (user_name, native_lang, daily_goal, rev) VALUES ('alice', 'en', 25, 3)")
 	require.NoError(t, err)
 
 	// act
@@ -203,10 +202,10 @@ func TestMigrationDropsNativeLangAndKeepsSettings(t *testing.T) {
 	// assert
 	require.NoError(t, err)
 	var goal, rev int
-	require.NoError(t, w.QueryRowContext(ctx, "SELECT daily_goal, rev FROM user_settings WHERE user_name = 'alice'").Scan(&goal, &rev))
+	require.NoError(t, d.W.QueryRowContext(ctx, "SELECT daily_goal, rev FROM user_settings WHERE user_name = 'alice'").Scan(&goal, &rev))
 	assert.Equal(t, []int{25, 3}, []int{goal, rev})
 	var native int
-	require.NoError(t, w.QueryRowContext(ctx, "SELECT count(*) FROM pragma_table_info('user_settings') WHERE name = 'native_lang'").Scan(&native))
+	require.NoError(t, d.W.QueryRowContext(ctx, "SELECT count(*) FROM pragma_table_info('user_settings') WHERE name = 'native_lang'").Scan(&native))
 	assert.Zero(t, native)
 }
 

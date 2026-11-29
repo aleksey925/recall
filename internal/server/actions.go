@@ -77,8 +77,8 @@ func (w txWorld) WordExists(id int64) bool {
 }
 
 func (w txWorld) CategoryExists(id int64) bool {
-	_, err := w.tx.OwnCategory(w.user, id)
-	return err == nil
+	ok, err := w.tx.CategoryExists(w.user, id)
+	return err == nil && ok
 }
 
 func (w txWorld) Prev(refID string) (srs.Change, bool) {

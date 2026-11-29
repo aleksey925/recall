@@ -59,7 +59,7 @@ func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryRes
 			if insertErr != nil {
 				return res, insertErr
 			}
-			if _, insertErr = tx.addLink(id, c.ID); insertErr != nil {
+			if _, insertErr = tx.insertLink(id, c.ID); insertErr != nil {
 				return res, insertErr
 			}
 			byNorm[key] = Word{ID: id, Term: row.Term, Transcription: row.Transcription, Translation: row.Translation,
@@ -145,7 +145,7 @@ func (tx *Tx) seedCategory(user string, templateID int64, res *SeedResult) error
 			id, ?, ?, ? FROM words WHERE id = ? RETURNING id`, user, tx.now, tx.now, tx.rev, wordID).Scan(&newID); err != nil {
 			return fmt.Errorf("copy word %d: %w", wordID, err)
 		}
-		if _, err = tx.addLink(newID, copyID); err != nil {
+		if _, err = tx.insertLink(newID, copyID); err != nil {
 			return err
 		}
 		if giveErr := tx.give(user, givenWord, wordID); giveErr != nil {

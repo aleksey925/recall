@@ -211,7 +211,7 @@ func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, start b
 		return Word{}, err
 	}
 	for _, target := range categoryIDs {
-		if _, err = tx.addLink(id, target); err != nil {
+		if _, err = tx.insertLink(id, target); err != nil {
 			return Word{}, err
 		}
 	}
@@ -258,7 +258,7 @@ func (tx *Tx) UpdateWord(user string, id int64, categoryIDs []int64, f WordField
 
 func (tx *Tx) moveLinks(wordID int64, from, to []int64) error {
 	for _, categoryID := range to {
-		if _, err := tx.link(wordID, categoryID); err != nil {
+		if _, err := tx.linkAndTouch(wordID, categoryID); err != nil {
 			return err
 		}
 	}
@@ -296,7 +296,7 @@ func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
 	if to.Lang != w.Lang {
 		return Word{}, ErrLangMismatch
 	}
-	if _, err = tx.link(id, categoryID); err != nil {
+	if _, err = tx.linkAndTouch(id, categoryID); err != nil {
 		return Word{}, err
 	}
 	return tx.wordRow(id)

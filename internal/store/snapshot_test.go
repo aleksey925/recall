@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/aleksey925/recall/internal/srs"
 )
 
 func snapshot(t *testing.T, s *Store, user string, since int64) Snapshot {

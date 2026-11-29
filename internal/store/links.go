@@ -9,15 +9,15 @@ type Link struct {
 	CategoryID int64 `json:"category_id"`
 }
 
-func (tx *Tx) link(wordID, categoryID int64) (bool, error) {
-	linked, err := tx.addLink(wordID, categoryID)
+func (tx *Tx) linkAndTouch(wordID, categoryID int64) (bool, error) {
+	linked, err := tx.insertLink(wordID, categoryID)
 	if err != nil || !linked {
 		return linked, err
 	}
 	return true, tx.touchWord(wordID)
 }
 
-func (tx *Tx) addLink(wordID, categoryID int64) (bool, error) {
+func (tx *Tx) insertLink(wordID, categoryID int64) (bool, error) {
 	res, err := tx.exec("INSERT OR IGNORE INTO word_categories (word_id, category_id, added_at) VALUES (?, ?, ?)",
 		wordID, categoryID, tx.now)
 	if err != nil {
