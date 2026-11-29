@@ -127,8 +127,9 @@ and the keyboard. The code is in `web/src/shell/`.
   document has a `touchstart` listener, so `main.tsx` adds an empty one.
 - A long press on a link or a button shows no Safari menu and selects no text;
   the text of words and examples can still be selected. A word row selects no
-  text either. A double tap does not zoom (`touch-action: manipulation`), a
-  pinch still does.
+  text either. Neither a double tap nor a pinch zooms
+  (`touch-action: pan-x pan-y`), as in a native app. The page does not bounce
+  at its ends (`overscroll-behavior-y: none` on `html`).
 - A long press on a category or word row opens its actions (`useLongPress` in
   `web/src/shell/`): 500 ms, a finger that moves 10 px first starts no press,
   and the tap that ends a press opens nothing. Where the browser can vibrate, a
