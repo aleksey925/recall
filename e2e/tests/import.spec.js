@@ -1,5 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
+const {removeCategory, seedCategory} = require('../support/api');
 const {groupsStandOut} = require('../support/sheet');
 const {signIn} = require('../support/session');
 
@@ -39,21 +40,68 @@ test('an existing category for the import shows its icon in the form, its sheet 
     await page.goto('/vocabulary');
     const icon = await page.getByTestId('category-row').filter({hasText: 'Greetings'}).locator('img').getAttribute('src');
     await page.goto('/import');
+
+    // act & assert
     await page.getByTestId('import-existing').click();
     const choice = page.getByTestId('import-category').filter({hasText: 'Greetings'});
     await expect(choice.locator('img')).toHaveAttribute('src', icon);
     expect(await groupsStandOut(page.getByTestId('import-picker'))).toBe(true);
-
-    // act
     await choice.click();
     await page.getByTestId('import-file').setInputFiles({name: 'hello.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`icon ${info.project.name}`))});
-
-    // assert
     await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', icon);
     await expect(page.getByTestId('import-summary')).toContainText('3 rows → Greetings · Greek');
     await page.getByTestId('import-summary').click();
     await expect(page.getByTestId('import-existing').locator('img')).toHaveAttribute('src', icon);
     await expect(page.getByTestId('import-existing')).toContainText('Greetings · Greek');
+});
+
+test('an import starts in the first of My categories', async ({page}, info) => {
+    // arrange
+    const name = `0 Import ${info.project.name}`;
+    await signIn(page, 'bob');
+    const id = await seedCategory(page, name, []);
+
+    // act
+    await page.goto('/import');
+
+    // assert
+    await expect(page.getByTestId('import-existing')).toContainText(`${name} · Greek`);
+    await removeCategory(page, id);
+});
+
+test('a new category for the import shows the chosen icon in the form and the preview', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await page.goto('/import');
+    await page.getByTestId('import-new').click();
+    await page.getByTestId('category-name').fill(`New icon ${info.project.name}`);
+    await page.getByTestId('category-lang').click();
+    await page.getByTestId('lang-el').click();
+    await page.getByTestId('icon-search').fill('kitten');
+    await page.getByTestId('icon-cat').click();
+
+    // act & assert
+    await page.getByTestId('category-save').click();
+    await expect(page.getByTestId('import-new').locator('img')).toHaveAttribute('src', /cat\.svg$/);
+    await page.getByTestId('import-file').setInputFiles({name: 'pets.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`new icon ${info.project.name}`))});
+    await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', /cat\.svg$/);
+});
+
+test('the same file can be picked again after going back from the preview', async ({page}, info) => {
+    // arrange
+    const file = {name: 'again.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`again ${info.project.name}`))};
+    await signIn(page, 'bob');
+    await page.goto('/import');
+    await page.getByTestId('import-file').setInputFiles(file);
+    await expect(page.getByTestId('import-preview')).toBeVisible();
+
+    // act
+    await page.getByTestId('import-summary').click();
+
+    // assert
+    await expect(page.getByTestId('import-file')).toHaveValue('');
+    await page.getByTestId('import-file').setInputFiles(file);
+    await expect(page.getByTestId('import-preview')).toBeVisible();
 });
 
 test('an import is undone from its toast', async ({page}, info) => {

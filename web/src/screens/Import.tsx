@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Copy, FileText, UploadSimple, X } from '@phosphor-icons/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '../api/client';
@@ -76,6 +76,15 @@ function closest(row: PlanRow): Word | undefined {
 
 function baseName(file: string): string {
   return file.replace(/\.[^.]+$/u, '');
+}
+
+function TargetLabel({ icon, name, lang, children }: { icon: string | null; name: string; lang: string; children?: ReactNode }) {
+  return (
+    <span className={s.target}>
+      {children}
+      <IconMark icon={icon} name={name} /> {name} · {langName(lang)}
+    </span>
+  );
 }
 
 export function Import() {
@@ -352,9 +361,9 @@ export function Import() {
           <Row
             icon={<FileText size={26} className={s.fileIcon} />}
             hint={
-              <span className={s.target}>
-                {plan.rows.length} rows → <IconMark icon={targetIcon} name={plan.target.name} /> {plan.target.name} · {langName(plan.target.lang)}
-              </span>
+              <TargetLabel icon={targetIcon} name={plan.target.name} lang={plan.target.lang}>
+                {plan.rows.length} rows →
+              </TargetLabel>
             }
             end={<span className={s.change}>Change</span>}
             onClick={stepBack}
@@ -536,7 +545,7 @@ export function Import() {
       <Group label="Save words to">
         <Row
           icon={<span className={mode === 'existing' ? `${s.radio} ${s.radioOn}` : s.radio} />}
-          hint={category === undefined ? 'No categories yet' : <span className={s.target}><IconMark icon={category.icon} name={category.name} /> {category.name} · {langName(category.lang)}</span>}
+          hint={category === undefined ? 'No categories yet' : <TargetLabel icon={category.icon} name={category.name} lang={category.lang} />}
           chevron
           disabled={all.length === 0}
           onClick={() => {
@@ -549,7 +558,7 @@ export function Import() {
         </Row>
         <Row
           icon={<span className={mode === 'new' ? `${s.radio} ${s.radioOn}` : s.radio} />}
-          hint={newTarget === null ? (source === 'text' ? 'Name and language of your choice' : 'Named after the file, language of your choice') : <span className={s.target}><IconMark icon={newTarget.icon} name={newTarget.name} /> {newTarget.name} · {langName(newTarget.lang)}</span>}
+          hint={newTarget === null ? (source === 'text' ? 'Name and language of your choice' : 'Named after the file, language of your choice') : <TargetLabel icon={newTarget.icon} name={newTarget.name} lang={newTarget.lang} />}
           onClick={() => {
             setMode('new');
             setNewSheet(true);

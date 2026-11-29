@@ -1,7 +1,8 @@
-import type { Card, Word } from '../api/types';
+import type { Card } from '../api/types';
 import { cardKey } from '../api/types';
 import type { LocalState } from '../offline/copy';
 
+import { categoryWords } from './categories';
 import { dayStart, daysUntil } from './day';
 
 export const mixedReviewsPerNew = 3;
@@ -30,10 +31,7 @@ export function newWords(state: LocalState): number[] {
     .filter((e) => state.categories.has(e.category_id))
     .sort((a, b) => a.added_at - b.added_at || a.category_id - b.category_id);
   for (const entry of categories) {
-    const words = (state.wordsByCategory.get(entry.category_id) ?? [])
-      .map((id) => state.words.get(id))
-      .filter((w): w is Word => w !== undefined)
-      .sort((a, b) => a.created_at - b.created_at || a.id - b.id);
+    const words = categoryWords(state, entry.category_id).sort((a, b) => a.created_at - b.created_at || a.id - b.id);
     for (const word of words) {
       if (seen.has(word.id) || state.cards.has(cardKey(word.id, 'fwd')) || state.cards.has(cardKey(word.id, 'rev'))) {
         continue;

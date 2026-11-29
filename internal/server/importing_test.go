@@ -76,6 +76,31 @@ func TestImportPlanStatuses(t *testing.T) {
 	assert.Equal(t, "знать", p.Rows[1].Existing[0].Translation)
 }
 
+func TestRowErrorNamesTheProblem(t *testing.T) {
+	tests := []struct {
+		name string
+		row  csvio.Row
+		want string
+	}{
+		{name: "no word", row: csvio.Row{Term: " ", Translation: "мочь"}, want: "no word"},
+		{name: "no translation", row: csvio.Row{Term: "μπορώ", Translation: " "}, want: "no translation"},
+		{name: "too long word", row: csvio.Row{Term: strings.Repeat("α", 201), Translation: "мочь"},
+			want: "term is longer than 200 characters"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			_, cleanErr := store.CleanWord(store.WordFields{Term: tt.row.Term, Translation: tt.row.Translation})
+
+			// act
+			got := rowError(tt.row, cleanErr)
+
+			// assert
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestImportPlanReadsOtherShapes(t *testing.T) {
 	// arrange
 	ts := newTestServer(t)

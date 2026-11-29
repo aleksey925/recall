@@ -124,4 +124,18 @@ describe('LocalCopy', () => {
     expect(wordsByCategory.get(1)).toEqual([10]);
     expect(copy.state.wordsByCategory.get(1)).toEqual([10, 11]);
   });
+
+  test('a delta with categories gives a new category map and leaves the old one as it was', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1)] }));
+    const { categories } = copy.state;
+
+    // act
+    copy.applySnapshot(snapshot({ rev: 2, categories: [category(2)] }));
+
+    // assert
+    expect([...categories.keys()]).toEqual([1]);
+    expect([...copy.state.categories.keys()]).toEqual([1, 2]);
+  });
 });

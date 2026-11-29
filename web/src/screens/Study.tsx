@@ -565,7 +565,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         </Group>
         {word?.categories.length === 1 && (
           <Group>
-            <Row icon={<Trash size={22} weight="light" />} danger disabled={!online} onClick={() => void remove()}>
+            <Row icon={<Trash size={22} weight="light" />} danger disabled={!online} onClick={() => void remove()} testId="card-delete">
               Delete word
             </Row>
           </Group>

@@ -271,6 +271,28 @@ test('Don\'t learn this word on a card pauses the word and shows the next one', 
     await removeCategory(page, id);
 });
 
+test('Delete word on a card shows the next word, not the one after it', async ({page}, info) => {
+    // arrange
+    await signIn(page);
+    const first = `άλογο ${info.project.name}`;
+    const second = `πρόβατο ${info.project.name}`;
+    const third = `κατσίκα ${info.project.name}`;
+    const id = await seedCategory(page, `Delete on card ${info.project.name}`, [[first, 'лошадь'], [second, 'овца'], [third, 'коза']]);
+    await startWords(page, [first, second, third]);
+    await page.reload();
+    await openLearn(page);
+    await expect(page.getByTestId('card')).toContainText(first);
+
+    // act
+    await page.getByTestId('card-more').click();
+    await page.getByTestId('card-delete').click();
+
+    // assert
+    await expect(page.getByTestId('toast')).toContainText('Word deleted');
+    await expect(page.getByTestId('card')).toContainText(second);
+    await removeCategory(page, id);
+});
+
 test('a new word shows New until its first answer, then Learning, and stays Learning on the server', async ({page}, info) => {
     // arrange
     await signIn(page);

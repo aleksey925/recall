@@ -303,6 +303,12 @@ words and progress from the server again by itself. An answer a device kept
 offline for a word added after the backup can still land on another word. If a
 device shows something wrong, sign out and sign in on it.
 
+Before a new version changes the database, Recall copies it to
+`recall.db.pre-<N>` in the data folder. An older version does not start on the
+changed database: it stops with
+`the database has schema version <N>, newer than this binary knows`. To go back
+to the older version, restore this copy as above.
+
 ## Command line
 
 ```

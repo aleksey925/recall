@@ -1,6 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
-const {seedCategory} = require('../support/api');
+const {removeCategory, seedCategory} = require('../support/api');
 const {groupsStandOut} = require('../support/sheet');
 const {signIn} = require('../support/session');
 
@@ -116,6 +116,61 @@ test('a duplicate chip shows the icon of the category the word is in, without th
     const chip = page.getByTestId('duplicate-chip').filter({hasText: name});
     await expect(chip.locator('img')).toHaveAttribute('src', icon);
     await expect(chip).toHaveText(`пить· ${name}`);
+});
+
+test('a duplicate chip of a word in two categories shows the icon of the first one', async ({page}, info) => {
+    // arrange
+    const first = `Dup first ${info.project.name}`;
+    const second = `Dup second ${info.project.name}`;
+    await signIn(page, 'bob');
+    await createCategory(page, first);
+    await addWord(page, 'κοιτάζω', 'смотреть');
+    const icon = await categoryIcon(page, first);
+    const fromURL = page.url();
+    await seedCategory(page, second, []);
+    await page.goto(fromURL);
+    await page.getByTestId('word-row').click({button: 'right'});
+    await page.getByTestId('word-copy').click();
+    await page.getByTestId('copy-target').filter({hasText: second}).click();
+    await expect(page.getByTestId('toast')).toContainText(second);
+    await page.goto('/words/new');
+
+    // act
+    await page.getByTestId('word-term-input').fill('κοιτάζω');
+
+    // assert
+    const chip = page.getByTestId('duplicate-chip').filter({hasText: first});
+    await expect(chip).toContainText(`· ${first}, ${second}`);
+    await expect(chip.locator('img')).toHaveAttribute('src', icon);
+});
+
+test('a duplicate chip of a category with no icon shows no picture', async ({page}, info) => {
+    // arrange
+    const name = `Dup plain ${info.project.name}`;
+    await signIn(page, 'bob');
+    await seedCategory(page, name, [['ακούω', 'слышать']]);
+    await page.goto('/words/new');
+
+    // act
+    await page.getByTestId('word-term-input').fill('ακούω');
+
+    // assert
+    const chip = page.getByTestId('duplicate-chip').filter({hasText: name});
+    await expect(chip).toBeVisible();
+    await expect(chip.locator('img')).toHaveCount(0);
+});
+
+test('the same picture can be picked twice in the word form', async ({page}) => {
+    // arrange
+    await signIn(page, 'bob');
+    await page.goto('/words/new');
+
+    // act
+    await page.getByTestId('word-image-input').setInputFiles({name: 'p.png', mimeType: 'image/png', buffer: png});
+
+    // assert
+    await expect(page.locator('label img')).toBeVisible();
+    await expect(page.getByTestId('word-image-input')).toHaveValue('');
 });
 
 test('an existing word goes into another category as the same word', async ({page}, info) => {
@@ -410,26 +465,23 @@ test('a category name in Vocabulary starts where Add category does', async ({pag
     await page.goto('/vocabulary');
 
     // assert
-    const textStart = (row) => row.evaluate((el) => el.children[1].getBoundingClientRect().x);
-    const category = await textStart(page.getByTestId('category-row').first());
-    const add = await textStart(page.getByTestId('add-category'));
-    expect(category).toBe(add);
+    const category = await page.getByTestId('category-row').getByText('Animals', {exact: true}).boundingBox();
+    const add = await page.getByTestId('add-category').getByText('Add category', {exact: true}).boundingBox();
+    expect(category.x).toBe(add.x);
 });
 
 test('a new word with no last category starts in the first of My categories', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');
-    await seedCategory(page, `Default ${info.project.name}`, []);
-    await page.goto('/vocabulary');
-    const first = await page.getByTestId('own-section').getByTestId('category-row').first().textContent();
+    const name = `0 Default ${info.project.name}`;
+    const id = await seedCategory(page, name, []);
 
     // act
     await page.goto('/words/new');
 
     // assert
-    const chosen = await page.getByTestId('word-category').textContent();
-    expect(chosen).not.toBe('');
-    expect(first.startsWith(chosen)).toBe(true);
+    await expect(page.getByTestId('word-category')).toContainText(name);
+    await removeCategory(page, id);
 });
 
 test('a new category keeps the icon chosen in the search', async ({page}, info) => {

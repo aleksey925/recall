@@ -141,6 +141,7 @@ describe('Sync', () => {
     expect(await queued()).toEqual([answer.id]);
     expect(copy.state.queue).toEqual([answer]);
   });
+
   test('a round that starts while a cancel is being saved does not send the cancelled action', async () => {
     // arrange
     serverAnswers(200, snapshot({ rev: 7 }));
@@ -152,5 +153,6 @@ describe('Sync', () => {
     // assert
     expect(dropped).toBe(true);
     expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).not.toContain('/api/actions');
+    expect(await queued()).toEqual([]);
   });
 });
