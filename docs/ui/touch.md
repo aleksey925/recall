@@ -129,7 +129,8 @@ and the keyboard. The code is in `web/src/shell/`.
   the text of words and examples can still be selected. A word row selects no
   text either. Neither a double tap nor a pinch zooms
   (`touch-action: pan-x pan-y`), as in a native app. The page does not bounce
-  at its ends (`overscroll-behavior-y: none` on `html`).
+  at its ends (`overscroll-behavior-y: none` on `html` and `body`); the scroll
+  inside a sheet still does.
 - A long press on a category or word row opens its actions (`useLongPress` in
   `web/src/shell/`): 500 ms, a finger that moves 10 px first starts no press,
   and the tap that ends a press opens nothing. Where the browser can vibrate, a
