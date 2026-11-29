@@ -197,24 +197,21 @@ Every setting is a command line flag and an environment variable.
 
 ### Users
 
-People are listed in the configuration, not in the database. Each line is
-`name:hash`, where the hash comes from `recall hash`:
+People are listed in the configuration, not in the database, as `name:hash`.
+This command makes a hash from your password:
 
 ```
 docker run --rm -i ghcr.io/aleksey925/recall hash
 ```
 
-Type the password after `Password:` and press Enter, and the hash is printed.
-Spaces, quotes and other signs in the password are kept; only the Enter at the
-end is not part of it.
+The password shows on screen as you type it.
 
 A plain password instead of a hash works too, but Recall then writes a warning
 to the log: it is visible in `docker inspect` and in the process list.
 
-Docker Compose reads every `$` as the start of a variable, and a hash is full
-of them. If Compose changes a hash, the user cannot sign in. Compose warns
-about it, such as `The " variable is not set`. Keep the hash as it is in one of
-these ways:
+Docker Compose reads `$` as the start of a variable, and a hash has several of
+them. If you do not escape them, Compose changes the hash and the user cannot
+sign in. Compose then warns that a variable is not set. Do it like this:
 
 - In an `env_file` or in `.env`, put the whole value in single quotes:
 
@@ -222,11 +219,17 @@ these ways:
   AUTH_USERS='alice:$2a$10$...,bob:$2a$10$...'
   ```
 
-  With no quotes or with double quotes Compose changes the hash. A value taken
-  from `.env` into the Compose file, such as `AUTH_USERS=${RECALL_USERS}`,
-  needs the single quotes in `.env` too.
+  With no quotes or with double quotes, Compose changes the hash. The same is
+  true when the Compose file takes the value from `.env`, such as
+  `AUTH_USERS=${RECALL_USERS}`.
 
-- In `docker-compose.yml` itself, write every `$` of a hash as `$$`.
+- In `docker-compose.yml` itself, write every `$` as `$$`:
+
+  ```yaml
+  environment:
+    AUTH_USERS: alice:$$2a$$10$$...
+  ```
+
 - Keep the users in `AUTH_USERS_FILE`: Compose does not read that file.
 
 Removing a user from the list stops them signing in at once; their words stay
