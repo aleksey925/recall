@@ -34,6 +34,12 @@ Answer with one JSON object and nothing else. It holds only the fields that
   a meaning the card's examples do not show yet, or another use of the word,
   and does not repeat them.
 
-When "fill" names "term", the other fields are written for the new term, and
-the old values of the card do not bind them. Otherwise the fields follow the
-card: the examples use the meaning of its translation, if it has one.
+When the card has no term, "term" is the word in "language" that the card's
+translation translates: the most common one, in the meaning the categories
+suggest. The other fields are written for this term in the meaning of the
+translation, and the translation stays as it is.
+
+When "fill" names "term" and the card has a term, the other fields are written
+for the new term, and the old values of the card do not bind them. Otherwise
+the fields follow the card: the examples use the meaning of its translation, if
+it has one.

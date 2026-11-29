@@ -166,23 +166,26 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 
 The buttons show only when the server has an AI service (`assist` in
 `/api/me`), on a new word and on an edit. Each is a 30px circle in `langChip`
-with a `langChipText` icon, in a 44px tap area. Without a network or with an
-empty word field they are inactive.
+with a `langChipText` icon, in a 44px tap area. Without a network they are
+inactive.
 
 - The main button, `CursorText`, sits at the right of the word field and is
-  always there. It puts the word in its dictionary form and fills in only the
-  empty fields: the transcription, the translation, and the examples when the
-  word has none with text; empty example rows give way to the new ones. When
-  the transcription, the translation and an example are all filled, the circle
+  always there; it is inactive while both the word and the translation are
+  empty. It puts the word in its dictionary form and fills in only the empty
+  fields: the transcription, the translation, and the examples when the word
+  has none with text; empty example rows give way to the new ones. When the
+  transcription, the translation and an example are all filled, the circle
   turns `chip` with a `textFaint` icon; it still works and then only fixes the
   word.
-- The same icon shows at the right of the transcription and the translation
-  field while the cursor is in that field. It fills an empty field and writes a
-  filled one again. A press on it keeps the keyboard open.
+- With an empty word and a typed translation, the main button finds the word
+  for the translation, in the meaning the categories suggest, and fills in the
+  transcription and the examples; the translation stays as typed.
+- There is no button to write one field again: clear the field and press the
+  main button.
 - A `Quotes` button, a 47px square of `card`, stands at the right of New
   example and adds one whole example, which takes the place of an empty row or
   goes last. New example still adds an empty row. Both are inactive at 10
-  examples.
+  examples, and the Quotes button also with an empty word field.
 - After the main button the line "Word changed · Update card" shows under the
   word once the word differs from the one the AI wrote. Update card writes the
   whole card again for the new word, the examples too. An edit opened without a
@@ -198,10 +201,9 @@ empty word field they are inactive.
   fields stay editable; a field typed into meanwhile counts as filled when the
   answer comes.
 - Each action shows a toast with Undo, which brings back the whole card as it
-  was before it: "έπινα → πίνω" or "Fields filled", "Card updated",
-  "Transcription added" or "updated", "Translation added" or "updated",
-  "Example added". An answer that changes nothing shows "Nothing to change". An
-  error shows a toast "Couldn't fill in: …" and changes nothing.
+  was before it: "έπινα → πίνω" or "Fields filled", "Card updated", "Example
+  added". An answer that changes nothing shows "Nothing to change". An error
+  shows a toast "Couldn't fill in: …" and changes nothing.
 - The server sends the card, the category names and up to 10 of the user's
   words to the AI service; the rules it gives the model are in
   `internal/assist/prompt.md` and, for a Greek word with a Russian translation,

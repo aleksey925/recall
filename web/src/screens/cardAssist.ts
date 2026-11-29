@@ -3,7 +3,7 @@ import type { Example } from '../api/types';
 
 export const maxExamples = 10;
 
-export type AssistAction = 'fill' | 'update' | 'transcription' | 'translation' | 'example';
+export type AssistAction = 'fill' | 'update' | 'example';
 
 export interface Card {
   term: string;
@@ -37,8 +37,8 @@ export function wanted(action: AssistAction, card: Card): AssistField[] {
     }
     case 'update':
       return ['term', 'transcription', 'translation', 'examples'];
-    default:
-      return [action];
+    case 'example':
+      return ['example'];
   }
 }
 
@@ -87,13 +87,6 @@ export function applyAnswer(action: AssistAction, card: Card, answer: AssistAnsw
         translation: answer.translation ?? '',
         examples,
       };
-    case 'transcription':
-      return {
-        ...card,
-        transcription: answer.transcription ?? card.transcription,
-      };
-    case 'translation':
-      return { ...card, translation: answer.translation ?? card.translation };
     case 'example':
       return { ...card, examples: withExample(card.examples, examples[0]) };
   }
@@ -102,13 +95,9 @@ export function applyAnswer(action: AssistAction, card: Card, answer: AssistAnsw
 export function doneText(action: AssistAction, before: Card, after: Card): string {
   switch (action) {
     case 'fill':
-      return before.term.trim() === after.term ? 'Fields filled' : `${before.term.trim()} → ${after.term}`;
+      return empty(before.term) || before.term.trim() === after.term ? 'Fields filled' : `${before.term.trim()} → ${after.term}`;
     case 'update':
       return 'Card updated';
-    case 'transcription':
-      return empty(before.transcription) ? 'Transcription added' : 'Transcription updated';
-    case 'translation':
-      return empty(before.translation) ? 'Translation added' : 'Translation updated';
     case 'example':
       return 'Example added';
   }

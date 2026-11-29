@@ -1,5 +1,5 @@
 import { CursorText, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Quotes, Trash } from '@phosphor-icons/react';
-import { type FocusEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { assistCard, type AssistField } from '../api/assist';
@@ -111,7 +111,6 @@ function WordForm({ word }: { word?: Word }) {
   const [assisting, setAssisting] = useState<{ action: AssistAction; want: AssistField[] } | null>(null);
   const [filledTerm, setFilledTerm] = useState<string | null>(null);
   const [arrived, setArrived] = useState<Arrival>(noArrival);
-  const [focused, setFocused] = useState<'transcription' | 'translation' | null>(null);
   const card: Card = { term, transcription, translation, examples };
   const current = useRef({ card, filledTerm });
   current.current = { card, filledTerm };
@@ -260,7 +259,9 @@ function WordForm({ word }: { word?: Word }) {
     toast('Example deleted', { undo: () => setExamples(before) });
   };
   const running = (...actions: AssistAction[]) => assisting !== null && actions.includes(assisting.action);
-  const assistOff = !online || busy || assisting !== null || term.trim() === '' || lang === undefined;
+  const assistBlocked = !online || busy || assisting !== null || lang === undefined;
+  const assistOff = assistBlocked || term.trim() === '';
+  const fillOff = assistBlocked || (term.trim() === '' && translation.trim() === '');
   const filling = (field: AssistField) => assisting?.want.includes(field) === true;
   const newExampleAt = running('example') ? exampleSlot(examples) : -1;
   const exampleFilling = (i: number) => filling('examples') || i === newExampleAt;
@@ -270,27 +271,6 @@ function WordForm({ word }: { word?: Word }) {
   const translationHint = native === undefined ? 'Translation' : `Translation (${langName(native)})`;
   const exampleHint = `Example (${targetLang})`;
   const exampleTranslationHint = 'Example translation';
-  const fieldButton = (field: 'transcription' | 'translation') =>
-    session.assist &&
-    (focused === field || running(field)) && (
-      <AssistButton
-        icon={<CursorText size={16} weight="bold" />}
-        label={`Fill in the ${field}`}
-        onClick={() => void runAssist(field)}
-        running={running(field)}
-        disabled={assistOff && !running(field)}
-        keepFocus
-        testId={`assist-${field}`}
-      />
-    );
-  const focusOn = (field: 'transcription' | 'translation') => ({
-    onFocus: () => setFocused(field),
-    onBlur: (e: FocusEvent<HTMLDivElement>) => {
-      if (!e.currentTarget.contains(e.relatedTarget)) {
-        setFocused(null);
-      }
-    },
-  });
   const addDuplicate = async () => {
     if (duplicate === null || category === undefined) {
       return;
@@ -353,7 +333,7 @@ function WordForm({ word }: { word?: Word }) {
                 label="Fill in the card"
                 onClick={() => void runAssist('fill')}
                 running={running('fill', 'update')}
-                disabled={assistOff && !running('fill', 'update')}
+                disabled={fillOff && !running('fill', 'update')}
                 done={isFilled(card)}
                 testId="assist-fill"
               />
@@ -368,39 +348,33 @@ function WordForm({ word }: { word?: Word }) {
             </div>
           )}
         </div>
-        <div className={f.withButton} {...focusOn('transcription')}>
-          <FillField filling={filling('transcription')} arrived={arrived.transcription} text={transcription || transcriptionHint}>
-            <input
-              className={ui.input}
-              value={transcription}
-              maxLength={200}
-              placeholder={transcriptionHint}
-              aria-label="Transcription"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              onChange={(e) => setTranscription(e.target.value)}
-              data-testid="word-transcription-input"
-            />
-          </FillField>
-          {fieldButton('transcription')}
-        </div>
-        <div className={f.withButton} {...focusOn('translation')}>
-          <FillField filling={filling('translation')} arrived={arrived.translation} text={translation || translationHint} lang={native}>
-            <input
-              className={ui.input}
-              value={translation}
-              maxLength={500}
-              placeholder={translationHint}
-              aria-label="Translation"
-              lang={native}
-              autoCapitalize="none"
-              onChange={(e) => setTranslation(e.target.value)}
-              data-testid="word-translation-input"
-            />
-          </FillField>
-          {fieldButton('translation')}
-        </div>
+        <FillField filling={filling('transcription')} arrived={arrived.transcription} text={transcription || transcriptionHint}>
+          <input
+            className={ui.input}
+            value={transcription}
+            maxLength={200}
+            placeholder={transcriptionHint}
+            aria-label="Transcription"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => setTranscription(e.target.value)}
+            data-testid="word-transcription-input"
+          />
+        </FillField>
+        <FillField filling={filling('translation')} arrived={arrived.translation} text={translation || translationHint} lang={native}>
+          <input
+            className={ui.input}
+            value={translation}
+            maxLength={500}
+            placeholder={translationHint}
+            aria-label="Translation"
+            lang={native}
+            autoCapitalize="none"
+            onChange={(e) => setTranslation(e.target.value)}
+            data-testid="word-translation-input"
+          />
+        </FillField>
       </div>
       {duplicates.length > 0 && (
         <div className={f.duplicates} data-testid="duplicates">

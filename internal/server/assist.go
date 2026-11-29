@@ -27,8 +27,8 @@ func (req assistRequest) check() error {
 	switch {
 	case req.Lang == "":
 		return &store.ValidationError{Field: "lang", Message: "is required"}
-	case strings.TrimSpace(req.Term) == "":
-		return &store.ValidationError{Field: "term", Message: "is required"}
+	case strings.TrimSpace(req.Term) == "" && strings.TrimSpace(req.Translation) == "":
+		return &store.ValidationError{Field: "term", Message: "is required without a translation"}
 	case len(req.Want) == 0:
 		return &store.ValidationError{Field: "want", Message: "is required"}
 	}

@@ -9,22 +9,11 @@ interface AssistButtonProps {
   running: boolean;
   disabled: boolean;
   done?: boolean;
-  keepFocus?: boolean;
   className?: string;
   testId: string;
 }
 
-export function AssistButton({
-  icon,
-  label,
-  onClick,
-  running,
-  disabled,
-  done = false,
-  keepFocus = false,
-  className,
-  testId,
-}: AssistButtonProps) {
+export function AssistButton({ icon, label, onClick, running, disabled, done = false, className, testId }: AssistButtonProps) {
   const circle = done ? `${f.assistCircle} ${f.assistDone}` : f.assistCircle;
   return (
     <button
@@ -33,7 +22,6 @@ export function AssistButton({
       aria-label={label}
       aria-busy={running}
       disabled={disabled}
-      onPointerDown={keepFocus ? (e) => e.preventDefault() : undefined}
       onClick={onClick}
       data-testid={testId}
     >

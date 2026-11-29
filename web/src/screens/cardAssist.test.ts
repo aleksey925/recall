@@ -37,12 +37,20 @@ describe('wanted', () => {
     expect(res).toEqual([['term', 'transcription', 'translation', 'examples'], ['term', 'transcription', 'examples'], ['term']]);
   });
 
-  test('update asks for everything, a field button for its field', () => {
+  test('fill of a card with only a translation asks for the term and the rest', () => {
     // act
-    const res = [wanted('update', filled), wanted('transcription', filled), wanted('translation', filled), wanted('example', filled)];
+    const res = wanted('fill', { ...typed, term: '', translation: 'пить' });
 
     // assert
-    expect(res).toEqual([['term', 'transcription', 'translation', 'examples'], ['transcription'], ['translation'], ['example']]);
+    expect(res).toEqual(['term', 'transcription', 'examples']);
+  });
+
+  test('update asks for everything, an example for one example', () => {
+    // act
+    const res = [wanted('update', filled), wanted('example', filled)];
+
+    // assert
+    expect(res).toEqual([['term', 'transcription', 'translation', 'examples'], ['example']]);
   });
 });
 
@@ -107,20 +115,6 @@ describe('applyAnswer', () => {
     });
   });
 
-  test('a field button rewrites only its field', () => {
-    // act
-    const res = [
-      applyAnswer('transcription', filled, { transcription: 'пи́но' }),
-      applyAnswer('translation', filled, { translation: 'выпивать' }),
-    ];
-
-    // assert
-    expect(res).toEqual([
-      { ...filled, transcription: 'пи́но' },
-      { ...filled, translation: 'выпивать' },
-    ]);
-  });
-
   test('a new example takes the place of a blank one, otherwise goes last', () => {
     // arrange
     const added = {
@@ -173,24 +167,12 @@ describe('doneText', () => {
       doneText('fill', typed, applyAnswer('fill', typed, answer)),
       doneText('fill', filled, filled),
       doneText('update', filled, filled),
-      doneText('transcription', typed, filled),
-      doneText('transcription', filled, filled),
-      doneText('translation', typed, filled),
-      doneText('translation', filled, filled),
+      doneText('fill', { ...typed, term: '' }, filled),
       doneText('example', filled, filled),
     ];
 
     // assert
-    expect(res).toEqual([
-      'έπινα → πίνω',
-      'Fields filled',
-      'Card updated',
-      'Transcription added',
-      'Transcription updated',
-      'Translation added',
-      'Translation updated',
-      'Example added',
-    ]);
+    expect(res).toEqual(['έπινα → πίνω', 'Fields filled', 'Card updated', 'Fields filled', 'Example added']);
   });
 });
 

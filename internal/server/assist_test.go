@@ -68,6 +68,26 @@ func TestAssistFillsTheCardWithTheUsersOwnWordsAsSamples(t *testing.T) {
 	assert.Equal(t, []assist.Sample{{Term: "η πόρτα", Translation: "x"}}, sent.UserWords)
 }
 
+func TestAssistFindsTheTermOfATranslation(t *testing.T) {
+	// arrange
+	option, prompts := withAssist(t, http.StatusOK, `{"term": "το σπίτι"}`)
+	ts := newTestServer(t, option)
+	s := ts.login(alice)
+
+	// act
+	rec := ts.call(s, http.MethodPost, "/api/assist", `{"lang": "el", "translation": "дом", "want": ["term"]}`)
+
+	// assert
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	assert.Equal(t, assist.Card{Term: "το σπίτι"}, decode[assist.Card](t, rec))
+	require.Len(t, *prompts, 1)
+	var sent struct {
+		Card assist.Card `json:"card"`
+	}
+	require.NoError(t, json.Unmarshal([]byte((*prompts)[0]), &sent))
+	assert.Equal(t, assist.Card{Translation: "дом"}, sent.Card)
+}
+
 func TestAssistAnswersBadGatewayWhenTheServiceFails(t *testing.T) {
 	// arrange
 	option, _ := withAssist(t, http.StatusInternalServerError, "")
@@ -89,7 +109,7 @@ func TestAssistChecksTheRequest(t *testing.T) {
 		field string
 	}{
 		{name: "no language", body: `{"term": "σπίτι", "want": ["term"]}`, field: "lang"},
-		{name: "no term", body: `{"lang": "el", "term": " ", "want": ["term"]}`, field: "term"},
+		{name: "no term and no translation", body: `{"lang": "el", "term": " ", "translation": " ", "want": ["term"]}`, field: "term"},
 		{name: "nothing wanted", body: `{"lang": "el", "term": "σπίτι", "want": []}`, field: "want"},
 		{name: "unknown field", body: `{"lang": "el", "term": "σπίτι", "want": ["picture"]}`, field: "want"},
 	}

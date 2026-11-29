@@ -323,9 +323,10 @@ The word form then gets buttons that send the card to this service through the
 Recall server. The main button in the word field puts the word in its
 dictionary form (`έπινα` becomes `πίνω`, `σπίτι` becomes `το σπίτι`) and fills
 in the empty fields: the transcription, the translation and two or three
-examples. A button in the transcription and the translation field writes that
-field again, and the button next to New example adds one example. The key stays
-on the server; the browser never sees it.
+examples. With only a translation typed in, it finds the word for it (`дом`
+gives `το σπίτι`) and fills in the rest. To write a field again, clear it and
+press the main button. The button next to New example adds one example. The key
+stays on the server; the browser never sees it.
 
 Each request sends the service the card, the names of its categories, the
 language you speak (Settings -> I speak), and up to 10 of your words, words of
