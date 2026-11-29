@@ -51,6 +51,9 @@ the link names.
   and `testdata/actions.json`. If you changed a rule in one language, change it
   in the other and regenerate the fixtures (`go test ./internal/srs -update`).
   [ADR 2](docs/adr/0002-review-steps.md)
+- A Greek transcription is Russian letters by fixed rules (θ = ф, δ = з),
+  written by hand, never by a script.
+  [ADR 13](docs/adr/0013-greek-transcription-in-russian-letters.md)
 - Colors only from the themes in `internal/theme/themes/` (`--recall-*`
   variables), hover only inside `@media (hover: hover)`. One column 430 px wide
   on any screen, no breakpoints.
