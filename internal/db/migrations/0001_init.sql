@@ -3,6 +3,7 @@ INSERT INTO meta (key, value) VALUES ('rev', 0), ('min_rev', 0);
 
 CREATE TABLE user_settings (
   user_name          TEXT PRIMARY KEY,
+  native_lang        TEXT NOT NULL DEFAULT 'ru',
   new_side_first     TEXT NOT NULL DEFAULT 'target',
   review_both_ways   INTEGER NOT NULL DEFAULT 1,
   daily_goal         INTEGER NOT NULL DEFAULT 10,

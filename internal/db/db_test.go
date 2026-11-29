@@ -176,6 +176,41 @@ func TestNewerSchemaIsRefused(t *testing.T) {
 	require.ErrorContains(t, err, "newer than this binary")
 }
 
+func TestNativeLangIsDroppedAndTheSettingsStay(t *testing.T) {
+	// arrange
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "recall.db")
+	w, err := sql.Open("sqlite", dsn(path, "_txlock=immediate"))
+	require.NoError(t, err)
+	d := &DB{W: w, path: path}
+	defer d.Close(ctx)
+	all, err := migrations()
+	require.NoError(t, err)
+	require.NoError(t, d.migrateWith(ctx, all[:1]))
+	_, err = w.ExecContext(ctx, `INSERT INTO user_settings (user_name, native_lang, daily_goal, rev) VALUES ('marina', 'ru', 15, 7)`)
+	require.NoError(t, err)
+
+	// act
+	err = d.migrateWith(ctx, all[:2])
+
+	// assert
+	require.NoError(t, err)
+	var columns []string
+	rows, err := w.QueryContext(ctx, "SELECT name FROM pragma_table_info('user_settings') ORDER BY cid")
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		require.NoError(t, rows.Scan(&name))
+		columns = append(columns, name)
+	}
+	assert.Equal(t, []string{"user_name", "new_side_first", "review_both_ways", "daily_goal", "mastered_days",
+		"show_transcription", "auto_pronounce", "speech_rate", "rev"}, columns)
+	var goal, rev int
+	require.NoError(t, w.QueryRowContext(ctx, "SELECT daily_goal, rev FROM user_settings WHERE user_name = 'marina'").Scan(&goal, &rev))
+	assert.Equal(t, [2]int{15, 7}, [2]int{goal, rev})
+}
+
 func TestBackupOpensWithTheData(t *testing.T) {
 	// arrange
 	d := openTemp(t)
