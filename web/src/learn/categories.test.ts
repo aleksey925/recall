@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { category, word } from '../offline/testdata';
 
-import { byLang, categoriesOf, categoryNames, compareCategories, usableLang } from './categories';
+import { byLang, categoriesOf, categoryNames, compareCategories, ownFirst, usableLang } from './categories';
 
 describe('byLang', () => {
   it('groups categories by language and keeps their order', () => {
@@ -17,6 +17,33 @@ describe('byLang', () => {
       ['el', [list[0], list[2]]],
       ['en', [list[1]]],
     ]);
+  });
+});
+
+describe('ownFirst', () => {
+  it('puts own categories before the built-in ones and keeps their order', () => {
+    // arrange
+    const list = [category(1, { library: true }), category(2), category(3, { library: true }), category(4)];
+
+    // act
+    const got = ownFirst(list);
+
+    // assert
+    expect(got).toEqual([
+      [list[1], list[3]],
+      [list[0], list[2]],
+    ]);
+  });
+
+  it('leaves out an empty part', () => {
+    // arrange
+    const list = [category(1, { library: true })];
+
+    // act
+    const got = ownFirst(list);
+
+    // assert
+    expect(got).toEqual([list]);
   });
 });
 

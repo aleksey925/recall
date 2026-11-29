@@ -19,6 +19,7 @@ export interface Category {
   name: string;
   lang: string;
   icon: string | null;
+  library: boolean;
   created_at: number;
   updated_at: number;
   rev: number;

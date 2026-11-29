@@ -56,3 +56,24 @@ func TestSyncLibraryLeavesAnUnchangedCategory(t *testing.T) {
 	got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.categoryRow(first.ID) })
 	assert.Equal(t, first, got)
 }
+
+func TestSnapshotTellsTheLibraryCopiesFromOwnCategories(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	base := mkBase(t, s, "Basics", "el")
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+	})
+	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
+	own := mkCategory(t, s, alice, "Mine", "el")
+
+	// act
+	snap := snapshot(t, s, alice, -1)
+
+	// assert
+	got := map[string]bool{}
+	for _, row := range snap.Categories {
+		got[row.Name] = row.Library
+	}
+	assert.Equal(t, map[string]bool{base.Name: true, own.Name: false}, got)
+}

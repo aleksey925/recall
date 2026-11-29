@@ -16,7 +16,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   library (README, Built-in categories) are own ones: each person has a copy of
   them, the same as any category made by hand.
 - Categories inside a language are in alphabetical order (the same as on screen
-  02).
+  02), the ones made by hand first. The copies of the library stand below them
+  in a card of their own, with "Built-in" above it; a language with only one
+  kind has one card and no "Built-in". The server marks a copy of the library
+  with `library` in the category.
 - A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
   characters of the first word of the name when there is no icon; "N words";
   the progress on the right for every category, `textFaint` at 0%, `accentText`

@@ -24,6 +24,7 @@ type Category struct {
 	Name      string  `json:"name"`
 	Lang      string  `json:"lang"`
 	Icon      *string `json:"icon"`
+	Library   bool    `json:"library"`
 	CreatedAt int64   `json:"created_at"`
 	UpdatedAt int64   `json:"updated_at"`
 	Rev       int64   `json:"rev"`
@@ -32,7 +33,7 @@ type Category struct {
 
 func (c Category) OwnedBy(user string) bool { return c.Owner != nil && *c.Owner == user }
 
-const categoryColumns = "id, owner, name, lang, icon, created_at, updated_at, deleted_at, rev"
+const categoryColumns = "id, owner, name, lang, icon, template_id IS NOT NULL, created_at, updated_at, deleted_at, rev"
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -40,7 +41,7 @@ func scanCategory(row scanner) (Category, error) {
 	var c Category
 	var owner, icon sql.NullString
 	var deletedAt sql.NullInt64
-	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon,
+	if err := row.Scan(&c.ID, &owner, &c.Name, &c.Lang, &icon, &c.Library,
 		&c.CreatedAt, &c.UpdatedAt, &deletedAt, &c.Rev); err != nil {
 		return Category{}, err
 	}

@@ -149,11 +149,13 @@ export function Vocabulary() {
         </Row>
       </Group>
       {byLang(shown).map(([code, list]) => (
-        <LangSection key={code} lang={code} aside={<CategoryCount count={list.length} />}>
-          {list.map((c) => (
-            <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} onMenu={() => setMenu(c.id)} testId="category-row" />
-          ))}
-        </LangSection>
+        <LangSection
+          key={code}
+          lang={code}
+          aside={<CategoryCount count={list.length} />}
+          list={list}
+          row={(c) => <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} onMenu={() => setMenu(c.id)} testId="category-row" />}
+        />
       ))}
       {shown.length === 0 && <p className={ui.empty}>No categories yet</p>}
       <button type="button" className={ui.fab} disabled={!online} onClick={() => navigate('/words/new')} data-testid="add-word">

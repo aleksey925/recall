@@ -8,6 +8,10 @@ export function byLang(list: readonly Category[]): [string, Category[]][] {
   return [...res.entries()];
 }
 
+export function ownFirst(list: readonly Category[]): Category[][] {
+  return [list.filter((c) => !c.library), list.filter((c) => c.library)].filter((part) => part.length > 0);
+}
+
 export function usableLang(lang: string, langs: readonly string[]): string {
   return langs.includes(lang) ? lang : '';
 }

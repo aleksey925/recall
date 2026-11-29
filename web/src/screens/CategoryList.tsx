@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
-import { compareCategories, wordCount } from '../learn/categories';
+import { compareCategories, ownFirst, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
 import { useCategories, useLocal } from '../offline/hooks';
@@ -29,12 +29,21 @@ function percentClass(percent: number): string | undefined {
   return percent === 100 ? `${s.percent} ${s.percentDone}` : s.percent;
 }
 
-export function LangSection({ lang, aside, children }: { lang: string; aside: ReactNode; children: ReactNode }) {
+interface LangSectionProps {
+  lang: string;
+  aside: ReactNode;
+  list: readonly Category[];
+  row: (category: Category) => ReactNode;
+}
+
+export function LangSection({ lang, aside, list, row }: LangSectionProps) {
+  const [first = [], library] = ownFirst(list);
   return (
     <section data-testid="lang-section">
       <Group label={langName(lang)} aside={aside}>
-        {children}
+        {first.map(row)}
       </Group>
+      {library !== undefined && <Group label="Built-in">{library.map(row)}</Group>}
     </section>
   );
 }

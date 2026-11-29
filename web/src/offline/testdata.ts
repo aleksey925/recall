@@ -5,7 +5,7 @@ import { defaultSettings } from './copy';
 export const settings: Settings = { ...defaultSettings, rev: 1 };
 
 export function category(id: number, patch: Partial<Category> = {}): Category {
-  return { id, name: `C${id}`, lang: 'el', icon: null, created_at: 1, updated_at: 1, rev: 1, ...patch };
+  return { id, name: `C${id}`, lang: 'el', icon: null, library: false, created_at: 1, updated_at: 1, rev: 1, ...patch };
 }
 
 export function word(id: number, categoryId: number, patch: Partial<Word> = {}): Word {

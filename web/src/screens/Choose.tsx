@@ -54,8 +54,8 @@ export function Choose() {
                 {allOn ? 'Deselect all' : 'Select all'}
               </button>
             }
-          >
-            {list.map((category) => {
+            list={list}
+            row={(category) => {
               const on = state.study.has(category.id);
               return (
                 <CategoryRow
@@ -70,8 +70,8 @@ export function Choose() {
                   testId="choose-row"
                 />
               );
-            })}
-          </LangSection>
+            }}
+          />
         );
       })}
       {all.length === 0 && <p className={ui.empty}>No categories yet. Add one in Vocabulary.</p>}
