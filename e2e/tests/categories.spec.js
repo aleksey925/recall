@@ -85,7 +85,7 @@ test('a category from the library is turned on and off in Choose categories', as
     await expect(box).toHaveAttribute('aria-checked', 'false');
 });
 
-test('Deselect all and Select all turn every category of a language off and on', async ({page}, info) => {
+test('Deselect all and Select all turn every category of a card off and on', async ({page}, info) => {
     // arrange
     const lang = info.project.name === 'iphone' ? 'sv' : 'fi';
     await signIn(page);
@@ -95,7 +95,7 @@ test('Deselect all and Select all turn every category of a language off and on',
     await page.getByTestId('filter-lang').click();
     await page.getByTestId(`lang-${lang}`).click();
     const boxes = page.getByTestId('choose-row').getByRole('checkbox');
-    const button = page.getByTestId(`select-all-${lang}`);
+    const button = page.getByTestId(`select-all-own-${lang}`);
     await expect(boxes).toHaveCount(2);
 
     // act & assert
@@ -107,4 +107,26 @@ test('Deselect all and Select all turn every category of a language off and on',
     await button.click();
     await expect(boxes.nth(0)).toHaveAttribute('aria-checked', 'true');
     await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'true');
+});
+
+test('Select all on the own card leaves the built-in card of the same language as it was', async ({page}, info) => {
+    // arrange
+    const lang = info.project.name === 'iphone' ? 'sk' : 'hr';
+    await signIn(page);
+    await seedCategory(page, `Own ${info.project.name}`, [], lang);
+    await page.goto('/choose');
+    await page.getByTestId('filter-lang').click();
+    await page.getByTestId(`lang-${lang}`).click();
+    const builtIn = page.getByTestId('library-section').getByTestId('choose-row').getByRole('checkbox');
+    await expect(builtIn).toHaveCount(1);
+    const before = await builtIn.getAttribute('aria-checked');
+    const button = page.getByTestId(`select-all-own-${lang}`);
+    await expect(button).toHaveText('Deselect all');
+
+    // act
+    await button.click();
+
+    // assert
+    await expect(button).toHaveText('Select all');
+    await expect(builtIn).toHaveAttribute('aria-checked', before);
 });

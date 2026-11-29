@@ -356,7 +356,7 @@ test('the language filter goes back to all languages, and a language card has it
     // assert
     await expect(page.getByTestId('filter-lang')).toContainText('All languages');
     await expect(page.getByTestId('lang-section').filter({hasText: language})).toBeVisible();
-    await expect(page.getByTestId('lang-section').filter({hasText: 'Greek'}).first()).toBeVisible();
+    await expect(page.getByTestId('library-section').getByTestId('lang-section').filter({hasText: 'Greek'})).toBeVisible();
 });
 
 test('a new category starts with the language of the Vocabulary filter', async ({page}, info) => {

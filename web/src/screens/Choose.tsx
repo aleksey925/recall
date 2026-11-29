@@ -48,7 +48,7 @@ export function Choose() {
           const ids = list.map((x) => x.id);
           const allOn = ids.every((id) => state.study.has(id));
           return (
-            <button type="button" className={c.selectAll} onClick={() => setAll(ids, !allOn)} data-testid={`select-all-${list[0]?.lang}`}>
+            <button type="button" className={c.selectAll} onClick={() => setAll(ids, !allOn)} data-testid={`select-all-${list[0]?.library === true ? 'library' : 'own'}-${list[0]?.lang}`}>
               {allOn ? 'Deselect all' : 'Select all'}
             </button>
           );
