@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client';
 import { applyPlan, formatNote, makePlan, maxImportBytes, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
 import type { Word } from '../api/types';
-import { vocab } from '../api/vocab';
+import { undoOf } from '../api/vocab';
 import { categoryNames } from '../learn/categories';
 import { langName } from '../langs';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
@@ -248,10 +248,9 @@ export function Import() {
         start_learning: startLearning,
       });
       const { added, used, updated } = res.summary;
-      const undoId = res.undo_id;
       await leave(res.summary.category_id);
       toast(`Imported ${added} new${used > 0 ? `, ${used} existing` : ''}${updated > 0 ? `, updated ${updated}` : ''}`, {
-        undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId),
+        undo: undoOf(session, res.undo_id),
       });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'plan_expired') {
@@ -408,7 +407,7 @@ export function Import() {
                 key={row.line}
                 type="button"
                 className={on ? s.row : `${s.row} ${s.rowOff}`}
-                onClick={() => !disabled && toggle(row.line)}
+                onClick={() => toggle(row.line)}
                 disabled={disabled}
                 data-testid="import-row"
                 data-status={row.status}
@@ -517,7 +516,17 @@ export function Import() {
             .csv, .tsv or .txt<span className={s.dropHint}>, or drop it here</span>
           </span>
         </span>
-        <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden disabled={!online || busy} onChange={(e) => choose(e.target.files?.[0])} data-testid="import-file" />
+        <input
+          type="file"
+          accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+          hidden
+          disabled={!online || busy}
+          onChange={(e) => {
+            choose(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+          data-testid="import-file"
+        />
       </label>
       <Group label="Save words to">
         <Row

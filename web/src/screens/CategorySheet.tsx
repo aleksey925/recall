@@ -6,7 +6,6 @@ import { vocab } from '../api/vocab';
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
 import { type CategoryIcon, defaultIcon, iconGroups, searchIcons, suggestIcons } from '../icons/icons';
-import { recall, remember } from '../learn/categories';
 import { langName, languages } from '../langs';
 import { useOnline, useSession } from '../offline/hooks';
 import { LangChip, SheetHeader } from '../shell/Bits';
@@ -14,6 +13,7 @@ import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
 import ui from '../shell/ui.module.css';
+import { recall, remember } from '../storage';
 
 import c from './categorySheet.module.css';
 

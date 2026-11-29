@@ -2,7 +2,7 @@ import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { recall, remember, usableLang } from '../learn/categories';
+import { usableLang } from '../learn/categories';
 import { useOnline } from '../offline/hooks';
 import { maxQuery } from '../search/search';
 import { OfflineNote } from '../shell/Bits';
@@ -10,6 +10,7 @@ import { Group, Header, Row, Title } from '../shell/List';
 import { historyIndex } from '../shell/nav';
 import { planMotion } from '../shell/screenMotion';
 import ui from '../shell/ui.module.css';
+import { recall, remember } from '../storage';
 import { t } from '../strings';
 
 import { CategoryCount, CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';

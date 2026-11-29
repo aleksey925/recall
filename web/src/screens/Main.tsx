@@ -43,7 +43,7 @@ export function Main() {
   const learned = useMemo(() => learnedToday(state), [state, tick]);
   const review = useMemo(() => dueWordCount(state), [state, tick]);
   const { all } = useSortedCategories();
-  const chosenList = useMemo(() => all.filter((c) => state.study.has(c.id)), [all, state.study, state.version]);
+  const chosenList = useMemo(() => all.filter((c) => state.study.has(c.id)), [all, state.study]);
   const chosen = chosenList.length;
   const empty = chosen === 0;
   const to = (mode: string) => (empty ? '/choose' : `/study/${mode}`);

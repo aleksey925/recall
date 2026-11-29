@@ -50,6 +50,10 @@ export function applyUpdate(): void {
   if (waiting === null) {
     return;
   }
+  if (waiting.state !== 'installed') {
+    window.location.reload();
+    return;
+  }
   navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
   waiting.postMessage(skipWaitingMessage);
 }

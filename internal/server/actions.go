@@ -72,8 +72,8 @@ type txWorld struct {
 }
 
 func (w txWorld) WordExists(id int64) bool {
-	_, err := w.tx.OwnWord(w.user, id)
-	return err == nil
+	ok, err := w.tx.WordExists(w.user, id)
+	return err == nil && ok
 }
 
 func (w txWorld) CategoryExists(id int64) bool {
@@ -141,10 +141,7 @@ func loadState(tx *store.Tx, user string, a srs.Action, world txWorld) (*srs.Sta
 			return nil, err
 		}
 		for _, c := range cards {
-			state.Cards[srs.CardKey(c.WordID, c.Direction)] = srs.Card{
-				WordID: c.WordID, Direction: c.Direction, State: c.State, Priority: c.Priority, DueAt: c.DueAt,
-				Ease: c.Ease, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview, LearnedAt: c.LearnedAt,
-			}
+			state.Cards[srs.CardKey(c.WordID, c.Direction)] = c.Card
 		}
 	}
 	for _, categoryID := range categories {
@@ -165,11 +162,7 @@ func saveChange(tx *store.Tx, user string, change srs.Change) error {
 		if ch.After == nil {
 			err = tx.DeleteCard(user, ch.WordID, ch.Direction)
 		} else {
-			c := ch.After
-			err = tx.PutCard(user, store.Card{
-				WordID: c.WordID, Direction: c.Direction, State: c.State, Priority: c.Priority, DueAt: c.DueAt,
-				Ease: c.Ease, Reps: c.Reps, Lapses: c.Lapses, LastReview: c.LastReview, LearnedAt: c.LearnedAt,
-			})
+			err = tx.PutCard(user, store.Card{Card: *ch.After})
 		}
 		if err != nil {
 			return err

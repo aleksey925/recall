@@ -5,12 +5,13 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import type { Word } from '../api/types';
 import { IconMark } from '../icons/IconTile';
 import { langName } from '../langs';
-import { recall, remember } from '../learn/categories';
+import { categoryWords } from '../learn/categories';
 import { wordStatus } from '../learn/status';
 import { useLocal, useOnline } from '../offline/hooks';
 import { BackHeader, OfflineNote } from '../shell/Bits';
 import { Group, Row, WordRow } from '../shell/List';
 import ui from '../shell/ui.module.css';
+import { recall, remember } from '../storage';
 import { speech } from '../tts/speech';
 import { useCanSpeak } from '../tts/useVoices';
 
@@ -32,10 +33,7 @@ export function CategoryScreen() {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const category = state.categories.get(id);
-  const words = useMemo(
-    () => (state.wordsByCategory.get(id) ?? []).map((wid) => state.words.get(wid)).filter((w): w is Word => w !== undefined),
-    [state.wordsByCategory, state.words, id],
-  );
+  const words = useMemo(() => categoryWords(state, id), [state.wordsByCategory, state.words, id]);
   if (category === undefined) {
     return <Navigate to="/vocabulary" replace />;
   }

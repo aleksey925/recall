@@ -6,7 +6,6 @@ import type { Change, Progress } from '../srs/apply';
 import type { StoredRows } from './db';
 
 export interface LocalState {
-  version: number;
   rev: number | null;
   settings: Settings;
   categories: Map<number, Category>;
@@ -40,11 +39,11 @@ export class LocalCopy {
   private readonly history = new Map<string, Change>();
   private current: LocalState;
   private readonly applier: Applier;
+  private indexed: Map<number, Word> | null = null;
 
   constructor(applier: Applier) {
     this.applier = applier;
     this.current = {
-      version: 0,
       rev: null,
       settings: defaultSettings,
       categories: new Map(),
@@ -121,6 +120,12 @@ export class LocalCopy {
 
   private mergeRows(snap: Snapshot): void {
     const s = this.current;
+    if (snap.categories.length > 0) {
+      s.categories = new Map(s.categories);
+    }
+    if (snap.words.length > 0) {
+      s.words = new Map(s.words);
+    }
     for (const row of snap.categories) {
       if (isDeleted(row)) {
         s.categories.delete(row.id as number);
@@ -169,18 +174,10 @@ export class LocalCopy {
 
   private rebuild(): void {
     const s = this.current;
-    const byCategory = new Map<number, number[]>();
-    for (const word of s.words.values()) {
-      for (const categoryId of word.categories) {
-        const list = byCategory.get(categoryId);
-        if (list === undefined) {
-          byCategory.set(categoryId, [word.id]);
-        } else {
-          list.push(word.id);
-        }
-      }
+    if (s.words !== this.indexed) {
+      s.wordsByCategory = indexByCategory(s.words);
+      this.indexed = s.words;
     }
-    s.wordsByCategory = byCategory;
     const progress = { cards: new Map(this.baseCards), study: new Map(this.baseStudy) };
     for (const action of s.queue) {
       this.record(action, this.applier(progress, action, s, this.history));
@@ -191,9 +188,24 @@ export class LocalCopy {
   }
 
   private changed(): void {
-    this.current = { ...this.current, version: this.current.version + 1 };
+    this.current = { ...this.current };
     for (const listener of this.listeners) {
       listener();
     }
   }
+}
+
+function indexByCategory(words: Map<number, Word>): Map<number, number[]> {
+  const byCategory = new Map<number, number[]>();
+  for (const word of words.values()) {
+    for (const categoryId of word.categories) {
+      const list = byCategory.get(categoryId);
+      if (list === undefined) {
+        byCategory.set(categoryId, [word.id]);
+      } else {
+        list.push(word.id);
+      }
+    }
+  }
+  return byCategory;
 }

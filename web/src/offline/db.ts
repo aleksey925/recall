@@ -3,7 +3,7 @@ import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openD
 import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { isDeleted } from '../api/types';
 
-export const schemaVersion = 3;
+const schemaVersion = 3;
 
 type QueuedAction = Action & { seq?: number };
 

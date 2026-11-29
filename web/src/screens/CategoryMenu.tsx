@@ -3,11 +3,10 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { exportCategory } from '../api/importing';
-import { vocab, type WriteResult } from '../api/vocab';
-import type { Word } from '../api/types';
+import { undoOf, vocab, type WriteResult } from '../api/vocab';
 import { IconMark } from '../icons/IconTile';
 import { langName } from '../langs';
-import { categoriesOf, wordCount } from '../learn/categories';
+import { categoriesOf, categoryWords, wordCount } from '../learn/categories';
 import { wordCards } from '../learn/status';
 import { useLocal, useOnline, useSession } from '../offline/hooks';
 import { confirm } from '../shell/confirm';
@@ -31,11 +30,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     setKept(categoryId);
   }
   const category = kept === null ? undefined : state.categories.get(kept);
-  const words = useMemo(
-    () =>
-      kept === null ? [] : (state.wordsByCategory.get(kept) ?? []).map((wid) => state.words.get(wid)).filter((w): w is Word => w !== undefined),
-    [state.wordsByCategory, state.words, kept],
-  );
+  const words = useMemo(() => (kept === null ? [] : categoryWords(state, kept)), [state.wordsByCategory, state.words, kept]);
   if (category === undefined) {
     return null;
   }
@@ -52,8 +47,7 @@ export function CategoryMenu({ categoryId, onClose }: { categoryId: number | nul
     }
   };
   const undoToast = (text: string, res: WriteResult) => {
-    const undoId = res.undo_id;
-    toast(text, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+    toast(text, { undo: undoOf(session, res.undo_id) });
   };
 
   const resetProgress = () =>

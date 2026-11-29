@@ -19,7 +19,7 @@ import {
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-import { imageURL, vocab } from '../api/vocab';
+import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
@@ -422,9 +422,10 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     try {
       const res = await vocab.deleteWord(session, item.wordId, category.id);
       deck.answered.add(itemKey(item));
-      advance();
-      const undoId = res.undo_id;
-      toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+      if (session.copy.state.words.has(item.wordId)) {
+        advance();
+      }
+      toast('Word deleted', { undo: undoOf(session, res.undo_id) });
     } catch (err) {
       toast(errorText(err));
     }
@@ -433,7 +434,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const tick = useDueTick(state);
   const reviewTotal = useMemo(() => dueCards(state).length, [state, tick]);
   const dueWords = useMemo(() => dueWordCount(state), [state, tick]);
-  const learned = useMemo(() => learnedToday(state), [state]);
+  const learned = useMemo(() => learnedToday(state), [state, tick]);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
@@ -530,9 +531,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
           {word !== undefined && (
             <Row icon={<PencilSimple size={22} weight="light" />} disabled={!online} onClick={() => {
               setMenu(false);
-              if (word !== undefined) {
-                navigate(`/words/${word.id}/edit`);
-              }
+              navigate(`/words/${word.id}/edit`);
             }}>
               Edit
             </Row>

@@ -2,11 +2,12 @@ import { Check } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import { act } from '../learn/act';
-import { recall, remember, usableLang } from '../learn/categories';
+import { usableLang } from '../learn/categories';
 import { useLocal, useSession } from '../offline/hooks';
 import { SheetHeader } from '../shell/Bits';
 import { useBack, useSheetClose } from '../shell/nav';
 import ui from '../shell/ui.module.css';
+import { recall, remember } from '../storage';
 
 import { CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
 import c from './choose.module.css';

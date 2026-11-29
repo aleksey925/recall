@@ -53,6 +53,10 @@ export const vocab = {
   },
 };
 
+export function undoOf(session: Session, undoId: string | undefined): (() => Promise<WriteResult>) | undefined {
+  return undoId === undefined ? undefined : () => vocab.undo(session, undoId);
+}
+
 export function imageURL(id: number): string {
   return `/api/images/${id}`;
 }

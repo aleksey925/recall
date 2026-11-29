@@ -1,5 +1,6 @@
 import { ApiError, getMe, getSnapshot, setCsrf } from '../api/client';
 import { applyAction } from '../srs/actions';
+import { forget, recall, remember } from '../storage';
 
 import { LocalCopy } from './copy';
 import { applySnapshot, type CopyDB, getMeta, openCopy, readAll, removeCopy, setMeta } from './db';
@@ -13,22 +14,6 @@ export interface Session {
   db: CopyDB;
   copy: LocalCopy;
   sync: Sync;
-}
-
-function lastUser(): string | null {
-  try {
-    return localStorage.getItem(userKey);
-  } catch {
-    return null;
-  }
-}
-
-function rememberUser(user: string): void {
-  try {
-    localStorage.setItem(userKey, user);
-  } catch {
-    return;
-  }
 }
 
 export function goToLogin(): void {
@@ -67,7 +52,7 @@ async function checkUser(session: Session): Promise<boolean> {
   try {
     const me = await getMe();
     if (me.user !== session.user) {
-      rememberUser(me.user);
+      remember(userKey, me.user);
       window.location.reload();
       return false;
     }
@@ -84,8 +69,8 @@ async function checkUser(session: Session): Promise<boolean> {
 }
 
 export async function startSession(onLoading: () => void): Promise<Session | null> {
-  const last = lastUser();
-  if (last !== null) {
+  const last = recall(userKey, '');
+  if (last !== '') {
     const session = await open(last);
     if (session.copy.state.rev !== null) {
       void checkUser(session).then((same) => same && session.sync.start());
@@ -108,7 +93,7 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
     }
     throw error;
   }
-  rememberUser(me.user);
+  remember(userKey, me.user);
   setCsrf(me.csrf);
   const session = await open(me.user);
   await setMeta(session.db, 'csrf', me.csrf);
@@ -122,18 +107,10 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   return session;
 }
 
-function forgetUser(): void {
-  try {
-    localStorage.removeItem(userKey);
-  } catch {
-    return;
-  }
-}
-
 export async function endSession(session: Session): Promise<void> {
   session.sync.stop();
   session.db.close();
-  forgetUser();
+  forget(userKey);
   await removeCopy(session.user);
   await markSignedIn(false);
   if (typeof caches !== 'undefined') {

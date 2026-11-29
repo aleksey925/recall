@@ -1,6 +1,8 @@
 import dark from '../../internal/theme/themes/dark.json';
 import light from '../../internal/theme/themes/light.json';
 
+import { forget, recall, remember } from './storage';
+
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 export type Scheme = 'light' | 'dark';
 
@@ -14,12 +16,8 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 
 export function themeChoice(): ThemeChoice {
-  try {
-    const value = localStorage.getItem(themeKey);
-    return value === 'light' || value === 'dark' ? value : 'auto';
-  } catch {
-    return 'auto';
-  }
+  const value = recall(themeKey, 'auto');
+  return value === 'light' || value === 'dark' ? value : 'auto';
 }
 
 export function resolvedScheme(choice: ThemeChoice = themeChoice()): Scheme {
@@ -58,17 +56,12 @@ export function applyTheme(choice: ThemeChoice): void {
 }
 
 export function setThemeChoice(choice: ThemeChoice): void {
-  try {
-    if (choice === 'auto') {
-      localStorage.removeItem(themeKey);
-    } else {
-      localStorage.setItem(themeKey, choice);
-    }
-  } catch {
-    return;
-  } finally {
-    applyTheme(choice);
+  if (choice === 'auto') {
+    forget(themeKey);
+  } else {
+    remember(themeKey, choice);
   }
+  applyTheme(choice);
 }
 
 export function subscribeTheme(listener: Listener): () => void {

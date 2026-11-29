@@ -29,7 +29,7 @@ func newTestService(t *testing.T, users ...string) (*Service, *clock) {
 	})
 	require.NoError(t, err)
 	c := &clock{now: start}
-	svc.SetClock(func() time.Time { return c.now })
+	svc.now = func() time.Time { return c.now }
 	return svc, c
 }
 

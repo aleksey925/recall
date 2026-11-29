@@ -3,6 +3,7 @@ package store
 import (
 	"testing"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -155,7 +156,7 @@ func TestDeleteCategoryCascades(t *testing.T) {
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w1 := mkWord(t, s, alice, c.ID, "μπορώ")
 	w2 := mkWord(t, s, alice, c.ID, "θέλω")
-	putCard(t, s, alice, w1.ID, Forward)
+	putCard(t, s, alice, w1.ID, srs.Forward)
 
 	// act
 	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteCategory(alice, c.ID) })
@@ -165,7 +166,7 @@ func TestDeleteCategoryCascades(t *testing.T) {
 		CategoryID:   c.ID,
 		Links:        []Link{{WordID: w1.ID, CategoryID: c.ID}, {WordID: w2.ID, CategoryID: c.ID}},
 		Words:        []int64{w1.ID, w2.ID},
-		Cards:        []CardKey{{WordID: w1.ID, Direction: Forward}},
+		Cards:        []CardKey{{WordID: w1.ID, Direction: srs.Forward}},
 		StudyAddedAt: new(testNow.Unix()),
 	}, removed)
 	err := txErr(s, func(tx *Tx) error { _, readErr := tx.OwnCategory(alice, c.ID); return readErr })
@@ -243,7 +244,7 @@ func TestCopyOwnCategoryHoldsTheSameWords(t *testing.T) {
 	src := mkCategory(t, s, bob, "Verbs", "el")
 	w := mkWord(t, s, bob, src.ID, "μπορώ")
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.StudyAdd(bob, src.ID, 77) }))
-	putCard(t, s, bob, w.ID, Forward)
+	putCard(t, s, bob, w.ID, srs.Forward)
 	before := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(bob, w.ID) })
 
 	// act

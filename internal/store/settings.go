@@ -1,7 +1,6 @@
 package store
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -49,19 +48,12 @@ func scanSettings(row scanner) (Settings, error) {
 	return s, err
 }
 
-func (s *Store) Settings(ctx context.Context, user string) (Settings, error) {
-	res, err := scanSettings(s.db.R.QueryRowContext(ctx, "SELECT "+settingsColumns+" FROM user_settings WHERE user_name = ?", user))
-	if errors.Is(err, sql.ErrNoRows) {
-		return DefaultSettings, nil
-	}
-	if err != nil {
-		return Settings{}, fmt.Errorf("read settings: %w", err)
-	}
-	return res, nil
+func (tx *Tx) Settings(user string) (Settings, error) {
+	return readSettings(tx.queryRow("SELECT "+settingsColumns+" FROM user_settings WHERE user_name = ?", user))
 }
 
-func (tx *Tx) Settings(user string) (Settings, error) {
-	res, err := scanSettings(tx.queryRow("SELECT "+settingsColumns+" FROM user_settings WHERE user_name = ?", user))
+func readSettings(row scanner) (Settings, error) {
+	res, err := scanSettings(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DefaultSettings, nil
 	}

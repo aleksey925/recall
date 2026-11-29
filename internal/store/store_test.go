@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -32,7 +33,7 @@ func newStore(t *testing.T) (*Store, *testClock) {
 	t.Cleanup(func() { _ = d.Close(context.Background()) })
 	s := New(d)
 	clock := &testClock{now: testNow}
-	s.SetClock(clock.Now)
+	s.now = clock.Now
 	return s, clock
 }
 
@@ -70,7 +71,7 @@ func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) 
 }
 
 func review(ease float64, due int64) Card {
-	return Card{State: StateReview, Ease: ease, DueAt: &due, Reps: 1}
+	return Card{State: srs.StateReview, Ease: ease, DueAt: &due, Reps: 1}
 }
 
 func putCard(t *testing.T, s *Store, user string, wordID int64, direction string) {
@@ -87,7 +88,7 @@ func TestRevGrowsByOnePerTransaction(t *testing.T) {
 	// act
 	revs := make([]int64, 0, 3)
 	for range 3 {
-		revs = append(revs, inTx(t, s, func(tx *Tx) (int64, error) { return tx.Rev(), nil }))
+		revs = append(revs, inTx(t, s, func(tx *Tx) (int64, error) { return tx.rev, nil }))
 	}
 
 	// assert
@@ -106,7 +107,7 @@ func TestRolledBackTransactionSpendsNoRev(t *testing.T) {
 		}
 		return boom
 	})
-	next := inTx(t, s, func(tx *Tx) (int64, error) { return tx.Rev(), nil })
+	next := inTx(t, s, func(tx *Tx) (int64, error) { return tx.rev, nil })
 
 	// assert
 	require.ErrorIs(t, err, boom)
@@ -124,7 +125,7 @@ func TestRowsCarryTheRevOfTheirTransaction(t *testing.T) {
 	var rev int64
 	var created Category
 	require.NoError(t, txErr(s, func(tx *Tx) error {
-		rev = tx.Rev()
+		rev = tx.rev
 		var err error
 		created, err = tx.CreateCategory(alice, "Verbs", "el", "")
 		return err

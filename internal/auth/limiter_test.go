@@ -2,7 +2,6 @@ package auth
 
 import (
 	"maps"
-
 	"slices"
 	"strconv"
 	"sync"
@@ -167,4 +166,10 @@ func TestLimiterConcurrent(t *testing.T) {
 
 	// assert
 	assert.LessOrEqual(t, lim.size(), 5)
+}
+
+func (l *limiter) size() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.entries)
 }

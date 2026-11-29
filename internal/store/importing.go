@@ -56,6 +56,7 @@ type previousWord struct {
 	Transcription string    `json:"transcription"`
 	Translation   string    `json:"translation"`
 	Examples      []Example `json:"examples"`
+	Edited        bool      `json:"edited"`
 }
 
 func (s *Store) OwnWordsInLang(ctx context.Context, user, lang string) ([]Word, error) {
@@ -176,7 +177,7 @@ func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *imp
 	if err != nil {
 		return err
 	}
-	if _, err = tx.link(id, category.ID); err != nil {
+	if _, err = tx.addLink(id, category.ID); err != nil {
 		return err
 	}
 	undo.Created = append(undo.Created, id)
@@ -211,9 +212,12 @@ func (tx *Tx) importDuplicate(existing Word, category Category, fields WordField
 	if rule == RuleUse {
 		return nil
 	}
-	undo.Previous = append(undo.Previous, previousWord{
-		ID: existing.ID, Transcription: existing.Transcription, Translation: existing.Translation, Examples: existing.Examples,
-	})
+	prev := previousWord{ID: existing.ID, Transcription: existing.Transcription, Translation: existing.Translation,
+		Examples: existing.Examples}
+	if err = tx.queryRow("SELECT edited FROM words WHERE id = ?", existing.ID).Scan(&prev.Edited); err != nil {
+		return fmt.Errorf("read edited: %w", err)
+	}
+	undo.Previous = append(undo.Previous, prev)
 	changed := next.Transcription != existing.Transcription || next.Translation != existing.Translation ||
 		!slices.Equal(next.Examples, existing.Examples)
 	_, err = tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = edited OR ?,
@@ -250,9 +254,9 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 		}
 	}
 	for _, prev := range slices.Backward(undo.Previous) {
-		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, updated_at = ?,
+		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = ?, updated_at = ?,
 			rev = ? WHERE id = ? AND deleted_at IS NULL`, prev.Transcription, prev.Translation,
-			examplesJSON(prev.Examples), tx.now, tx.rev, prev.ID); err != nil {
+			examplesJSON(prev.Examples), prev.Edited, tx.now, tx.rev, prev.ID); err != nil {
 			return err
 		}
 	}
@@ -270,13 +274,13 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 }
 
 func (s *Store) CategoryNameTaken(ctx context.Context, user, name, lang string) (bool, error) {
-	var n int
-	err := s.db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM categories
-		WHERE owner = ? AND lang = ? AND name_norm = ? AND deleted_at IS NULL`, user, lang, search.Norm(name)).Scan(&n)
-	if err != nil {
-		return false, fmt.Errorf("check name: %w", err)
-	}
-	return n > 0, nil
+	var taken bool
+	err := s.view(ctx, func(tx *Tx) error {
+		var err error
+		taken, err = tx.nameTaken(user, lang, name, 0)
+		return err
+	})
+	return taken, err
 }
 
 func (s *Store) Category(ctx context.Context, user string, id int64) (Category, error) {

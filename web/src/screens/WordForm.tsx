@@ -2,9 +2,9 @@ import { Check, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, T
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { imageURL, vocab } from '../api/vocab';
+import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
-import { categoriesOf, categoryNames, recall, remember } from '../learn/categories';
+import { categoriesOf, categoryNames } from '../learn/categories';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
@@ -17,6 +17,7 @@ import { useBack, useSheetClose } from '../shell/nav';
 import { HelpSheet, MenuSheet, Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
+import { recall, remember } from '../storage';
 
 import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
@@ -56,7 +57,7 @@ function useDuplicates(term: string, lang: string | undefined, except: number | 
       }
     }
     return res;
-  }, [key, lang, except, state.words, state.version]);
+  }, [key, lang, except, state.words]);
 }
 
 function WordForm({ word }: { word?: Word }) {
@@ -163,8 +164,7 @@ function WordForm({ word }: { word?: Word }) {
     try {
       const res = await vocab.deleteWord(session, word.id, only);
       close();
-      const undoId = res.undo_id;
-      toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+      toast('Word deleted', { undo: undoOf(session, res.undo_id) });
     } catch (err) {
       setError(errorText(err));
     }
@@ -280,7 +280,17 @@ function WordForm({ word }: { word?: Word }) {
       )}
       <label className={f.image}>
         {imageId === null ? <ImageIcon size={32} /> : <img src={imageURL(imageId)} alt="" />}
-        <input type="file" accept="image/*" hidden disabled={busy || !online} onChange={(e) => void pickImage(e.target.files?.[0])} data-testid="word-image-input" />
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          disabled={busy || !online}
+          onChange={(e) => {
+            void pickImage(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+          data-testid="word-image-input"
+        />
       </label>
       {imageId !== null && (
         <button type="button" className={`${ui.link} ${f.removePicture}`} disabled={busy} onClick={() => setImageId(null)}>

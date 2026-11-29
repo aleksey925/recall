@@ -73,8 +73,6 @@ func dsn(path string, extra ...string) string {
 	return "file:" + path + "?" + strings.Join(params, "&")
 }
 
-func (d *DB) Path() string { return d.path }
-
 func (d *DB) Close(ctx context.Context) error {
 	var errs []error
 	if _, err := d.W.ExecContext(ctx, "PRAGMA optimize"); err != nil {

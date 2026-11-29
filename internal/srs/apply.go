@@ -177,7 +177,7 @@ func (ap *applier) answer(wordID int64, direction string, got bool, at int64) bo
 	learning := !exists || c.State == StateQueued || c.State == StatePaused
 	switch {
 	case learning && got && direction == Forward:
-		c = Card{WordID: wordID, Direction: direction, State: StateReview, Ease: easeStart, LearnedAt: new(at)}
+		c = Card{WordID: wordID, Direction: direction, State: StateReview, Ease: EaseStart, LearnedAt: new(at)}
 		c.LastReview, c.DueAt = new(at), new(at+steps[0])
 		ap.setCard(wordID, direction, &c)
 		return true
@@ -203,7 +203,7 @@ func (ap *applier) answer(wordID int64, direction string, got bool, at int64) bo
 	}
 	ap.setCard(wordID, direction, &c)
 	if _, hasReverse := ap.card(wordID, Reverse); direction == Forward && ap.rules.ReviewBothWays && !hasReverse {
-		rev := Card{WordID: wordID, Direction: Reverse, State: StateReview, Ease: easeStart, DueAt: new(at + secondsPerDay)}
+		rev := Card{WordID: wordID, Direction: Reverse, State: StateReview, Ease: EaseStart, DueAt: new(at + secondsPerDay)}
 		ap.setCard(wordID, Reverse, &rev)
 	}
 	return true
@@ -213,7 +213,7 @@ func (ap *applier) known(wordID int64) bool {
 	for _, direction := range []string{Forward, Reverse} {
 		c, exists := ap.card(wordID, direction)
 		if !exists {
-			c = Card{WordID: wordID, Direction: direction, Ease: easeStart}
+			c = Card{WordID: wordID, Direction: direction, Ease: EaseStart}
 		}
 		c.State, c.DueAt = StateKnown, nil
 		ap.setCard(wordID, direction, &c)
@@ -238,7 +238,7 @@ func (ap *applier) queue(wordID int64, action string, at int64) bool {
 		return false
 	}
 	if !exists {
-		c = Card{WordID: wordID, Direction: Forward, Ease: easeStart}
+		c = Card{WordID: wordID, Direction: Forward, Ease: EaseStart}
 	}
 	switch action {
 	case ActStart:

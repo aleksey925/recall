@@ -1,7 +1,7 @@
 package srs
 
 const (
-	easeStart = 2.5
+	EaseStart = 2.5
 	easeMin   = 1.25
 	easeMax   = 4.0
 	easeUp    = 0.25

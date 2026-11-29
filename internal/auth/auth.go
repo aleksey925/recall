@@ -91,8 +91,6 @@ func NewService(cfg Config) (*Service, error) {
 	}, nil
 }
 
-func (s *Service) SetClock(now func() time.Time) { s.now = now }
-
 type userKey struct{}
 
 type sessionKey struct{}

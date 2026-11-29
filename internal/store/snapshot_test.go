@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -39,8 +40,8 @@ func TestFullSnapshotHoldsWhatTheUserCanRead(t *testing.T) {
 	f := isolationFixture(t, s)
 	mkBase(t, s, "Basics", "el")
 	bobsWord := mkWord(t, s, bob, f.bobs.ID, "δικό")
-	putCard(t, s, bob, bobsWord.ID, Forward)
-	putCard(t, s, alice, f.privateWord.ID, Forward)
+	putCard(t, s, bob, bobsWord.ID, srs.Forward)
+	putCard(t, s, alice, f.privateWord.ID, srs.Forward)
 
 	// act
 	snap := snapshot(t, s, bob, -1)
@@ -62,7 +63,7 @@ func TestDeltaSeesSoftDeletion(t *testing.T) {
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w1 := mkWord(t, s, alice, c.ID, "μπορώ")
 	w2 := mkWord(t, s, alice, c.ID, "θέλω")
-	putCard(t, s, alice, w1.ID, Forward)
+	putCard(t, s, alice, w1.ID, srs.Forward)
 	since := snapshot(t, s, alice, -1).Rev
 
 	// act
@@ -84,7 +85,7 @@ func TestDeletedRowsCarryOnlyTheirKey(t *testing.T) {
 		CategoryRow{ID: 3, Name: "x", Deleted: true},
 		WordRow{ID: 4, Term: "x", Deleted: true},
 		StudyRow{CategoryID: 5, AddedAt: 9, Deleted: true},
-		CardRow{WordID: 6, Direction: Forward, State: StateReview, Deleted: true},
+		CardRow{WordID: 6, Direction: srs.Forward, State: srs.StateReview, Deleted: true},
 	}
 
 	// act

@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
-import { byLang, compareCategories, ownFirst, wordCount } from '../learn/categories';
+import { byLang, categoryWords, compareCategories, ownFirst, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
 import { useCategories, useLocal } from '../offline/hooks';
@@ -68,7 +68,7 @@ interface RowProps {
 
 export function CategoryRow({ category, after, to, onClick, onMenu, testId }: RowProps) {
   const state = useLocal();
-  const words = (state.wordsByCategory.get(category.id) ?? []).map((id) => state.words.get(id)).filter((w) => w !== undefined);
+  const words = categoryWords(state, category.id);
   const percent = categoryProgress(words, state.cards, state.settings);
   return (
     <Row

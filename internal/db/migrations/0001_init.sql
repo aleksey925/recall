@@ -37,8 +37,8 @@ CREATE TABLE images (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   owner      TEXT NOT NULL,
   mime       TEXT NOT NULL,
-  data       BLOB NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  data       BLOB NOT NULL
 );
 
 CREATE TABLE words (
@@ -108,7 +108,7 @@ CREATE TABLE actions (
   result      TEXT NOT NULL,
   received_at INTEGER NOT NULL
 );
-CREATE INDEX actions_user ON actions(user_name);
+CREATE INDEX actions_received ON actions(received_at);
 
 CREATE TABLE undo_log (
   id         TEXT PRIMARY KEY,

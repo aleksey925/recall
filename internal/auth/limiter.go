@@ -85,12 +85,6 @@ func (l *limiter) reset(key string) {
 	delete(l.entries, key)
 }
 
-func (l *limiter) size() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.entries)
-}
-
 func (l *limiter) entry(key string, now time.Time) *limiterEntry {
 	if entry, ok := l.entries[key]; ok {
 		entry.seen = now

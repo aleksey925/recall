@@ -36,5 +36,5 @@ export function useSettings(): Settings {
 
 export function useCategories(): Category[] {
   const state = useLocal();
-  return useMemo(() => [...state.categories.values()], [state.categories, state.version]);
+  return useMemo(() => [...state.categories.values()], [state.categories]);
 }

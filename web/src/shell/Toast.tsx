@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { t } from '../strings';
@@ -58,9 +58,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, motionMs(leaveMs));
     return () => clearTimeout(timer);
   }, [leaving, item]);
-  const value = useMemo(() => show, [show]);
   return (
-    <ToastContext.Provider value={value}>
+    <ToastContext.Provider value={show}>
       {children}
       {item !== null &&
         createPortal(

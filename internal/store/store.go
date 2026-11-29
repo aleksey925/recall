@@ -37,8 +37,6 @@ func New(d *db.DB) *Store {
 	return &Store{db: d, now: time.Now}
 }
 
-func (s *Store) SetClock(now func() time.Time) { s.now = now }
-
 func (s *Store) DB() *db.DB { return s.db }
 
 type Tx struct {
@@ -47,10 +45,6 @@ type Tx struct {
 	rev int64
 	now int64
 }
-
-func (tx *Tx) Rev() int64 { return tx.rev }
-
-func (tx *Tx) Now() int64 { return tx.now }
 
 func (s *Store) Tx(ctx context.Context, fn func(*Tx) error) error {
 	sqlTx, err := s.db.W.BeginTx(ctx, nil)

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -73,7 +74,7 @@ func TestUndoDeleteWordBringsBackItsCards(t *testing.T) {
 	s, _ := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, srs.Forward)
 	id := undoOf(t, s, alice, UndoDeleteWord, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
 
 	// act
@@ -122,7 +123,7 @@ func TestUndoClearAndReset(t *testing.T) {
 	s, _ := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, srs.Forward)
 	reset := undoOf(t, s, alice, UndoResetCategory, func(tx *Tx) (Removed, error) { return tx.ResetCategoryProgress(alice, c.ID) })
 	cleared := undoOf(t, s, alice, UndoClearCategory, func(tx *Tx) (Removed, error) { return tx.ClearCategory(alice, c.ID) })
 
@@ -185,4 +186,34 @@ func TestUndoRemoveFromCategoryOfADeletedWordBringsNothingBack(t *testing.T) {
 	_, err := readWord(t, s, w.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	assert.Empty(t, wordsIn(t, s, animals.ID))
+}
+
+func TestUndoImportLeavesALibraryWordFollowingTheLibrary(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	base := mkBase(t, s, "Basics", "el")
+	key := "el/Basics.csv"
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary(key, base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+	})
+	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
+	own := mkCategory(t, s, alice, "Mine", "el")
+	copied := snapshot(t, s, alice, -1).Words[0]
+	rows := []ImportRow{{Line: 1, Fields: WordFields{Term: "νερό", Translation: "водичка"}, Rule: RuleUpdate}}
+	_, undoID := inTx2(t, s, func(tx *Tx) (ImportSummary, string, error) {
+		return tx.Import(alice, ImportTarget{CategoryID: own.ID}, rows, false)
+	})
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, undoID) }))
+
+	// assert
+	library := WordFields{Term: "νερό", Translation: "вода, водичка"}
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary(key, base.Name, base.Lang, []WordFields{library})
+	})
+	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
+	got, err := readWord(t, s, copied.ID)
+	require.NoError(t, err)
+	assert.Equal(t, library.Translation, got.Translation)
 }

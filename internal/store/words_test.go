@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -93,7 +94,7 @@ func TestCreateWordStartedByHandIsLearning(t *testing.T) {
 	cards := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
 	require.Len(t, cards, 1)
 	want := Card{
-		WordID: w.ID, Direction: Forward, State: StateQueued, Priority: clock.now.Unix(), Ease: easeStart,
+		WordID: w.ID, Direction: srs.Forward, State: srs.StateQueued, Priority: clock.now.Unix(), Ease: srs.EaseStart,
 		UpdatedAt: clock.now.Unix(), Rev: cards[0].Rev,
 	}
 	assert.Equal(t, []Card{want}, cards)
@@ -121,7 +122,7 @@ func TestWordCategoriesChangeWithinOneLanguage(t *testing.T) {
 	same := mkCategory(t, s, alice, "Other", "el")
 	english := mkCategory(t, s, alice, "English", "en")
 	w := mkWord(t, s, alice, from.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, srs.Forward)
 	fields := WordFields{Term: w.Term, Translation: w.Translation}
 
 	// act
@@ -143,8 +144,8 @@ func TestDeleteWordDropsItsCards(t *testing.T) {
 	s, _ := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
-	putCard(t, s, alice, w.ID, Reverse)
+	putCard(t, s, alice, w.ID, srs.Forward)
+	putCard(t, s, alice, w.ID, srs.Reverse)
 
 	// act
 	removed := inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
@@ -153,7 +154,7 @@ func TestDeleteWordDropsItsCards(t *testing.T) {
 	assert.Equal(t, Removed{
 		Links: []Link{{WordID: w.ID, CategoryID: c.ID}},
 		Words: []int64{w.ID},
-		Cards: []CardKey{{WordID: w.ID, Direction: Forward}, {WordID: w.ID, Direction: Reverse}},
+		Cards: []CardKey{{WordID: w.ID, Direction: srs.Forward}, {WordID: w.ID, Direction: srs.Reverse}},
 	}, removed)
 }
 
@@ -163,7 +164,7 @@ func TestCopyOwnWordPutsTheSameWordIntoTheCategory(t *testing.T) {
 	animals := mkCategory(t, s, alice, "Animals", "el")
 	pets := mkCategory(t, s, alice, "Pets", "el")
 	w := mkWord(t, s, alice, animals.ID, "γάτα")
-	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, srs.Forward)
 	before := inTx(t, s, func(tx *Tx) ([]Card, error) { return tx.Cards(alice, w.ID) })
 
 	// act
@@ -191,7 +192,7 @@ func TestDeleteWordFromOneCategory(t *testing.T) {
 		{name: "the last one deletes it", linked: false, readable: false,
 			removed: func(w Word, animals Category) Removed {
 				return Removed{Links: []Link{{WordID: w.ID, CategoryID: animals.ID}}, Words: []int64{w.ID},
-					Cards: []CardKey{{WordID: w.ID, Direction: Forward}}}
+					Cards: []CardKey{{WordID: w.ID, Direction: srs.Forward}}}
 			}},
 	}
 	for _, tt := range tests {
@@ -201,7 +202,7 @@ func TestDeleteWordFromOneCategory(t *testing.T) {
 			animals := mkCategory(t, s, alice, "Animals", "el")
 			pets := mkCategory(t, s, alice, "Pets", "el")
 			w := mkWord(t, s, alice, animals.ID, "γάτα")
-			putCard(t, s, alice, w.ID, Forward)
+			putCard(t, s, alice, w.ID, srs.Forward)
 			if tt.linked {
 				inTx(t, s, func(tx *Tx) (Word, error) { return tx.CopyWord(alice, w.ID, pets.ID) })
 			}
@@ -270,4 +271,34 @@ func TestCreateWordInTwoCategories(t *testing.T) {
 	// assert
 	assert.Equal(t, []int64{animals.ID, pets.ID}, w.Categories)
 	assert.Equal(t, []int64{w.ID}, wordsIn(t, s, pets.ID))
+}
+
+func TestWordExists(t *testing.T) {
+	tests := []struct {
+		name string
+		user string
+		gone bool
+		want bool
+	}{
+		{name: "an own word", user: alice, want: true},
+		{name: "a word of another user", user: bob, want: false},
+		{name: "a deleted word", user: alice, gone: true, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			s, _ := newStore(t)
+			c := mkCategory(t, s, alice, "Verbs", "el")
+			w := mkWord(t, s, alice, c.ID, "μπορώ")
+			if tt.gone {
+				inTx(t, s, func(tx *Tx) (Removed, error) { return tx.DeleteWord(alice, w.ID, c.ID) })
+			}
+
+			// act
+			got := inTx(t, s, func(tx *Tx) (bool, error) { return tx.WordExists(tt.user, w.ID) })
+
+			// assert
+			assert.Equal(t, tt.want, got)
+		})
+	}
 }

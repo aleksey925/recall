@@ -96,4 +96,32 @@ describe('LocalCopy', () => {
     expect(calls).toBe(1);
     expect(copy.state.wordsByCategory.get(1)).toEqual([10, 11]);
   });
+
+  test('a delta with only cards keeps the word and category maps', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1)], words: [word(10, 1)], cards: [card(10)] }));
+    const { categories, words, wordsByCategory } = copy.state;
+
+    // act
+    copy.applySnapshot(snapshot({ rev: 2, cards: [card(10, { reps: 3 })] }));
+
+    // assert
+    expect([copy.state.categories === categories, copy.state.words === words, copy.state.wordsByCategory === wordsByCategory]).toEqual([true, true, true]);
+  });
+
+  test('a delta with words gives new word maps and leaves the old ones as they were', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    copy.applySnapshot(snapshot({ rev: 1, full: true, categories: [category(1)], words: [word(10, 1)] }));
+    const { words, wordsByCategory } = copy.state;
+
+    // act
+    copy.applySnapshot(snapshot({ rev: 2, words: [word(11, 1)] }));
+
+    // assert
+    expect([...words.keys()]).toEqual([10]);
+    expect(wordsByCategory.get(1)).toEqual([10]);
+    expect(copy.state.wordsByCategory.get(1)).toEqual([10, 11]);
+  });
 });

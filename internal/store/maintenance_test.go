@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -33,7 +34,7 @@ func TestCleanupPurgesOldRows(t *testing.T) {
 	s, clock := newStore(t)
 	c := mkCategory(t, s, alice, "Verbs", "el")
 	w := mkWord(t, s, alice, c.ID, "μπορώ")
-	putCard(t, s, alice, w.ID, Forward)
+	putCard(t, s, alice, w.ID, srs.Forward)
 	inTx(t, s, func(tx *Tx) (int64, error) { return tx.CreateImage(alice, "image/webp", []byte("x")) })
 	inTx(t, s, func(tx *Tx) (string, error) { return tx.SaveUndo(alice, UndoDeleteCategory, Removed{}) })
 	require.NoError(t, txErr(s, func(tx *Tx) error { _, err := tx.DeleteCategory(alice, c.ID); return err }))
@@ -97,7 +98,7 @@ func TestPurgeUser(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	f := isolationFixture(t, s)
-	putCard(t, s, alice, f.privateWord.ID, Forward)
+	putCard(t, s, alice, f.privateWord.ID, srs.Forward)
 	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.EnsureSettings(alice) }))
 
 	// act
@@ -144,7 +145,7 @@ func TestForceFullSnapshotsAfterARestoreSendsFullSnapshotsToCopiesOfTheLostChang
 	t.Cleanup(func() { _ = d.Close(ctx) })
 	restored := New(d)
 	clock.now = clock.now.Add(time.Second)
-	restored.SetClock(clock.Now)
+	restored.now = clock.Now
 
 	// act
 	require.NoError(t, restored.ForceFullSnapshots(ctx))

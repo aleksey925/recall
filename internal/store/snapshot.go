@@ -115,15 +115,11 @@ type rowsQuerier interface {
 
 func collect(ctx context.Context, q rowsQuerier, user string, since, until int64, res *Snapshot) error {
 	args := []any{sql.Named("user", user), sql.Named("since", since), sql.Named("until", until)}
-	settings, err := scanSettings(q.QueryRowContext(ctx, "SELECT "+settingsColumns+" FROM user_settings WHERE user_name = :user", args...))
-	switch err {
-	case nil:
-		res.Settings = settings
-	case sql.ErrNoRows: //nolint:errorlint // database/sql returns the sentinel itself
-		res.Settings = DefaultSettings
-	default:
-		return fmt.Errorf("read settings: %w", err)
+	settings, err := readSettings(q.QueryRowContext(ctx, "SELECT "+settingsColumns+" FROM user_settings WHERE user_name = :user", args...))
+	if err != nil {
+		return err
 	}
+	res.Settings = settings
 
 	if err := collectCategories(ctx, q, since, args, res); err != nil {
 		return err

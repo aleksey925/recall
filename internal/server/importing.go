@@ -190,26 +190,24 @@ func toExamples(examples []csvio.Example) []store.Example {
 	return res
 }
 
-func rowError(row csvio.Row) string {
+func rowError(row csvio.Row, cleanErr error) string {
 	if row.Problem != "" {
 		return row.Problem
 	}
-	fields := store.WordFields{Term: row.Term, Transcription: row.Transcription, Translation: row.Translation,
-		Examples: toExamples(row.Examples)}
-	if _, err := store.CleanWord(fields); err != nil {
-		if verr, ok := errors.AsType[*store.ValidationError](err); ok {
-			switch {
-			case verr.Field == "term" && strings.TrimSpace(row.Term) == "":
-				return "no word"
-			case verr.Field == "translation" && strings.TrimSpace(row.Translation) == "":
-				return "no translation"
-			default:
-				return verr.Field + " " + verr.Message
-			}
-		}
-		return err.Error()
+	if cleanErr == nil {
+		return ""
 	}
-	return ""
+	if verr, ok := errors.AsType[*store.ValidationError](cleanErr); ok {
+		switch {
+		case verr.Field == "term" && strings.TrimSpace(row.Term) == "":
+			return "no word"
+		case verr.Field == "translation" && strings.TrimSpace(row.Translation) == "":
+			return "no translation"
+		default:
+			return verr.Field + " " + verr.Message
+		}
+	}
+	return cleanErr.Error()
 }
 
 func sameWord(w store.Word, row planRow) bool {
@@ -234,7 +232,7 @@ func classify(rows []csvio.Row, existing []store.Word) []planRow {
 	seen := map[string]bool{}
 	res := make([]planRow, 0, len(rows))
 	for _, row := range rows {
-		cleaned, _ := store.CleanWord(store.WordFields{Term: row.Term, Transcription: row.Transcription,
+		cleaned, cleanErr := store.CleanWord(store.WordFields{Term: row.Term, Transcription: row.Transcription,
 			Translation: row.Translation, Examples: toExamples(row.Examples)})
 		pr := planRow{Line: row.Line, Term: cleaned.Term, Transcription: cleaned.Transcription, Translation: cleaned.Translation,
 			Examples: cleaned.Examples}
@@ -242,7 +240,7 @@ func classify(rows []csvio.Row, existing []store.Word) []planRow {
 			pr.Examples = []store.Example{}
 		}
 		key := search.Norm(row.Term)
-		switch msg := rowError(row); {
+		switch msg := rowError(row, cleanErr); {
 		case msg != "":
 			pr.Status, pr.Error = StatusError, msg
 		case seen[key]:

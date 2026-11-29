@@ -2,7 +2,7 @@ import { ArrowCounterClockwise, ClipboardText, Copy, type Icon, ListBullets, Min
 import { type ReactNode, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { vocab } from '../api/vocab';
+import { undoOf, vocab } from '../api/vocab';
 import type { Category, Word } from '../api/types';
 import { act, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
@@ -114,8 +114,7 @@ function useWordActions(
       danger: true,
       run: () => void run(async () => {
         const res = await vocab.deleteWord(session, word.id, category.id);
-        const undoId = res.undo_id;
-        toast(`Removed from ${category.name}`, { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+        toast(`Removed from ${category.name}`, { undo: undoOf(session, res.undo_id) });
       }),
     },
     !several && {
@@ -127,8 +126,7 @@ function useWordActions(
       danger: true,
       run: () => void run(async () => {
         const res = await vocab.deleteWord(session, word.id, category.id);
-        const undoId = res.undo_id;
-        toast('Word deleted', { undo: undoId === undefined ? undefined : () => vocab.undo(session, undoId) });
+        toast('Word deleted', { undo: undoOf(session, res.undo_id) });
       }),
     },
   ].filter((a) => a !== false);

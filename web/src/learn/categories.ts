@@ -1,4 +1,5 @@
 import type { Category, Word } from '../api/types';
+import type { LocalState } from '../offline/copy';
 
 export function byLang(list: readonly Category[]): [string, Category[]][] {
   const res = new Map<string, Category[]>();
@@ -24,22 +25,6 @@ export function wordCount(n: number): string {
   return n === 1 ? '1 word' : `${n} words`;
 }
 
-export function remember(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-export function recall(key: string, fallback: string): string {
-  try {
-    return localStorage.getItem(key) ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export function categoriesOf(word: Word, categories: ReadonlyMap<number, Category>): Category[] {
   return word.categories.map((id) => categories.get(id)).filter((c): c is Category => c !== undefined);
 }
@@ -48,4 +33,8 @@ export function categoryNames(word: Word, categories: ReadonlyMap<number, Catego
   return categoriesOf(word, categories)
     .map((c) => c.name)
     .join(', ');
+}
+
+export function categoryWords(state: Pick<LocalState, 'words' | 'wordsByCategory'>, categoryId: number): Word[] {
+  return (state.wordsByCategory.get(categoryId) ?? []).map((id) => state.words.get(id)).filter((w): w is Word => w !== undefined);
 }

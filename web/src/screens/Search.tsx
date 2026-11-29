@@ -32,7 +32,7 @@ function useIndex(): SearchIndex {
     }
     idx.update([...state.words.values()].filter((w) => w.categories.some((id) => state.categories.has(id))));
     return idx;
-  }, [state.version, session]);
+  }, [state.words, state.categories, session]);
 }
 
 export function Search() {
@@ -56,7 +56,7 @@ export function Search() {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const hits = useMemo(() => idx.search(query), [idx, query, state.version]);
+  const hits = useMemo(() => idx.search(query), [idx, query, state.words, state.categories]);
   const best = hits.filter((h) => h.rank <= 2);
   const close = hits.filter((h) => h.rank > 2);
 
@@ -98,16 +98,8 @@ export function Search() {
           </button>
         </div>
       )}
-      {best.length > 0 && (
-        <>
-          <Group label="Best match" flush>{best.map(row)}</Group>
-        </>
-      )}
-      {close.length > 0 && (
-        <>
-          <Group label="Close matches · ranked by similarity" flush>{close.map(row)}</Group>
-        </>
-      )}
+      {best.length > 0 && <Group label="Best match" flush>{best.map(row)}</Group>}
+      {close.length > 0 && <Group label="Close matches · ranked by similarity" flush>{close.map(row)}</Group>}
       {hits.length > 0 && (
         <button type="button" className={ui.fab} disabled={!online} onClick={() => navigate('/words/new')}>
           <Plus size={20} weight="bold" />

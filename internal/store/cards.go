@@ -4,37 +4,15 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-)
 
-const (
-	Forward = "fwd"
-	Reverse = "rev"
+	"github.com/aleksey925/recall/internal/srs"
 )
-
-const (
-	StateQueued   = "queued"
-	StatePaused   = "paused"
-	StateReview   = "review"
-	StateMastered = "mastered"
-	StateKnown    = "known"
-)
-
-const easeStart = 2.5
 
 type Card struct {
-	WordID     int64   `json:"word_id"`
-	Direction  string  `json:"direction"`
-	State      string  `json:"state"`
-	Priority   int64   `json:"priority"`
-	DueAt      *int64  `json:"due_at"`
-	Ease       float64 `json:"ease"`
-	Reps       int     `json:"reps"`
-	Lapses     int     `json:"lapses"`
-	LastReview *int64  `json:"last_review"`
-	LearnedAt  *int64  `json:"learned_at"`
-	UpdatedAt  int64   `json:"updated_at"`
-	Rev        int64   `json:"rev"`
-	DeletedAt  *int64  `json:"-"`
+	srs.Card
+	UpdatedAt int64  `json:"updated_at"`
+	Rev       int64  `json:"rev"`
+	DeletedAt *int64 `json:"-"`
 }
 
 const cardColumns = "word_id, direction, state, priority, due_at, ease, reps, lapses, last_review, learned_at, " +

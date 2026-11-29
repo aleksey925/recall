@@ -1,7 +1,6 @@
 package store
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,10 +12,9 @@ func TestSettingsDefaultsBeforeTheFirstSignIn(t *testing.T) {
 	s, _ := newStore(t)
 
 	// act
-	got, err := s.Settings(context.Background(), alice)
+	got := inTx(t, s, func(tx *Tx) (Settings, error) { return tx.Settings(alice) })
 
 	// assert
-	require.NoError(t, err)
 	assert.Equal(t, DefaultSettings, got)
 }
 
@@ -32,8 +30,7 @@ func TestUpdateSettings(t *testing.T) {
 	// assert
 	assert.Equal(t, Settings{NativeLang: "en", NewSideFirst: "native", DailyGoal: 20, MasteredDays: 90, SpeechRate: 1.2,
 		AutoPronounce: true, Rev: got.Rev}, got)
-	other, err := s.Settings(context.Background(), bob)
-	require.NoError(t, err)
+	other := inTx(t, s, func(tx *Tx) (Settings, error) { return tx.Settings(bob) })
 	assert.Equal(t, DefaultSettings, other)
 }
 

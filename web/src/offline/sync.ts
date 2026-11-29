@@ -12,7 +12,7 @@ const pullEvery = 5 * 60 * 1000;
 const retryDelays = [5000, 15000, 60000];
 const offlineCheckEvery = 30 * 1000;
 
-type SyncStatus = 'idle' | 'syncing' | 'signed-out';
+type SyncStatus = 'idle' | 'signed-out';
 
 interface ActionsResponse {
   results: { id: string; result: string }[];
@@ -62,10 +62,6 @@ export class Sync {
         void this.reload();
       }
     });
-  }
-
-  get state(): SyncState {
-    return this.current;
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -130,7 +126,6 @@ export class Sync {
   }
 
   private async round(): Promise<void> {
-    this.set({ status: 'syncing' });
     try {
       await this.send();
       await this.pull();
@@ -175,9 +170,9 @@ export class Sync {
   }
 
   private async drop(ids: readonly string[]): Promise<void> {
-    await removeFromQueue(this.db, ids);
     this.copy.dropQueued(ids);
     this.forget(ids);
+    await removeFromQueue(this.db, ids);
     this.set({ pending: this.copy.state.queue.length });
     this.announce();
   }

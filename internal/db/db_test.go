@@ -159,7 +159,7 @@ func TestMigrationCopiesTheDatabaseFirst(t *testing.T) {
 	// assert
 	require.NoError(t, err)
 	assert.Equal(t, next.version, userVersion(t, d))
-	_, statErr := os.Stat(fmt.Sprintf("%s.pre-%d", d.Path(), next.version))
+	_, statErr := os.Stat(fmt.Sprintf("%s.pre-%d", d.path, next.version))
 	require.NoError(t, statErr)
 }
 

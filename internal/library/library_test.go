@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/aleksey925/recall/internal/db"
+	"github.com/aleksey925/recall/internal/srs"
 	"github.com/aleksey925/recall/internal/store"
 )
 
@@ -89,7 +90,7 @@ func TestSyncAgainUpdatesUntouchedWordsAndKeepsProgress(t *testing.T) {
 	first := snapshotOf(t, st, "alice")
 	morning := byTerm(first)["καλημέρα"]
 	inTx(t, st, func(tx *store.Tx) error {
-		return tx.PutCard("alice", store.Card{WordID: morning.ID, Direction: store.Forward, State: store.StateQueued})
+		return tx.PutCard("alice", store.Card{WordID: morning.ID, Direction: srs.Forward, State: srs.StateQueued})
 	})
 	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"другое\"\n\"νερό\";\"\";\"вода\"\n")
 

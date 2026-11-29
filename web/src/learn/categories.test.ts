@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { category, word } from '../offline/testdata';
 
-import { byLang, categoriesOf, categoryNames, compareCategories, ownFirst, usableLang } from './categories';
+import { byLang, categoriesOf, categoryNames, categoryWords, compareCategories, ownFirst, usableLang } from './categories';
 
 describe('byLang', () => {
   it('groups categories by language and keeps their order', () => {
@@ -91,5 +91,27 @@ describe('usableLang', () => {
   it('turns a language no category has into all languages', () => {
     // act & assert
     expect(usableLang('fi', ['el', 'en'])).toBe('');
+  });
+});
+
+describe('categoryWords', () => {
+  it('gives the words of a category in index order and skips ids with no word', () => {
+    // arrange
+    const words = [word(10, 1), word(11, 1)];
+    const state = { words: new Map(words.map((w) => [w.id, w])), wordsByCategory: new Map([[1, [11, 99, 10]]]) };
+
+    // act
+    const got = categoryWords(state, 1);
+
+    // assert
+    expect(got).toEqual([words[1], words[0]]);
+  });
+
+  it('is empty for a category with no words', () => {
+    // act
+    const got = categoryWords({ words: new Map(), wordsByCategory: new Map() }, 1);
+
+    // assert
+    expect(got).toEqual([]);
   });
 });

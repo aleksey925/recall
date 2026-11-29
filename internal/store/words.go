@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/aleksey925/recall/internal/search"
+	"github.com/aleksey925/recall/internal/srs"
 )
 
 const (
@@ -96,6 +97,15 @@ func (tx *Tx) OwnWord(user string, id int64) (Word, error) {
 		return Word{}, ErrNotFound
 	}
 	return w, nil
+}
+
+func (tx *Tx) WordExists(user string, id int64) (bool, error) {
+	var ok bool
+	err := tx.queryRow("SELECT EXISTS (SELECT 1 FROM words WHERE id = ? AND owner = ? AND deleted_at IS NULL)", id, user).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("check word: %w", err)
+	}
+	return ok, nil
 }
 
 func CleanWord(f WordFields) (WordFields, error) {
@@ -201,12 +211,13 @@ func (tx *Tx) CreateWord(user string, categoryIDs []int64, f WordFields, start b
 		return Word{}, err
 	}
 	for _, target := range categoryIDs {
-		if _, err = tx.link(id, target); err != nil {
+		if _, err = tx.addLink(id, target); err != nil {
 			return Word{}, err
 		}
 	}
 	if start {
-		if err := tx.PutCard(user, Card{WordID: id, Direction: Forward, State: StateQueued, Priority: tx.now, Ease: easeStart}); err != nil {
+		if err := tx.PutCard(user, Card{WordID: id, Direction: srs.Forward, State: srs.StateQueued, Priority: tx.now,
+			Ease: srs.EaseStart}); err != nil {
 			return Word{}, err
 		}
 	}

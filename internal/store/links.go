@@ -10,6 +10,14 @@ type Link struct {
 }
 
 func (tx *Tx) link(wordID, categoryID int64) (bool, error) {
+	linked, err := tx.addLink(wordID, categoryID)
+	if err != nil || !linked {
+		return linked, err
+	}
+	return true, tx.touchWord(wordID)
+}
+
+func (tx *Tx) addLink(wordID, categoryID int64) (bool, error) {
 	res, err := tx.exec("INSERT OR IGNORE INTO word_categories (word_id, category_id, added_at) VALUES (?, ?, ?)",
 		wordID, categoryID, tx.now)
 	if err != nil {
@@ -19,10 +27,7 @@ func (tx *Tx) link(wordID, categoryID int64) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("count links: %w", err)
 	}
-	if n == 0 {
-		return false, nil
-	}
-	return true, tx.touchWord(wordID)
+	return n > 0, nil
 }
 
 func (tx *Tx) touchWord(wordID int64) error {
