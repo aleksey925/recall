@@ -116,6 +116,7 @@ body {
   -webkit-text-fill-color: var(--recall-loginText);
   caret-color: var(--recall-loginText);
   box-shadow: 0 0 0 100px var(--recall-loginField) inset;
+  filter: none;
 }
 
 .login-input::placeholder {

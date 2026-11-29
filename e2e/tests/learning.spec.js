@@ -1,6 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
-const {localCards, pendingCount, removeCategory, seedCategory} = require('../support/api');
+const {localCards, patchSettings, pendingCount, removeCategory, seedCategory} = require('../support/api');
 const {signIn} = require('../support/session');
 const {waitForWorker} = require('../support/worker');
 
@@ -368,6 +368,7 @@ test('the speaker on the study screen turns auto-pronounce on and off, and Setti
     // arrange
     await signIn(page, 'erin');
     await seedCategory(page, `Sound ${info.project.name}`, [[`ήχος ${info.project.name}`, 'звук']]);
+    await patchSettings(page, {auto_pronounce: false});
     await page.reload();
     await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
     await page.getByTestId('main-learn').click();
@@ -403,12 +404,7 @@ test('auto-pronounce speaks a word once per card, the first card too', async ({p
     await signIn(page, 'erin');
     const words = [[`φωνή ${info.project.name}`, 'голос'], [`λέξη ${info.project.name}`, 'слово']];
     await seedCategory(page, `Voice ${info.project.name}`, words);
-    await page.evaluate(async () => {
-        const me = await (await fetch('/api/me')).json();
-        await fetch('/api/settings', {
-            method: 'PATCH', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({auto_pronounce: true}),
-        });
-    });
+    await patchSettings(page, {auto_pronounce: true});
     await page.reload();
     await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
     const spoken = () => page.evaluate(() => window.spoken.filter((text) => text !== ''));

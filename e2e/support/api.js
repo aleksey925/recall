@@ -54,4 +54,14 @@ async function pendingCount(page, user) {
     }), user);
 }
 
-module.exports = {seedCategory, removeCategory, localCards, pendingCount};
+async function patchSettings(page, patch) {
+    await page.evaluate(async (patch) => {
+        const me = await (await fetch('/api/me')).json();
+        const res = await fetch('/api/settings', {
+            method: 'PATCH', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify(patch),
+        });
+        if (!res.ok) throw new Error(`PATCH /api/settings: ${res.status}`);
+    }, patch);
+}
+
+module.exports = {seedCategory, removeCategory, localCards, pendingCount, patchSettings};

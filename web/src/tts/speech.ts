@@ -38,7 +38,7 @@ export function warmUpOnFirstTap(): void {
   if (typeof speechSynthesis === 'undefined') {
     return;
   }
-  document.addEventListener('pointerdown', () => speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true, capture: true });
+  document.addEventListener('click', () => speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true, capture: true });
 }
 
 export const speech: SpeechSource = {
@@ -50,7 +50,7 @@ export const speech: SpeechSource = {
     if (voice === undefined) {
       return;
     }
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
+    if (speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) {
       speechSynthesis.cancel();
     }
     const utterance = new SpeechSynthesisUtterance(speechText(text));

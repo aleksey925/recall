@@ -643,7 +643,11 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
 
   const spoken = useRef(false);
   useEffect(() => {
-    if (!spoken.current && settings.auto_pronounce && canSpeak && navigator.userActivation?.hasBeenActive !== false && (frontIsTarget || revealed)) {
+    if (!settings.auto_pronounce) {
+      spoken.current = false;
+      return;
+    }
+    if (!spoken.current && canSpeak && navigator.userActivation?.hasBeenActive !== false && (frontIsTarget || revealed)) {
       spoken.current = true;
       say(word.term);
     }
