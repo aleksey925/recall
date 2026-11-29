@@ -206,8 +206,9 @@
 }
 
 .translation {
-  font-size: 26px;
-  line-height: 1.25;
+  font-size: 34px;
+  line-height: 1.2;
+  word-break: break-word;
 }
 
 .tools {

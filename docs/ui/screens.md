@@ -156,6 +156,8 @@ screens by these numbers.
 - The top line of a card shows its status. A new word is New in `textFaint`, or
   Learning in `learning`. A review card shows "2nd review" in `review`, with no
   languages.
+- The word and its translation on a card are both 34px, as in the reference
+  app, in both directions.
 - The right side keeps one line, as in the reference app: the centers of Undo
   and the card actions button are 24px from the right edge of the card, and the
   right edge of Listen is on the right edge of the card actions button.
