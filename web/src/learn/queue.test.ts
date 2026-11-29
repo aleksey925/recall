@@ -200,7 +200,9 @@ describe('dueWordCount', () => {
     // assert
     expect(got).toBe(2);
   });
+});
 
+describe('nextReview', () => {
   test('the next review is the first card due after now', () => {
     // arrange
     const state = copyWith({

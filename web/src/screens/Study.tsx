@@ -430,8 +430,9 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     }
   };
 
-  const reviewTotal = useMemo(() => dueCards(state).length, [state]);
-  const dueWords = useMemo(() => dueWordCount(state), [state]);
+  const tick = useDueTick(state);
+  const reviewTotal = useMemo(() => dueCards(state).length, [state, tick]);
+  const dueWords = useMemo(() => dueWordCount(state), [state, tick]);
   const learned = useMemo(() => learnedToday(state), [state]);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
