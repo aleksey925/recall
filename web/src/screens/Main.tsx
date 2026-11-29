@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconMark } from '../icons/IconTile';
-import { dueCards, learnedToday } from '../learn/queue';
+import { dueWordCount, learnedToday } from '../learn/queue';
 import { useDueTick } from '../learn/useDueTick';
 import { useLocal, useSyncState } from '../offline/hooks';
 import { Group, Header, Row } from '../shell/List';
@@ -41,7 +41,7 @@ export function Main() {
   const sync = useSyncState();
   const tick = useDueTick(state);
   const learned = useMemo(() => learnedToday(state), [state, tick]);
-  const review = useMemo(() => dueCards(state).length, [state, tick]);
+  const review = useMemo(() => dueWordCount(state), [state, tick]);
   const { all } = useSortedCategories();
   const chosenList = useMemo(() => all.filter((c) => state.study.has(c.id)), [all, state.study, state.version]);
   const chosen = chosenList.length;

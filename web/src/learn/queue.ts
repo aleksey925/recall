@@ -81,6 +81,10 @@ export function dueCards(state: LocalState, now: Date = new Date()): Card[] {
   return [...state.cards.values()].filter((c) => c.state === 'review' && c.due_at !== null && c.due_at <= current && inStudy(state, c));
 }
 
+export function dueWordCount(state: LocalState, now: Date = new Date()): number {
+  return new Set(dueCards(state, now).map((c) => c.word_id)).size;
+}
+
 function seededRandom(seed: number): () => number {
   let s = seed >>> 0;
   return () => {

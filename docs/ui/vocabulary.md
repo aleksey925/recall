@@ -20,7 +20,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 - A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
   characters of the first word of the name when there is no icon; "N words";
   the progress on the right for every category, `textFaint` at 0%, `accentText`
-  at 100%.
+  at 100%. The progress is the share of words taken into learning (Learning,
+  Review, Mastered, Known), as in ReWord, not only of the learned ones.
 - Choose categories (02) shows the same language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a

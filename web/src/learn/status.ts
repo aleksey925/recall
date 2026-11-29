@@ -57,9 +57,9 @@ export function categoryProgress(words: Word[], cards: Map<string, Card>, settin
   if (words.length === 0) {
     return 0;
   }
-  const done = words.filter((word) => {
+  const started = words.filter((word) => {
     const kind = wordStatus(word, cards, settings).kind;
-    return kind === 'mastered' || kind === 'known';
+    return kind !== 'new' && kind !== 'paused';
   }).length;
-  return Math.floor((done * 100) / words.length);
+  return Math.floor((started * 100) / words.length);
 }

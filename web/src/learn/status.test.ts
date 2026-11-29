@@ -15,10 +15,15 @@ describe('categoryProgress', () => {
     expect(categoryProgress([], new Map(), settings)).toBe(0);
   });
 
-  it('counts known and mastered words and rounds down', () => {
+  it('counts the words taken into learning and rounds down', () => {
     // arrange
-    const words = [word(1, 1), word(2, 1), word(3, 1)];
-    const cards = cardsOf([card(1, { state: 'known' }), card(2, { state: 'review' })]);
+    const words = [word(1, 1), word(2, 1), word(3, 1), word(4, 1), word(5, 1), word(6, 1)];
+    const cards = cardsOf([
+      card(1, { state: 'review' }),
+      card(2, { state: 'queued', priority: 100, due_at: null }),
+      card(3, { state: 'queued', priority: -100, due_at: null }),
+      card(4, { state: 'paused', priority: 100, due_at: null }),
+    ]);
 
     // act
     const got = categoryProgress(words, cards, settings);
@@ -27,10 +32,10 @@ describe('categoryProgress', () => {
     expect(got).toBe(33);
   });
 
-  it('is 100 when every word is learned', () => {
+  it('is 100 when every word is taken into learning', () => {
     // arrange
-    const words = [word(1, 1), word(2, 1)];
-    const cards = cardsOf([card(1, { state: 'known' }), card(2, { state: 'mastered' })]);
+    const words = [word(1, 1), word(2, 1), word(3, 1)];
+    const cards = cardsOf([card(1, { state: 'known' }), card(2, { state: 'mastered' }), card(3, { state: 'review' })]);
 
     // act
     const got = categoryProgress(words, cards, settings);

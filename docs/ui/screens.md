@@ -183,7 +183,8 @@ screens by these numbers.
   categories chosen in Choose categories come at once.
 - The Review tab shows the number of words due in a blue badge after its name,
   inside the tab: a badge over the top edge of the tab went under the strip
-  over the status bar.
+  over the status bar. A word due both ways counts once, as in ReWord; so does
+  "Words to review" on Main. The review bar still counts cards.
 - The card actions (07) are a menu sheet with the word and "translation · in
   Animals" (all its categories) on top, in groups: Edit, Copy to category…;
   Show this word later and Don't learn this word (new word), Mark as already

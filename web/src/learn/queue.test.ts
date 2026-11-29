@@ -7,7 +7,7 @@ import { card, category, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
 import { dayStart } from './day';
-import { allowedNewWords, dueCards, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
+import { allowedNewWords, dueCards, dueWordCount, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
 
 function copyWith(patch: Parameters<typeof snapshot>[0]) {
   const copy = new LocalCopy(applyAction);
@@ -181,6 +181,24 @@ describe('dueCards', () => {
     // assert
     expect(both.sort()).toEqual(['1:fwd', '1:rev']);
     expect(oneWay).toEqual(['1:fwd']);
+  });
+});
+
+describe('dueWordCount', () => {
+  test('counts a word with both cards due once', () => {
+    // arrange
+    const state = copyWith({
+      categories: [category(1)],
+      words: [word(1, 1), word(2, 1), word(3, 1)],
+      study_set: [study(1)],
+      cards: [card(1, { due_at: at(-2) }), card(1, { direction: 'rev', due_at: at(-1) }), card(2, { direction: 'rev', due_at: at(-1) }), card(3, { due_at: at(1) })] as Card[],
+    });
+
+    // act
+    const got = dueWordCount(state, now);
+
+    // assert
+    expect(got).toBe(2);
   });
 
   test('the next review is the first card due after now', () => {

@@ -24,7 +24,7 @@ import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
-import { allowedNewWords, dueCards, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, whenText } from '../learn/queue';
+import { allowedNewWords, dueCards, dueWordCount, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, whenText } from '../learn/queue';
 import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
 import targetIcon from '../icons/emoji/target.svg';
@@ -431,6 +431,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   };
 
   const reviewTotal = useMemo(() => dueCards(state).length, [state]);
+  const dueWords = useMemo(() => dueWordCount(state), [state]);
   const learned = useMemo(() => learnedToday(state), [state]);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
@@ -456,7 +457,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             data-testid="segment-review"
           >
             Review
-            {reviewTotal > 0 && <span className={st.badge}>{reviewTotal}</span>}
+            {dueWords > 0 && <span className={st.badge}>{dueWords}</span>}
           </button>
         </div>
       </div>
