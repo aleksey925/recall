@@ -27,7 +27,7 @@ module.exports = defineConfig({
     },
 
     webServer: {
-        command: `rm -rf ${dataDir} && mkdir -p ${dataDir} && ${binary} serve --listen=127.0.0.1:${port} --data-dir=${dataDir} --auth.users=alice:alice,bob:bob --backup.every=0 --library.dir=${path.resolve(__dirname, "library")}`,
+        command: `rm -rf ${dataDir} && mkdir -p ${dataDir} && ${binary} serve --listen=127.0.0.1:${port} --data-dir=${dataDir} --auth.users=alice:alice,bob:bob,carol:carol,dave:dave --backup.every=0 --library.dir=${path.resolve(__dirname, "library")}`,
         url: `${baseURL}/ping`,
         reuseExistingServer: false,
         stdout: 'pipe',

@@ -60,6 +60,8 @@ test('an import starts in the first of My categories', async ({page}, info) => {
     const name = `0 Import ${info.project.name}`;
     await signIn(page, 'bob');
     const id = await seedCategory(page, name, []);
+    await page.goto('/vocabulary');
+    await expect(page.getByTestId('own-section')).toContainText(name);
 
     // act
     await page.goto('/import');

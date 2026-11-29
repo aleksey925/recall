@@ -1,14 +1,13 @@
-import { Check, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 import { vocab } from '../api/vocab';
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
 import { type CategoryIcon, defaultIcon, iconGroups, searchIcons, suggestIcons } from '../icons/icons';
-import { langName, languages } from '../langs';
+import { langName } from '../langs';
 import { useOnline, useSession } from '../offline/hooks';
-import { LangChip, SheetHeader } from '../shell/Bits';
+import { SheetHeader } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
@@ -16,6 +15,7 @@ import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
 import c from './categorySheet.module.css';
+import { LanguageSheet } from './LanguageSheet';
 
 const lastLangKey = 'recall.category.lang';
 
@@ -58,11 +58,9 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
   const [icon, setIcon] = useState('');
   const [query, setQuery] = useState('');
   const [langSheet, setLangSheet] = useState(false);
-  const [other, setOther] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picker = useRef<HTMLDivElement>(null);
-  const otherInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -71,7 +69,6 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
       setLang(startLang);
       setIcon(category === undefined ? defaultIcon : (category.icon ?? ''));
       setQuery('');
-      setOther(!languages.some((l) => l.code === startLang));
       setError('');
     }
   }, [open, category, initialName, defaultLang]);
@@ -183,53 +180,7 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
           </div>
         </Group>
       </div>
-      <Sheet open={langSheet} onClose={() => setLangSheet(false)}>
-        <Group>
-          {languages.map((l) => (
-            <Row
-              key={l.code}
-              icon={<LangChip lang={l.code} neutral={l.code !== lang} />}
-              onClick={() => {
-                setLang(l.code);
-                setOther(false);
-                setLangSheet(false);
-              }}
-              end={!other && lang === l.code ? <Check size={20} className={ui.check} /> : undefined}
-              testId={`lang-${l.code}`}
-            >
-              {l.name}
-            </Row>
-          ))}
-        </Group>
-        <Group>
-          {other ? (
-            <input
-              ref={otherInput}
-              className={ui.input}
-              value={lang}
-              placeholder="Language code, like pt-BR"
-              aria-label="Language code"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              onChange={(e) => setLang(e.target.value)}
-              data-testid="lang-other-input"
-            />
-          ) : (
-            <Row
-              icon={<Plus size={24} className={ui.check} />}
-              onClick={() => {
-                flushSync(() => setOther(true));
-                otherInput.current?.focus();
-              }}
-              testId="lang-other"
-            >
-              Other language…
-            </Row>
-          )}
-        </Group>
-        <p className={ui.hint}>The language sets pronunciation and field labels. Translations are always in your native language.</p>
-      </Sheet>
+      <LanguageSheet open={langSheet} onClose={() => setLangSheet(false)} value={lang} onPick={setLang} />
     </Sheet>
   );
 }

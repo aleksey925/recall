@@ -510,6 +510,8 @@ test('a new word with no last category starts in the first of My categories', as
     await signIn(page, 'bob');
     const name = `0 Default ${info.project.name}`;
     const id = await seedCategory(page, name, []);
+    await page.goto('/vocabulary');
+    await expect(page.getByTestId('own-section')).toContainText(name);
 
     // act
     await page.goto('/words/new');
@@ -576,18 +578,22 @@ test('a new category starts with the language of the Vocabulary filter', async (
     await expect(page.getByTestId('category-lang')).toContainText(language);
 });
 
-test('Other language opens the language code field with the focus in it', async ({page}) => {
+test('the language sheet finds a language by its own name and takes any language code', async ({page}) => {
     // arrange
     await signIn(page);
     await page.goto('/vocabulary');
     await page.getByTestId('add-category').click();
     await page.getByTestId('category-lang').click();
+    await page.getByTestId('lang-search').fill('ελλ');
+    await expect(page.getByTestId('lang-el')).toContainText('Ελληνικά');
+    await expect(page.getByTestId('lang-en')).toHaveCount(0);
 
     // act
+    await page.getByTestId('lang-other-input').fill('pt-br');
     await page.getByTestId('lang-other').click();
 
     // assert
-    await expect(page.getByTestId('lang-other-input')).toBeFocused();
+    await expect(page.getByTestId('category-lang')).toContainText('Brazilian Portuguese');
 });
 
 test('My categories stand above Built-in, each split by language', async ({page}, info) => {

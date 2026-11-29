@@ -16,6 +16,7 @@ import { t } from '../strings';
 import { setThemeChoice, subscribeTheme, type ThemeChoice, themeChoice } from '../theme';
 import { speech } from '../tts/speech';
 
+import { LanguageSheet } from './LanguageSheet';
 import s from './settings.module.css';
 
 interface Choice<T> {
@@ -43,7 +44,7 @@ function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribeTheme, themeChoice);
 }
 
-type Open = 'theme' | 'side' | 'review' | 'goal' | 'mastered' | null;
+type Open = 'native' | 'theme' | 'side' | 'review' | 'goal' | 'mastered' | null;
 
 export function Settings() {
   const session = useSession();
@@ -95,6 +96,16 @@ export function Settings() {
     <>
       <BackHeader title={<span>{t.screens.settings}</span>} fallback="/menu" />
       {!online && <OfflineNote text="Settings other than the theme are saved online." />}
+      <Group label="Languages">
+        <Row
+          hint={value(settings.native_lang === '' ? 'Not set' : langName(settings.native_lang))}
+          onClick={() => setOpen('native')}
+          disabled={!online}
+          testId="settings-native"
+        >
+          I speak
+        </Row>
+      </Group>
       <Group label="Appearance">
         <Row hint={value(themeOptions.find((o) => o.value === theme)?.label ?? '')} onClick={() => setOpen('theme')} testId="settings-theme">
           Theme
@@ -151,6 +162,13 @@ export function Settings() {
           Content → Voices, then reopen the app.
         </p>
       )}
+      <LanguageSheet
+        open={open === 'native'}
+        onClose={() => setOpen(null)}
+        value={settings.native_lang}
+        onPick={(v) => v !== settings.native_lang && void save({ native_lang: v })}
+        testId="native-sheet"
+      />
       {picker('theme', themeOptions, theme, (v) => {
         setThemeChoice(v);
         setOpen(null);

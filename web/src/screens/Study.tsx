@@ -718,7 +718,7 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
             judge(norm(typed) === norm(word.term));
           }}
         >
-          <input className={st.typeInput} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Your answer" data-testid="card-answer" />
+          <input className={st.typeInput} autoFocus lang={category.lang} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Your answer" data-testid="card-answer" />
           <button type="submit" className={st.check}>
             Check
           </button>

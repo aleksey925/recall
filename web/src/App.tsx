@@ -3,10 +3,11 @@ import { ModalsProvider } from '@mantine/modals';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createBrowserRouter, type Location, matchPath, Navigate, Route, RouterProvider, Routes, useLocation } from 'react-router';
 
-import { SessionContext } from './offline/hooks';
+import { SessionContext, useOnline, useSettings } from './offline/hooks';
 import { type Session, startSession } from './offline/session';
 import { CategoryScreen } from './screens/Category';
 import { Choose } from './screens/Choose';
+import { FirstLanguage } from './screens/FirstLanguage';
 import { Main } from './screens/Main';
 import { Menu } from './screens/Menu';
 import { Import } from './screens/Import';
@@ -67,6 +68,11 @@ function Screens() {
   }
   const base = behind ?? { pathname: sheet?.home ?? '/', search: '', hash: '', state: null, key: 'home' };
   useLayoutEffect(forgetMotion, [location.key]);
+  const settings = useSettings();
+  const online = useOnline();
+  if (online && settings.native_lang === '') {
+    return <FirstLanguage />;
+  }
   return (
     <>
       <Routes location={base}>
