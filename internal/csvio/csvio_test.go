@@ -102,15 +102,31 @@ func TestReadShapes(t *testing.T) {
 		},
 		{
 			name:   "a dash list with the word in quotes",
-			input:  "\"σπίτι\" - дом\n\"νερό\" — вода\n",
-			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}, {Line: 2, Term: "νερό", Translation: "вода"}},
+			input:  "\"σπίτι\" - дом\n\"say \"\"hi\"\"\" — привет\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}, {Line: 2, Term: `say "hi"`, Translation: "привет"}},
+			format: Format{Encoding: "UTF-8", Separator: "dash"},
+		},
+		{
+			name:   "a dash list with every line in quotes, as a spreadsheet saves one column",
+			input:  "\"apple - яблоко, плод\"\n\"pear - груша\"\n",
+			rows:   []Row{{Line: 1, Term: "apple", Translation: "яблоко, плод"}, {Line: 2, Term: "pear", Translation: "груша"}},
+			format: Format{Encoding: "UTF-8", Separator: "dash"},
+		},
+		{
+			name:  "a dash list line with text after the closing quote or no closing quote is broken",
+			input: "\"apple\" [ˈæpəl] - яблоко\n\"σπίτι - дом\nνερό - вода\n",
+			rows: []Row{
+				{Line: 1, Term: `"apple"`, Transcription: "ˈæpəl", Translation: "яблоко", Problem: "broken quotes"},
+				{Line: 2, Term: `"σπίτι - дом`, Problem: "broken quotes"},
+				{Line: 3, Term: "νερό", Translation: "вода"},
+			},
 			format: Format{Encoding: "UTF-8", Separator: "dash"},
 		},
 		{
 			name: "dashes inside quoted fields do not split them",
-			input: "\"1878 — η αγγλοκρατία\";\"1878 — и англократиа\";\"1878 — британское управление\";" +
+			input: "  \"1878 — η αγγλοκρατία\";\"1878 — и англократиа\";\"1878 — британское управление\";" +
 				"\"Το 1878 άρχισε η αγγλοκρατία.\";\"В 1878 году началось британское правление.\"\n" +
-				"\"2008 — η ευρωζώνη\";\"2008 — и эврозони\";\"2008 — вступление в еврозону\";" +
+				"\t\"2008 — η ευρωζώνη\";\"2008 — и эврозони\";\"2008 — вступление в еврозону\";" +
 				"\"Η Κύπρος μπήκε στην ευρωζώνη το 2008.\";\"Кипр вошёл в еврозону в 2008 году.\"\n",
 			rows: []Row{
 				{Line: 1, Term: "1878 — η αγγλοκρατία", Transcription: "1878 — и англократиа", Translation: "1878 — британское управление",

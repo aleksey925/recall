@@ -33,17 +33,20 @@ func (s separator) split(line string) (fields []string, broken, open bool) {
 	case s.char != 0:
 		fields, broken, open = splitQuoted(line, s.char)
 	default:
-		fields, broken, open = splitToken(line, s.tokens)
+		fields, broken = splitToken(line, s.tokens)
 	}
 	return unwrapCurly(fields), broken, open
 }
 
 var divider = regexp.MustCompile(`^[\s|:-]*-{3,}[\s|:-]*$`)
 
-func splitToken(line string, tokens []string) (fields []string, broken, open bool) {
+func splitToken(line string, tokens []string) (fields []string, broken bool) {
 	from, closed := quotedEnd(line)
 	if !closed {
-		return []string{unquote(line)}, true, true
+		return []string{unquote(line)}, true
+	}
+	if from > 0 && strings.TrimSpace(line[from:]) == "" {
+		return splitToken(unquote(line), tokens)
 	}
 	at, size := -1, 0
 	for _, token := range tokens {
@@ -52,10 +55,10 @@ func splitToken(line string, tokens []string) (fields []string, broken, open boo
 		}
 	}
 	if at < 0 {
-		return []string{unquote(line)}, false, false
+		return []string{unquote(line)}, false
 	}
 	broken = from > 0 && strings.TrimSpace(line[from:at]) != ""
-	return []string{unquote(line[:at]), unquote(line[at+size:])}, broken, false
+	return []string{unquote(line[:at]), unquote(line[at+size:])}, broken
 }
 
 func quotedEnd(line string) (end int, closed bool) {
