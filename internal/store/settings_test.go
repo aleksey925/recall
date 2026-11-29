@@ -91,15 +91,23 @@ func TestTurningOnBothWaysAddsReverseCards(t *testing.T) {
 	withReverse := mkWord(t, s, alice, cat.ID, "with reverse")
 	withDeletedReverse := mkWord(t, s, alice, cat.ID, "with deleted reverse")
 	queued := mkWord(t, s, alice, cat.ID, "queued")
+	deleted := mkWord(t, s, alice, cat.ID, "deleted")
 	inTx(t, s, func(tx *Tx) (Settings, error) {
 		return tx.UpdateSettings(alice, SettingsPatch{ReviewBothWays: new(false)})
 	})
-	for _, id := range []int64{reviewed.ID, withReverse.ID, withDeletedReverse.ID} {
+	for _, id := range []int64{reviewed.ID, withReverse.ID, withDeletedReverse.ID, deleted.ID} {
 		putCard(t, s, alice, id, srs.Forward)
 	}
 	putCard(t, s, alice, withReverse.ID, srs.Reverse)
-	putCard(t, s, alice, withDeletedReverse.ID, srs.Reverse)
 	require.NoError(t, txErr(s, func(tx *Tx) error {
+		if err := tx.PutCard(alice, Card{WordID: withDeletedReverse.ID, Direction: srs.Reverse, State: srs.StateReview,
+			Priority: 5, DueAt: new(testNow.Unix()), Ease: 1.75, Reps: 2, Lapses: 3, LastReview: new(testNow.Unix()),
+			LearnedAt: new(testNow.Unix())}); err != nil {
+			return err
+		}
+		if err := tx.DeleteCard(alice, deleted.ID, srs.Forward); err != nil {
+			return err
+		}
 		if err := tx.PutCard(alice, Card{WordID: justLearned.ID, Direction: srs.Forward,
 			State: srs.StateReview, DueAt: new(testNow.Unix()), Ease: srs.EaseStart}); err != nil {
 			return err
@@ -114,7 +122,7 @@ func TestTurningOnBothWaysAddsReverseCards(t *testing.T) {
 		}
 		return tx.DeleteCard(alice, withDeletedReverse.ID, srs.Reverse)
 	}))
-	ids := []int64{reviewed.ID, justLearned.ID, mastered.ID, withReverse.ID, withDeletedReverse.ID, queued.ID}
+	ids := []int64{reviewed.ID, justLearned.ID, mastered.ID, withReverse.ID, withDeletedReverse.ID, queued.ID, deleted.ID}
 	before := cardsOf(t, s, alice, ids...)
 	clock.now = testNow.Add(time.Hour)
 	now := clock.now.Unix()
@@ -136,6 +144,7 @@ func TestTurningOnBothWaysAddsReverseCards(t *testing.T) {
 		withReverse.ID:        before[withReverse.ID],
 		withDeletedReverse.ID: append(before[withDeletedReverse.ID], added(withDeletedReverse.ID)),
 		queued.ID:             before[queued.ID],
+		deleted.ID:            before[deleted.ID],
 	}
 	assert.Equal(t, want, cardsOf(t, s, alice, ids...))
 }
@@ -143,11 +152,14 @@ func TestTurningOnBothWaysAddsReverseCards(t *testing.T) {
 func TestBothWaysAddsReverseCardsOnlyWhenTurnedOn(t *testing.T) {
 	tests := []struct {
 		name  string
+		off   bool
 		patch SettingsPatch
 	}{
 		{name: "already on", patch: SettingsPatch{ReviewBothWays: new(true)}},
-		{name: "another setting", patch: SettingsPatch{DailyGoal: new(20)}},
+		{name: "another setting while on", patch: SettingsPatch{DailyGoal: new(20)}},
+		{name: "another setting while off", off: true, patch: SettingsPatch{DailyGoal: new(20)}},
 		{name: "turned off", patch: SettingsPatch{ReviewBothWays: new(false)}},
+		{name: "kept off", off: true, patch: SettingsPatch{ReviewBothWays: new(false)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -155,6 +167,11 @@ func TestBothWaysAddsReverseCardsOnlyWhenTurnedOn(t *testing.T) {
 			s, _ := newStore(t)
 			cat := mkCategory(t, s, alice, "Verbs", "el")
 			w := mkWord(t, s, alice, cat.ID, "word")
+			if tt.off {
+				inTx(t, s, func(tx *Tx) (Settings, error) {
+					return tx.UpdateSettings(alice, SettingsPatch{ReviewBothWays: new(false)})
+				})
+			}
 			putCard(t, s, alice, w.ID, srs.Forward)
 			before := cardsOf(t, s, alice, w.ID)
 
@@ -172,9 +189,6 @@ func TestTurningOnBothWaysLeavesOtherUsers(t *testing.T) {
 	s, _ := newStore(t)
 	cat := mkCategory(t, s, bob, "Verbs", "el")
 	w := mkWord(t, s, bob, cat.ID, "word")
-	inTx(t, s, func(tx *Tx) (Settings, error) {
-		return tx.UpdateSettings(bob, SettingsPatch{ReviewBothWays: new(false)})
-	})
 	inTx(t, s, func(tx *Tx) (Settings, error) {
 		return tx.UpdateSettings(alice, SettingsPatch{ReviewBothWays: new(false)})
 	})
