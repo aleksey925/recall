@@ -66,6 +66,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s;
+  animation: spin 1.6s linear infinite paused;
 }
 
 .assistRing::before,
@@ -84,7 +85,7 @@
 }
 
 .assistRing::before {
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), var(--recall-text) calc(100% - 2px));
 }
 
 .assistRing::after {
@@ -95,7 +96,7 @@
 
 .assist[aria-busy='true'] .assistRing {
   opacity: 1;
-  animation: spin 1.6s linear infinite;
+  animation-play-state: running;
 }
 
 @keyframes spin {
@@ -171,7 +172,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .assist[aria-busy='true'] .assistRing {
+  .assistRing {
     animation: none;
   }
 

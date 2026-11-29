@@ -242,6 +242,7 @@ function WordForm({ word }: { word?: Word }) {
       }
       toast(doneText(action, before.card, next), {
         undo: () => {
+          setArrived(noArrival);
           setCard(before.card);
           setFilledTerm(before.filledTerm);
         },
@@ -254,6 +255,7 @@ function WordForm({ word }: { word?: Word }) {
   };
   const removeExample = (i: number) => {
     const before = examples;
+    setArrived(noArrival);
     setExamples(before.filter((_, j) => j !== i));
     toast('Example deleted', { undo: () => setExamples(before) });
   };
@@ -330,7 +332,7 @@ function WordForm({ word }: { word?: Word }) {
       <div className={ui.inputs}>
         <div>
           <div className={f.withButton}>
-            <FillField filling={filling('term')} arrived={arrived.term} text={term || termHint}>
+            <FillField filling={filling('term')} arrived={arrived.term} text={term || termHint} lang={lang}>
               <input
                 className={ui.input}
                 value={term}
@@ -384,7 +386,7 @@ function WordForm({ word }: { word?: Word }) {
           {fieldButton('transcription')}
         </div>
         <div className={f.withButton} {...focusOn('translation')}>
-          <FillField filling={filling('translation')} arrived={arrived.translation} text={translation || translationHint}>
+          <FillField filling={filling('translation')} arrived={arrived.translation} text={translation || translationHint} lang={native}>
             <input
               className={ui.input}
               value={translation}
@@ -437,7 +439,7 @@ function WordForm({ word }: { word?: Word }) {
       {examples.map((ex, i) => (
         <div key={i} className={f.example}>
           <div className={f.exampleFields}>
-            <FillField filling={exampleFilling(i)} arrived={arrived.examples.includes(i)} text={ex.text || exampleHint}>
+            <FillField filling={exampleFilling(i)} arrived={arrived.examples.includes(i)} text={ex.text || exampleHint} lang={lang}>
               <input
                 className={ui.input}
                 value={ex.text}
@@ -451,7 +453,12 @@ function WordForm({ word }: { word?: Word }) {
                 data-testid="example-text"
               />
             </FillField>
-            <FillField filling={exampleFilling(i)} arrived={arrived.examples.includes(i)} text={ex.translation || exampleTranslationHint}>
+            <FillField
+              filling={exampleFilling(i)}
+              arrived={arrived.examples.includes(i)}
+              text={ex.translation || exampleTranslationHint}
+              lang={native}
+            >
               <input
                 className={ui.input}
                 value={ex.translation}
@@ -491,7 +498,10 @@ function WordForm({ word }: { word?: Word }) {
         <Group>
           <Row
             icon={<Plus size={24} className={ui.check} />}
-            onClick={() => setExamples([...examples, { text: '', translation: '' }])}
+            onClick={() => {
+              setArrived(noArrival);
+              setExamples([...examples, { text: '', translation: '' }]);
+            }}
             disabled={examples.length >= maxExamples}
             testId="add-example"
           >
