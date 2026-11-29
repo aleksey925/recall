@@ -59,8 +59,19 @@ func mkCategory(t *testing.T, s *Store, user, name, lang string) Category {
 
 func mkBase(t *testing.T, s *Store, name, lang string) Category {
 	t.Helper()
-	key := lang + "/" + name + ".csv"
-	return inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, name, lang, nil, &key, nil) })
+	key := lang + "/ru/" + name + ".csv"
+	return inTx(t, s, func(tx *Tx) (Category, error) {
+		c, err := tx.insertCategory(nil, name, lang, nil, &key, nil)
+		if err == nil {
+			_, err = tx.exec("UPDATE categories SET translation_lang = 'ru' WHERE id = ?", c.ID)
+		}
+		return c, err
+	})
+}
+
+func speak(t *testing.T, s *Store, user, lang string) {
+	t.Helper()
+	inTx(t, s, func(tx *Tx) (Settings, error) { return tx.UpdateSettings(user, SettingsPatch{NativeLang: &lang}) })
 }
 
 func mkWord(t *testing.T, s *Store, user string, categoryID int64, term string) Word {

@@ -77,7 +77,7 @@ func TestFillOverTheOpenAIProtocol(t *testing.T) {
 	srv, got := fakeService(t, http.StatusOK, openAIAnswer("<think>a {draft}</think>```json\n"+houseJSON(t)+"\n```"))
 	a := newAssistant(t, "qwen", srv.URL+"/")
 	req := Request{
-		Lang: "el", Categories: []string{"Home"}, Term: "σπιτι", Want: everything,
+		Lang: "el", NativeLang: "ru", Categories: []string{"Home"}, Term: "σπιτι", Want: everything,
 		Samples: []Sample{{Term: "η πόρτα", Transcription: "и порта", Translation: "дверь"}},
 	}
 
@@ -91,7 +91,7 @@ func TestFillOverTheOpenAIProtocol(t *testing.T) {
 	assert.Equal(t, "Bearer secret", got.header.Get("Authorization"))
 	user, err := userPrompt(req)
 	require.NoError(t, err)
-	system, err := a.systemPrompt("el")
+	system, err := a.systemPrompt("el", "ru")
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{
 		"model": "some-model",
@@ -109,7 +109,7 @@ func TestFillOverTheAnthropicProtocol(t *testing.T) {
 		"stop_reason": "end_turn",
 	})
 	a := newAssistant(t, "anthropic", srv.URL)
-	req := Request{Lang: "el", Term: "σπιτι", Want: everything}
+	req := Request{Lang: "el", NativeLang: "ru", Term: "σπιτι", Want: everything}
 
 	// act
 	card, err := a.Fill(context.Background(), req)
@@ -122,7 +122,7 @@ func TestFillOverTheAnthropicProtocol(t *testing.T) {
 	assert.Equal(t, "2023-06-01", got.header.Get("Anthropic-Version"))
 	user, err := userPrompt(req)
 	require.NoError(t, err)
-	system, err := a.systemPrompt("el")
+	system, err := a.systemPrompt("el", "ru")
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{
 		"model":      "some-model",
@@ -274,15 +274,15 @@ func TestNewCopiesTheBuiltInPromptIntoAnEmptyFolder(t *testing.T) {
 func TestNewLeavesAFolderWithFilesAsItIs(t *testing.T) {
 	// arrange
 	dir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules", "en"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en", "ru.md"), []byte("my English rules"), 0o600))
 
 	// act
 	_, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
 
 	// assert
 	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"rules/en.md": "my English rules"}, folderFiles(t, os.DirFS(dir)))
+	assert.Equal(t, map[string]string{"rules/en/ru.md": "my English rules"}, folderFiles(t, os.DirFS(dir)))
 }
 
 func builtinFile(t *testing.T, name string) string {
@@ -292,41 +292,43 @@ func builtinFile(t *testing.T, name string) string {
 	return string(data)
 }
 
-func systemPrompts(t *testing.T, a *Assistant, langs ...string) []string {
+func systemPrompts(t *testing.T, a *Assistant, pairs ...string) []string {
 	t.Helper()
-	res := make([]string, 0, len(langs))
-	for _, lang := range langs {
-		prompt, err := a.systemPrompt(lang)
+	res := make([]string, 0, len(pairs))
+	for _, pair := range pairs {
+		lang, native, _ := strings.Cut(pair, " ")
+		prompt, err := a.systemPrompt(lang, native)
 		require.NoError(t, err)
 		res = append(res, prompt)
 	}
 	return res
 }
 
-func TestSystemPromptAddsTheRulesOfTheLanguage(t *testing.T) {
+func TestSystemPromptAddsTheRulesOfTheLanguagePair(t *testing.T) {
 	// arrange
 	a := newAssistant(t, "openai", "")
 	base := builtinFile(t, "prompt.md")
 
 	// act
-	prompts := systemPrompts(t, a, "el", "en", "../el")
+	prompts := systemPrompts(t, a, "el ru", "el en", "el ", "en ru", "../el ru")
 
 	// assert
-	assert.Equal(t, []string{base + "\n" + builtinFile(t, "rules/el.md"), base, base}, prompts)
+	assert.Equal(t, []string{base + "\n" + builtinFile(t, "rules/el/ru.md"), base, base, base, base}, prompts)
 }
 
 func TestSystemPromptTakesTheFilesOfThePromptFolder(t *testing.T) {
 	// arrange
 	dir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules", "en"), 0o750))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules", "el"), 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "prompt.md"), []byte("my prompt"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "el.md"), []byte("\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en", "ru.md"), []byte("my English rules"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "el", "ru.md"), []byte("\n"), 0o600))
 	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
 	require.NoError(t, err)
 
 	// act
-	prompts := systemPrompts(t, a, "en", "el", "de")
+	prompts := systemPrompts(t, a, "en ru", "el ru", "de ru")
 
 	// assert
 	assert.Equal(t, []string{"my prompt\nmy English rules", "my prompt", "my prompt"}, prompts)
@@ -335,16 +337,16 @@ func TestSystemPromptTakesTheFilesOfThePromptFolder(t *testing.T) {
 func TestSystemPromptKeepsTheBuiltInFilesTheFolderLacks(t *testing.T) {
 	// arrange
 	dir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules", "en"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en", "ru.md"), []byte("my English rules"), 0o600))
 	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
 	require.NoError(t, err)
 
 	// act
-	prompts := systemPrompts(t, a, "el")
+	prompts := systemPrompts(t, a, "el ru")
 
 	// assert
-	assert.Equal(t, []string{builtinFile(t, "prompt.md") + "\n" + builtinFile(t, "rules/el.md")}, prompts)
+	assert.Equal(t, []string{builtinFile(t, "prompt.md") + "\n" + builtinFile(t, "rules/el/ru.md")}, prompts)
 }
 
 func TestSystemPromptReadsAChangedFolderAtTheNextRequest(t *testing.T) {
@@ -355,7 +357,7 @@ func TestSystemPromptReadsAChangedFolderAtTheNextRequest(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "prompt.md"), []byte("changed"), 0o600))
 
 	// act
-	prompts := systemPrompts(t, a, "en")
+	prompts := systemPrompts(t, a, "en ru")
 
 	// assert
 	assert.Equal(t, []string{"changed"}, prompts)

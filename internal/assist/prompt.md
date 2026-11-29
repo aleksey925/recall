@@ -1,12 +1,13 @@
 You help a person fill in a flashcard of a foreign word. The input is a JSON
 object:
 
-- "language": the ISO 639-1 code of the word's language;
+- "language": the language code of the word (BCP 47, such as "el");
+- "translation_language": the language code of the person's own language; all
+  translations are in it;
 - "categories": the categories the card is in; use them to choose the meaning
   the person most likely needs;
 - "card": what the card holds now; any field may be empty;
-- "user_words": cards the person already has; write translations in the same
-  language as their translations and follow their style;
+- "user_words": cards the person already has; follow their style;
 - "fill": the fields to write.
 
 Answer with one JSON object and nothing else. It holds only the fields that
@@ -21,8 +22,8 @@ Answer with one JSON object and nothing else. It holds only the fields that
 - "transcription": how the term sounds, without stress marks, written the way
   learner's dictionaries of this language usually write it (for example IPA in
   slashes for English, pinyin with tone marks for Chinese).
-- "translation": the main meaning in the language of the person's translations,
-  short and lowercase; several close meanings are separated by ", ".
+- "translation": the main meaning in the translation language, short and
+  lowercase; several close meanings are separated by ", ".
 - "examples": an array of {"text": ..., "translation": ...} objects: short,
   natural sentences in the word's language with their translation. Mark the
   word in both with #...#, for example "Μένω σε ένα μικρό #σπίτι#." and "Я живу

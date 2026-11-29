@@ -50,6 +50,11 @@ func (wb *Web) apiAssist(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	settings, err := wb.Store.Settings(r.Context(), currentUser(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	words, err := wb.Store.SampleWords(r.Context(), currentUser(r), req.Lang, req.WordID, assistSamples)
 	if err != nil {
 		fail(w, r, err)
@@ -60,7 +65,7 @@ func (wb *Web) apiAssist(w http.ResponseWriter, r *http.Request) {
 		samples = append(samples, assist.Sample{Term: word.Term, Transcription: word.Transcription, Translation: word.Translation})
 	}
 	card, err := wb.Assist.Fill(r.Context(), assist.Request{
-		Lang: req.Lang, Categories: req.Categories, Term: req.Term, Transcription: req.Transcription,
+		Lang: req.Lang, NativeLang: settings.NativeLang, Categories: req.Categories, Term: req.Term, Transcription: req.Transcription,
 		Translation: req.Translation, Examples: req.Examples, Want: req.Want, Samples: samples,
 	})
 	if err != nil {

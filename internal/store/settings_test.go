@@ -24,14 +24,14 @@ func TestSettingsDefaultsBeforeTheFirstSignIn(t *testing.T) {
 func TestUpdateSettings(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	patch := SettingsPatch{DailyGoal: new(20), MasteredDays: new(90), SpeechRate: new(1.2),
+	patch := SettingsPatch{NativeLang: new("pt-br"), DailyGoal: new(20), MasteredDays: new(90), SpeechRate: new(1.2),
 		NewSideFirst: new("native"), ReviewBothWays: new(false), ShowTranscription: new(false), AutoPronounce: new(true)}
 
 	// act
 	got := inTx(t, s, func(tx *Tx) (Settings, error) { return tx.UpdateSettings(alice, patch) })
 
 	// assert
-	assert.Equal(t, Settings{NewSideFirst: "native", DailyGoal: 20, MasteredDays: 90, SpeechRate: 1.2,
+	assert.Equal(t, Settings{NativeLang: "pt-BR", NewSideFirst: "native", DailyGoal: 20, MasteredDays: 90, SpeechRate: 1.2,
 		AutoPronounce: true, Rev: got.Rev}, got)
 	other := inTx(t, s, func(tx *Tx) (Settings, error) { return tx.Settings(bob) })
 	assert.Equal(t, DefaultSettings, other)
@@ -49,6 +49,7 @@ func TestUpdateSettingsValidates(t *testing.T) {
 		{name: "speech rate too slow", patch: SettingsPatch{SpeechRate: new(0.4)}, field: "speech_rate"},
 		{name: "speech rate off the step", patch: SettingsPatch{SpeechRate: new(1.05)}, field: "speech_rate"},
 		{name: "side", patch: SettingsPatch{NewSideFirst: new("both")}, field: "new_side_first"},
+		{name: "native language", patch: SettingsPatch{NativeLang: new("not a language")}, field: "native_lang"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

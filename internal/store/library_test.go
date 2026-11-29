@@ -1,6 +1,7 @@
 package store
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,7 +22,7 @@ func TestSyncLibraryPicksTheIconByName(t *testing.T) {
 			s, _ := newStore(t)
 
 			// act
-			c := inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory("el/x.csv", tt.catName, "el") })
+			c := inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory("el/ru/x.csv", tt.catName, "el", "ru") })
 
 			// assert
 			assert.Equal(t, tt.want, c.Icon)
@@ -32,11 +33,11 @@ func TestSyncLibraryPicksTheIconByName(t *testing.T) {
 func TestSyncLibrarySetsTheIconOfAnOldCategory(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	key := "el/Animals.csv"
+	key := "el/ru/Animals.csv"
 	old := inTx(t, s, func(tx *Tx) (Category, error) { return tx.insertCategory(nil, "Animals", "el", nil, &key, nil) })
 
 	// act
-	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })
+	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el", "ru") })
 
 	// assert
 	got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.categoryRow(old.ID) })
@@ -46,11 +47,11 @@ func TestSyncLibrarySetsTheIconOfAnOldCategory(t *testing.T) {
 func TestSyncLibraryLeavesAnUnchangedCategory(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
-	key := "el/Animals.csv"
-	first := inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })
+	key := "el/ru/Animals.csv"
+	first := inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el", "ru") })
 
 	// act
-	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el") })
+	inTx(t, s, func(tx *Tx) (Category, error) { return tx.libraryCategory(key, "Animals", "el", "ru") })
 
 	// assert
 	got := inTx(t, s, func(tx *Tx) (Category, error) { return tx.categoryRow(first.ID) })
@@ -61,8 +62,9 @@ func TestSnapshotTellsTheLibraryCopiesFromOwnCategories(t *testing.T) {
 	// arrange
 	s, _ := newStore(t)
 	base := mkBase(t, s, "Basics", "el")
+	speak(t, s, alice, "ru")
 	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
-		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+		return tx.SyncLibrary("el/ru/Basics.csv", base.Name, base.Lang, "ru", []WordFields{{Term: "νερό", Translation: "вода"}})
 	})
 	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
 	own := mkCategory(t, s, alice, "Mine", "el")
@@ -76,4 +78,60 @@ func TestSnapshotTellsTheLibraryCopiesFromOwnCategories(t *testing.T) {
 		got[row.Name] = row.Library
 	}
 	assert.Equal(t, map[string]bool{base.Name: true, own.Name: false}, got)
+}
+
+func copyNames(t *testing.T, s *Store, user string) map[string]int {
+	t.Helper()
+	res := map[string]int{}
+	snap := snapshot(t, s, user, -1)
+	for _, c := range snap.Categories {
+		for _, w := range snap.Words {
+			if slices.Contains(w.Categories, c.ID) {
+				res[c.Name]++
+			}
+		}
+	}
+	return res
+}
+
+func syncPair(t *testing.T, s *Store, translation, name string, terms ...string) {
+	t.Helper()
+	rows := make([]WordFields, 0, len(terms))
+	for _, term := range terms {
+		rows = append(rows, WordFields{Term: term, Translation: term + "-" + translation})
+	}
+	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
+		return tx.SyncLibrary("el/"+translation+"/"+name+".csv", name, "el", translation, rows)
+	})
+}
+
+func TestSeedLibraryGivesTheCategoriesOfTheUsersLanguage(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	syncPair(t, s, "ru", "Russian", "νερό")
+	syncPair(t, s, "en", "English", "νερό", "ψωμί")
+	speak(t, s, alice, "ru")
+
+	// act
+	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
+
+	// assert
+	assert.Equal(t, map[string]int{"Russian": 1}, copyNames(t, s, alice))
+	assert.Empty(t, copyNames(t, s, bob))
+}
+
+func TestANewLanguageAddsItsCategoriesAndKeepsTheOldOnes(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	syncPair(t, s, "ru", "Russian", "νερό")
+	syncPair(t, s, "en", "English", "νερό", "ψωμί")
+	speak(t, s, alice, "ru")
+
+	// act
+	speak(t, s, alice, "en")
+	syncPair(t, s, "ru", "Russian", "νερό", "ψωμί")
+	inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
+
+	// assert
+	assert.Equal(t, map[string]int{"Russian": 2, "English": 2}, copyNames(t, s, alice))
 }

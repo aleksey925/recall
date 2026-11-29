@@ -182,7 +182,7 @@ func TestTemplatesAreInNoSnapshot(t *testing.T) {
 	since := snapshot(t, s, bob, -1).Rev
 	base := mkBase(t, s, "Basics", "el")
 	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
-		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+		return tx.SyncLibrary("el/ru/Basics.csv", base.Name, base.Lang, "ru", []WordFields{{Term: "νερό", Translation: "вода"}})
 	})
 
 	// act

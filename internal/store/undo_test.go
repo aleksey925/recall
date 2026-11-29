@@ -207,9 +207,10 @@ func TestUndoImportOfALibraryWord(t *testing.T) {
 			// arrange
 			s, _ := newStore(t)
 			base := mkBase(t, s, "Basics", "el")
-			key := "el/Basics.csv"
+			key := "el/ru/Basics.csv"
+			speak(t, s, alice, "ru")
 			inTx(t, s, func(tx *Tx) (LibraryResult, error) {
-				return tx.SyncLibrary(key, base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+				return tx.SyncLibrary(key, base.Name, base.Lang, "ru", []WordFields{{Term: "νερό", Translation: "вода"}})
 			})
 			inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
 			own := mkCategory(t, s, alice, "Mine", "el")
@@ -230,7 +231,7 @@ func TestUndoImportOfALibraryWord(t *testing.T) {
 			// act
 			require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, undoID) }))
 			inTx(t, s, func(tx *Tx) (LibraryResult, error) {
-				return tx.SyncLibrary(key, base.Name, base.Lang, []WordFields{library})
+				return tx.SyncLibrary(key, base.Name, base.Lang, "ru", []WordFields{library})
 			})
 			inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
 

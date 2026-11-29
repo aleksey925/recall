@@ -48,6 +48,16 @@ func byTerm(snap store.Snapshot) map[string]store.Word {
 }
 
 func syncDir(st *store.Store, dir string, names []string) error {
+	russian := "ru"
+	for _, name := range names {
+		err := st.Tx(context.Background(), func(tx *store.Tx) error {
+			_, err := tx.UpdateSettings(name, store.SettingsPatch{NativeLang: &russian})
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
 	return syncSources(context.Background(), st, []fs.FS{os.DirFS(dir)}, names)
 }
 
@@ -60,9 +70,10 @@ func TestSyncGivesEveryUserOwnCopies(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
-	writeFile(t, dir, "en/Basics.csv", "\"apple\";\"\";\"яблоко\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	writeFile(t, dir, "en/ru/Basics.csv", "\"apple\";\"\";\"яблоко\"\n")
 	writeFile(t, dir, "notes.txt", "ignored")
+	writeFile(t, dir, "el/Old.csv", "\"νερό\";\"\";\"вода\"\n")
 
 	// act
 	require.NoError(t, syncDir(st, dir, users))
@@ -85,14 +96,14 @@ func TestSyncAgainUpdatesUntouchedWordsAndKeepsProgress(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
 	require.NoError(t, syncDir(st, dir, users))
 	first := snapshotOf(t, st, "alice")
 	morning := byTerm(first)["καλημέρα"]
 	inTx(t, st, func(tx *store.Tx) error {
 		return tx.PutCard("alice", store.Card{WordID: morning.ID, Direction: srs.Forward, State: srs.StateQueued})
 	})
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"другое\"\n\"νερό\";\"\";\"вода\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"калимэра\";\"другое\"\n\"νερό\";\"\";\"вода\"\n")
 
 	// act
 	require.NoError(t, syncDir(st, dir, users))
@@ -113,8 +124,8 @@ func TestSyncLeavesWhatTheUserChanged(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
-	writeFile(t, dir, "el/Food.csv", "\"νερό\";\"\";\"вода\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	writeFile(t, dir, "el/ru/Food.csv", "\"νερό\";\"\";\"вода\"\n")
 	require.NoError(t, syncDir(st, dir, users))
 	snap := snapshotOf(t, st, "alice")
 	words := byTerm(snap)
@@ -136,8 +147,8 @@ func TestSyncLeavesWhatTheUserChanged(t *testing.T) {
 		_, err := tx.DeleteCategory("alice", food)
 		return err
 	})
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
-	writeFile(t, dir, "el/Food.csv", "\"νερό\";\"\";\"вода\"\n\"ψωμί\";\"\";\"хлеб\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	writeFile(t, dir, "el/ru/Food.csv", "\"νερό\";\"\";\"вода\"\n\"ψωμί\";\"\";\"хлеб\"\n")
 
 	// act
 	require.NoError(t, syncDir(st, dir, users))
@@ -162,7 +173,7 @@ func TestSyncNamesACopyBesideAnOwnCategory(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
 	inTx(t, st, func(tx *store.Tx) error {
 		_, err := tx.CreateCategory("alice", "Greetings", "el", "")
 		return err
@@ -183,9 +194,9 @@ func TestSyncSkipsABrokenFile(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Good.csv", "\"νερό\";\"\";\"вода\"\n")
-	writeFile(t, dir, "el/Bad.csv", "\"νερό\";\"\";\"\"\n")
-	writeFile(t, dir, "nope!/Odd.csv", "\"a\";\"\";\"b\"\n")
+	writeFile(t, dir, "el/ru/Good.csv", "\"νερό\";\"\";\"вода\"\n")
+	writeFile(t, dir, "el/ru/Bad.csv", "\"νερό\";\"\";\"\"\n")
+	writeFile(t, dir, "nope!/ru/Odd.csv", "\"a\";\"\";\"b\"\n")
 
 	// act
 	err := syncDir(st, dir, users)
@@ -201,7 +212,7 @@ func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"ευχαριστώ\";\"\";\"спасибо\"\n")
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	snap := snapshotOf(t, st, "alice")
 	words := byTerm(snap)
@@ -216,7 +227,7 @@ func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
 		}, false)
 		return err
 	})
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"благодарю\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"благодарю\"\n")
 
 	// act
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))
@@ -229,7 +240,7 @@ func TestSyncGivesTheLibraryToANewUserOnly(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 
 	// act
@@ -247,7 +258,7 @@ func TestSyncGivesTheLibraryAgainAfterAPurge(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	require.NoError(t, st.PurgeUser(context.Background(), "alice"))
 
@@ -264,7 +275,7 @@ func TestSyncPutsNoWordIntoACopyOfAnotherLanguage(t *testing.T) {
 	// arrange
 	st := newStore(t)
 	dir := t.TempDir()
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n")
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))
 	c := snapshotOf(t, st, "alice").Categories[0]
 	english := "en"
@@ -275,7 +286,7 @@ func TestSyncPutsNoWordIntoACopyOfAnotherLanguage(t *testing.T) {
 		_, err := tx.UpdateCategory("alice", c.ID, store.CategoryPatch{Lang: &english})
 		return err
 	})
-	writeFile(t, dir, "el/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"νερό\";\"\";\"вода\"\n")
+	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"доброе утро\"\n\"νερό\";\"\";\"вода\"\n")
 
 	// act
 	require.NoError(t, syncDir(st, dir, []string{"alice"}))

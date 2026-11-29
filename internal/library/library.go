@@ -20,8 +20,8 @@ import (
 var embedded embed.FS
 
 type file struct {
-	key, name, lang string
-	data            []byte
+	key, name, lang, translation string
+	data                         []byte
 }
 
 func Sync(ctx context.Context, st *store.Store, extraDir string, users []string) error {
@@ -74,16 +74,16 @@ func collect(src fs.FS) ([]file, error) {
 		if err != nil {
 			return err
 		}
-		dir, base := path.Split(name)
-		if entry.IsDir() || !strings.EqualFold(path.Ext(base), ".csv") || strings.Count(name, "/") != 1 {
+		parts := strings.Split(name, "/")
+		if entry.IsDir() || !strings.EqualFold(path.Ext(name), ".csv") || len(parts) != 3 {
 			return nil
 		}
 		data, readErr := fs.ReadFile(src, name)
 		if readErr != nil {
 			return readErr
 		}
-		lang := strings.TrimSuffix(dir, "/")
-		res = append(res, file{key: lang + "/" + base, name: strings.TrimSuffix(base, path.Ext(base)), lang: lang, data: data})
+		base := parts[2]
+		res = append(res, file{key: name, name: strings.TrimSuffix(base, path.Ext(base)), lang: parts[0], translation: parts[1], data: data})
 		return nil
 	})
 	if err != nil {
@@ -95,6 +95,10 @@ func collect(src fs.FS) ([]file, error) {
 
 func syncFile(ctx context.Context, st *store.Store, f file) error {
 	lang, err := store.CleanLang(f.lang)
+	if err != nil {
+		return err
+	}
+	translation, err := store.CleanLang(f.translation)
 	if err != nil {
 		return err
 	}
@@ -123,7 +127,7 @@ func syncFile(ctx context.Context, st *store.Store, f file) error {
 		fields = append(fields, cleaned)
 	}
 	return st.Tx(ctx, func(tx *store.Tx) error {
-		res, syncErr := tx.SyncLibrary(f.key, name, lang, fields)
+		res, syncErr := tx.SyncLibrary(f.key, name, lang, translation, fields)
 		if syncErr == nil && (res.Added > 0 || res.Updated > 0) {
 			log.Printf("[INFO] library: %s: %d added, %d updated", f.key, res.Added, res.Updated)
 		}

@@ -15,7 +15,7 @@ type LibraryResult struct {
 	Updated int
 }
 
-func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
+func (tx *Tx) libraryCategory(key, name, lang, translation string) (Category, error) {
 	var icon *string
 	if match := icons.Match(name); match != "" {
 		icon = &match
@@ -23,7 +23,12 @@ func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 	c, err := scanCategory(tx.queryRow("SELECT "+categoryColumns+" FROM categories WHERE library_key = ?", key))
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return tx.insertCategory(nil, name, lang, icon, &key, nil)
+		c, err = tx.insertCategory(nil, name, lang, icon, &key, nil)
+		if err != nil {
+			return Category{}, err
+		}
+		_, err = tx.exec("UPDATE categories SET translation_lang = ? WHERE id = ?", translation, c.ID)
+		return c, err
 	case err != nil:
 		return Category{}, fmt.Errorf("read library category %s: %w", key, err)
 	case c.Name != name || !equalPtr(c.Icon, icon):
@@ -35,9 +40,9 @@ func (tx *Tx) libraryCategory(key, name, lang string) (Category, error) {
 	return c, nil
 }
 
-func (tx *Tx) SyncLibrary(key, name, lang string, rows []WordFields) (LibraryResult, error) {
+func (tx *Tx) SyncLibrary(key, name, lang, translation string, rows []WordFields) (LibraryResult, error) {
 	var res LibraryResult
-	c, err := tx.libraryCategory(key, name, lang)
+	c, err := tx.libraryCategory(key, name, lang, translation)
 	if err != nil {
 		return res, err
 	}
@@ -101,7 +106,10 @@ const (
 
 func (tx *Tx) SeedLibrary(user string) (SeedResult, error) {
 	var res SeedResult
-	templates, err := tx.int64s("SELECT id FROM categories WHERE owner IS NULL ORDER BY id")
+	templates, err := tx.int64s(`SELECT id FROM categories WHERE owner IS NULL
+		AND (translation_lang = (SELECT native_lang FROM user_settings WHERE user_name = ?)
+			OR id IN (SELECT template_id FROM library_given WHERE user_name = ? AND kind = ?))
+		ORDER BY id`, user, user, givenCategory)
 	if err != nil {
 		return res, err
 	}

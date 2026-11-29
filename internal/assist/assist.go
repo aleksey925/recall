@@ -47,6 +47,7 @@ type Sample struct {
 
 type Request struct {
 	Lang          string
+	NativeLang    string
 	Categories    []string
 	Term          string
 	Transcription string
@@ -73,7 +74,7 @@ func (a *Assistant) Fill(ctx context.Context, req Request) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	system, err := a.systemPrompt(req.Lang)
+	system, err := a.systemPrompt(req.Lang, req.NativeLang)
 	if err != nil {
 		return Card{}, err
 	}
@@ -84,12 +85,12 @@ func (a *Assistant) Fill(ctx context.Context, req Request) (Card, error) {
 	return parseCard(answer, req.Want)
 }
 
-func (a *Assistant) systemPrompt(lang string) (string, error) {
+func (a *Assistant) systemPrompt(lang, native string) (string, error) {
 	base, err := a.prompt("prompt.md")
 	if err != nil {
 		return "", err
 	}
-	own, err := a.prompt("rules/" + lang + ".md")
+	own, err := a.prompt("rules/" + lang + "/" + native + ".md")
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return base, nil
@@ -120,12 +121,13 @@ func (a *Assistant) prompt(name string) (string, error) {
 func userPrompt(req Request) (string, error) {
 	card := Card{Term: req.Term, Transcription: req.Transcription, Translation: req.Translation, Examples: req.Examples}
 	data, err := json.Marshal(struct {
-		Language   string   `json:"language"`
-		Categories []string `json:"categories"`
-		Card       Card     `json:"card"`
-		UserWords  []Sample `json:"user_words"`
-		Fill       []Field  `json:"fill"`
-	}{req.Lang, req.Categories, card, req.Samples, req.Want})
+		Language            string   `json:"language"`
+		TranslationLanguage string   `json:"translation_language"`
+		Categories          []string `json:"categories"`
+		Card                Card     `json:"card"`
+		UserWords           []Sample `json:"user_words"`
+		Fill                []Field  `json:"fill"`
+	}{req.Lang, req.NativeLang, req.Categories, card, req.Samples, req.Want})
 	if err != nil {
 		return "", fmt.Errorf("encode the card: %w", err)
 	}

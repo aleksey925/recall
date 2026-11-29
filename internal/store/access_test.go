@@ -123,7 +123,7 @@ func TestNobodyReachesATemplate(t *testing.T) {
 	s, _ := newStore(t)
 	base := mkBase(t, s, "Basics", "el")
 	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
-		return tx.SyncLibrary("el/Basics.csv", base.Name, base.Lang, []WordFields{{Term: "νερό", Translation: "вода"}})
+		return tx.SyncLibrary("el/ru/Basics.csv", base.Name, base.Lang, "ru", []WordFields{{Term: "νερό", Translation: "вода"}})
 	})
 	word := wordsIn(t, s, base.ID)[0]
 	mine := mkCategory(t, s, alice, "Mine", "el")

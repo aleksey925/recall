@@ -275,3 +275,49 @@ type sqlConn struct{ conn *sql.Conn }
 func (c sqlConn) QueryRowContext(ctx context.Context, query string, args ...any) rowScanner {
 	return c.conn.QueryRowContext(ctx, query, args...)
 }
+
+func TestNativeLangIsRussianForUsersWhoAreThere(t *testing.T) {
+	// arrange
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "recall.db")
+	w, err := sql.Open("sqlite", dsn(path, "_txlock=immediate"))
+	require.NoError(t, err)
+	d := &DB{W: w, path: path}
+	defer d.Close(ctx)
+	all, err := migrations()
+	require.NoError(t, err)
+	require.NoError(t, d.migrateWith(ctx, all[:2]))
+	_, err = w.ExecContext(ctx, `INSERT INTO user_settings (user_name, rev) VALUES ('marina', 7)`)
+	require.NoError(t, err)
+	_, err = w.ExecContext(ctx, `INSERT INTO categories (owner, name, name_norm, lang, library_key, created_at, updated_at, rev)
+		VALUES (NULL, 'Animals', 'animals', 'el', 'el/Animals.csv', 1, 1, 1), ('marina', 'Mine', 'mine', 'el', NULL, 1, 1, 1)`)
+	require.NoError(t, err)
+
+	// act
+	err = d.migrateWith(ctx, all[:3])
+	_, insertErr := w.ExecContext(ctx, `INSERT INTO user_settings (user_name, rev) VALUES ('oleg', 8)`)
+
+	// assert
+	require.NoError(t, err)
+	require.NoError(t, insertErr)
+	settings := map[string]string{}
+	rows, err := w.QueryContext(ctx, "SELECT user_name, native_lang FROM user_settings")
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var name, lang string
+		require.NoError(t, rows.Scan(&name, &lang))
+		settings[name] = lang
+	}
+	assert.Equal(t, map[string]string{"marina": "ru", "oleg": ""}, settings)
+	var categories []string
+	catRows, err := w.QueryContext(ctx, "SELECT name, coalesce(library_key, '-'), coalesce(translation_lang, '-') FROM categories ORDER BY id")
+	require.NoError(t, err)
+	defer catRows.Close()
+	for catRows.Next() {
+		var name, key, translation string
+		require.NoError(t, catRows.Scan(&name, &key, &translation))
+		categories = append(categories, name+" "+key+" "+translation)
+	}
+	assert.Equal(t, []string{"Animals el/ru/Animals.csv ru", "Mine - -"}, categories)
+}

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 )
 
 type Settings struct {
+	NativeLang        string  `json:"native_lang"`
 	NewSideFirst      string  `json:"new_side_first"`
 	ReviewBothWays    bool    `json:"review_both_ways"`
 	DailyGoal         int     `json:"daily_goal"`
@@ -20,6 +22,7 @@ type Settings struct {
 }
 
 type SettingsPatch struct {
+	NativeLang        *string  `json:"native_lang"`
 	NewSideFirst      *string  `json:"new_side_first"`
 	ReviewBothWays    *bool    `json:"review_both_ways"`
 	DailyGoal         *int     `json:"daily_goal"`
@@ -36,18 +39,28 @@ var DefaultSettings = Settings{
 
 var masteredChoices = []int{30, 60, 90, 180}
 
-const settingsColumns = "new_side_first, review_both_ways, daily_goal, mastered_days, show_transcription, " +
+const settingsColumns = "native_lang, new_side_first, review_both_ways, daily_goal, mastered_days, show_transcription, " +
 	"auto_pronounce, speech_rate, rev"
 
 func scanSettings(row scanner) (Settings, error) {
 	var s Settings
-	err := row.Scan(&s.NewSideFirst, &s.ReviewBothWays, &s.DailyGoal, &s.MasteredDays,
+	err := row.Scan(&s.NativeLang, &s.NewSideFirst, &s.ReviewBothWays, &s.DailyGoal, &s.MasteredDays,
 		&s.ShowTranscription, &s.AutoPronounce, &s.SpeechRate, &s.Rev)
 	return s, err
 }
 
 func (tx *Tx) Settings(user string) (Settings, error) {
 	return readSettings(tx.queryRow("SELECT "+settingsColumns+" FROM user_settings WHERE user_name = ?", user))
+}
+
+func (s *Store) Settings(ctx context.Context, user string) (Settings, error) {
+	var res Settings
+	err := s.view(ctx, func(tx *Tx) error {
+		var err error
+		res, err = tx.Settings(user)
+		return err
+	})
+	return res, err
 }
 
 func readSettings(row scanner) (Settings, error) {
@@ -86,11 +99,16 @@ func (tx *Tx) UpdateSettings(user string, patch SettingsPatch) (Settings, error)
 			return Settings{}, addErr
 		}
 	}
-	if _, err = tx.exec(`UPDATE user_settings SET new_side_first = ?, review_both_ways = ?, daily_goal = ?,
+	if _, err = tx.exec(`UPDATE user_settings SET native_lang = ?, new_side_first = ?, review_both_ways = ?, daily_goal = ?,
 		mastered_days = ?, show_transcription = ?, auto_pronounce = ?, speech_rate = ?, rev = ? WHERE user_name = ?`,
-		cur.NewSideFirst, cur.ReviewBothWays, cur.DailyGoal, cur.MasteredDays, cur.ShowTranscription,
+		cur.NativeLang, cur.NewSideFirst, cur.ReviewBothWays, cur.DailyGoal, cur.MasteredDays, cur.ShowTranscription,
 		cur.AutoPronounce, cur.SpeechRate, tx.rev, user); err != nil {
 		return Settings{}, err
+	}
+	if cur.NativeLang != before.NativeLang {
+		if _, err = tx.SeedLibrary(user); err != nil {
+			return Settings{}, err
+		}
 	}
 	return tx.Settings(user)
 }
@@ -113,6 +131,13 @@ func applySettings(cur Settings, p SettingsPatch) (Settings, error) {
 }
 
 func applyChoices(cur Settings, p SettingsPatch) (Settings, error) {
+	if p.NativeLang != nil {
+		lang, err := CleanLang(*p.NativeLang)
+		if err != nil {
+			return cur, invalid("native_lang", "is not a BCP-47 language code")
+		}
+		cur.NativeLang = lang
+	}
 	if p.NewSideFirst != nil {
 		if *p.NewSideFirst != "target" && *p.NewSideFirst != "native" {
 			return cur, invalid("new_side_first", "must be target or native")

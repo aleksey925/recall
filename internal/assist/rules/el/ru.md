@@ -1,6 +1,5 @@
-For a Greek word whose translations are in Russian these transcription rules
-replace the general one. When the translations are in another language, use the
-general rule. The transcription is written in Russian letters, lowercase,
+For a Greek word with a Russian translation these transcription rules replace
+the general one. The transcription is written in Russian letters, lowercase,
 without stress marks, with the article of a noun ("то спити"). A capital letter
 only where the Greek word has one ("и Зэфтэра").
 

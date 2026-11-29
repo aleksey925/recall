@@ -52,7 +52,7 @@ type serveOptions struct {
 	} `group:"auth" namespace:"auth" env-namespace:"AUTH"`
 
 	Library struct {
-		Dir string `long:"dir" env:"DIR" description:"extra CSV files of built-in categories, <lang>/<name>.csv"`
+		Dir string `long:"dir" env:"DIR" description:"extra CSV files of built-in categories, <word language>/<translation language>/<name>.csv"`
 	} `group:"library" namespace:"library" env-namespace:"LIBRARY"`
 
 	Backup struct {

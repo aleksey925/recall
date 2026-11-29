@@ -44,6 +44,7 @@ func TestAssistFillsTheCardWithTheUsersOwnWordsAsSamples(t *testing.T) {
 	option, prompts := withAssist(t, http.StatusOK, `{"term": "το σπίτι", "transcription": "то спити"}`)
 	ts := newTestServer(t, option)
 	s := ts.login(alice)
+	require.Equal(t, http.StatusOK, ts.call(s, http.MethodPatch, "/api/settings", `{"native_lang": "ru"}`).Code)
 	c := ts.mkCategory(s, "Home")
 	ts.mkWord(s, c, "η πόρτα")
 	edited := ts.mkWord(s, c, "σπιτι")
@@ -59,9 +60,11 @@ func TestAssistFillsTheCardWithTheUsersOwnWordsAsSamples(t *testing.T) {
 	assert.Equal(t, assist.Card{Term: "το σπίτι", Transcription: "то спити"}, decode[assist.Card](t, rec))
 	require.Len(t, *prompts, 1)
 	var sent struct {
-		UserWords []assist.Sample `json:"user_words"`
+		TranslationLanguage string          `json:"translation_language"`
+		UserWords           []assist.Sample `json:"user_words"`
 	}
 	require.NoError(t, json.Unmarshal([]byte((*prompts)[0]), &sent))
+	assert.Equal(t, "ru", sent.TranslationLanguage)
 	assert.Equal(t, []assist.Sample{{Term: "η πόρτα", Translation: "x"}}, sent.UserWords)
 }
 
