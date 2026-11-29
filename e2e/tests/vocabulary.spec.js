@@ -474,6 +474,37 @@ test('a category name in Vocabulary starts where Add category does', async ({pag
     expect(category.x).toBe(add.x);
 });
 
+test('the letters of a category with no icon fill the column of row icons', async ({page}, info) => {
+    // arrange
+    const name = `Letters ${info.project.name}`;
+    await signIn(page, 'bob');
+    await seedCategory(page, name, []);
+
+    // act
+    await page.goto('/vocabulary');
+
+    // assert
+    const row = page.getByTestId('category-row').filter({hasText: name});
+    const letters = await row.getByTestId('icon-letters').boundingBox();
+    const column = await row.getByTestId('icon-letters').locator('..').boundingBox();
+    expect({width: letters.width, height: letters.height}).toEqual({width: column.width, height: column.width});
+});
+
+test('a duplicate chip is 36px high', async ({page}, info) => {
+    // arrange
+    const name = `Dup low ${info.project.name}`;
+    await signIn(page, 'bob');
+    await seedCategory(page, name, [['τρέχω', 'бегать']]);
+    await page.goto('/words/new');
+
+    // act
+    await page.getByTestId('word-term-input').fill('τρέχω');
+
+    // assert
+    const chip = await page.getByTestId('duplicate-chip').filter({hasText: name}).boundingBox();
+    expect(chip.height).toBe(36);
+});
+
 test('a new word with no last category starts in the first of My categories', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');

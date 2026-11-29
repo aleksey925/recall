@@ -13,7 +13,7 @@ export function IconTile({ icon, name }: { icon: string | null; name: string }) 
 export function IconMark({ icon, name }: { icon: string | null; name: string }) {
   const url = iconUrl(icon);
   return url === undefined ? (
-    <span className={`${s.mark} ${s.markLetters}`} aria-hidden="true">
+    <span className={`${s.mark} ${s.markLetters}`} aria-hidden="true" data-testid="icon-letters">
       {initials(name).slice(0, 2)}
     </span>
   ) : (

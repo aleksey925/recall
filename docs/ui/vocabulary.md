@@ -23,10 +23,11 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   02).
 - A row, 57px high: the category icon, the 22px mark in the 24px column of row
   icons, so the name starts where "Add category" does, or the first 1-2
-  characters of the first word of the name in a small `iconTile` when there is
-  no icon; "N words"; the progress on the right for every category, `textFaint`
-  at 0%, `accentText` at 100%. The progress is the share of words taken into
-  learning (Learning, Review, Mastered, Known), not only of the learned ones.
+  characters of the first word of the name in a 24px `iconTile` when there is
+  no icon, as large to the eye as an emoji; "N words"; the progress on the
+  right for every category, `textFaint` at 0%, `accentText` at 100%. The
+  progress is the share of words taken into learning (Learning, Review,
+  Mastered, Known), not only of the learned ones.
 - Choose categories (02) shows the same sections, language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a
@@ -116,11 +117,11 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   no categories at all the line "Create a category first" opens sheet 11.
 - Duplicates are searched 300 ms after typing, by `Norm(term)` among the words
   of the same language, under the title "This word already exists" in the text
-  color; each word is a separate chip: the icon of its first category (the 22px
-  mark), the translation and the names of its categories. A tap on a chip opens
-  sheet 15: Edit existing word, and Add to "Animals" (the first chosen
-  category), which puts that word into the category instead of making a new
-  one. Add is not offered when the word is already there.
+  color; each word is a separate chip 36px high: the icon of its first category
+  (the 22px mark), the translation and the names of its categories. A tap on a
+  chip opens sheet 15: Edit existing word, and Add to "Animals" (the first
+  chosen category), which puts that word into the category instead of making a
+  new one. Add is not offered when the word is already there.
 - A word is taken out of one category at a time, never out of all of them at
   once. Unchecking a category in the list takes the word out of it; the last
   category cannot be unchecked. A word that leaves its last category (Remove,
