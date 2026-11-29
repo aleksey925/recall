@@ -93,8 +93,10 @@ docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
 - `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
   It must be writable for uid 1001.
 
-[`examples/docker-compose.yml`](examples/docker-compose.yml) is the same setup
-for Docker Compose.
+[`examples/docker-compose.yml`](examples/docker-compose.yml) runs Recall on a
+server: Caddy serves it over HTTPS at your domain, and the users are in
+`recall.env` next to it. The container runs with a read-only file system and no
+extra rights.
 
 ## Installation
 
@@ -190,8 +192,8 @@ printf 'my-password' | recall hash
 
 A plain password instead of a hash works too, but Recall then writes a warning
 to the log: it is visible in `docker inspect` and in the process list. In a
-Compose file write every `$` of a hash as `$$`, or keep the users in
-`AUTH_USERS_FILE`.
+Compose file write every `$` of a hash as `$$`, or keep the users in an
+`env_file` in single quotes, or in `AUTH_USERS_FILE`.
 
 Removing a user from the list stops them signing in at once; their words stay
 until you run `recall purge-user`.
