@@ -102,11 +102,12 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 
 - A word can be in several categories of one language. It is one word in all of
   them: an edit shows everywhere, and it has one progress.
-- The category row shows all categories of the word and opens a list of own
-  categories with a check mark on each chosen one; a tap adds or takes away a
-  category, the last one stays. On a new word a category of another language
-  takes the place of the chosen ones; on an existing word the list has only its
-  language.
+- The category row shows the icon of the first chosen category in a 36px tile
+  and the names of all categories of the word. It opens a sheet with the
+  sections and rows of Choose categories (02), the checkbox on each chosen one;
+  a tap adds or takes away a category, the last one stays. On a new word a
+  category of another language takes the place of the chosen ones; on an
+  existing word the list has only its language.
 - Default category of a new word: from the address (`?category=`), otherwise
   the last used one (`recall.lastCategory`), otherwise the first own one. If
   there are no own ones, the line "Create a category first" opens sheet 11.

@@ -10,6 +10,10 @@
   color: var(--recall-textFaint);
 }
 
+.box {
+  margin-left: 6px;
+}
+
 .percent {
   font-size: 16px;
   color: var(--recall-textSecondary);

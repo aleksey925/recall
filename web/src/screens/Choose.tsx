@@ -1,4 +1,3 @@
-import { Check } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import { act } from '../learn/act';
@@ -9,7 +8,7 @@ import { useBack, useSheetClose } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
-import { CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
+import { CategoryCheck, CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
 import c from './choose.module.css';
 
 const langKey = 'recall.choose.lang';
@@ -60,11 +59,7 @@ export function Choose() {
             <CategoryRow
               key={category.id}
               category={category}
-              after={
-                <span className={on ? `${ui.box} ${ui.boxOn} ${c.box}` : `${ui.box} ${c.box}`} role="checkbox" aria-checked={on}>
-                  {on && <Check size={16} weight="bold" />}
-                </span>
-              }
+              after={<CategoryCheck on={on} />}
               onClick={() => toggle(category.id)}
               testId="choose-row"
             />

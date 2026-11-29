@@ -318,6 +318,28 @@ test('with a voice for the language the listen buttons work', async ({page}, inf
     await expect(page.getByTestId('word-row').getByRole('button', {name: 'Listen'})).toBeEnabled();
 });
 
+test('the word form shows the category icon, and its category list checks the chosen one', async ({page}, info) => {
+    // arrange
+    const name = `Icon row ${info.project.name}`;
+    await signIn(page, 'bob');
+    await createCategory(page, name);
+    await addWord(page, 'διαβάζω', 'читать');
+    const categoryURL = page.url();
+    await page.goto('/vocabulary');
+    const icon = await page.getByTestId('category-row').filter({hasText: name}).locator('img').getAttribute('src');
+    await page.goto(categoryURL);
+    await page.getByTestId('word-row').click();
+
+    // act
+    await page.getByTestId('word-category').click();
+
+    // assert
+    await expect(page.getByTestId('word-category').locator('img')).toHaveAttribute('src', icon);
+    const choice = page.getByTestId('category-choice').filter({hasText: name});
+    await expect(choice.locator('img')).toHaveAttribute('src', icon);
+    await expect(choice.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+});
+
 test('a new category keeps the icon chosen in the search', async ({page}, info) => {
     // arrange
     const name = `Pets ${info.project.name}`;

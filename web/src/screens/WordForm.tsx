@@ -1,10 +1,11 @@
-import { Check, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
+import { Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
-import { categoriesOf, categoryNames } from '../learn/categories';
+import { IconTile } from '../icons/IconTile';
+import { categoriesOf, categoryNames, compareCategories } from '../learn/categories';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
@@ -19,6 +20,7 @@ import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
+import { CategoryCheck, CategoryRow, CategorySections } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
 
@@ -94,7 +96,7 @@ function WordForm({ word }: { word?: Word }) {
   const chosen = categoryIds.map((id) => state.categories.get(id)).filter((c): c is Category => c !== undefined);
   const category: Category | undefined = chosen[0];
   const duplicates = useDuplicates(term, word?.lang ?? category?.lang, word?.id);
-  const choices = word === undefined ? all : all.filter((c) => c.lang === word.lang);
+  const choices = (word === undefined ? all : all.filter((c) => c.lang === word.lang)).toSorted(compareCategories);
   const toggle = (c: Category) => {
     if (category !== undefined && c.lang !== category.lang) {
       setCategoryIds([c.id]);
@@ -215,7 +217,7 @@ function WordForm({ word }: { word?: Word }) {
             Create a category first
           </Row>
         ) : (
-          <Row icon={<LangChip lang={category.lang} />} onClick={() => setPicker(true)} chevron testId="word-category">
+          <Row icon={<IconTile icon={category.icon} name={category.name} />} onClick={() => setPicker(true)} chevron testId="word-category">
             {chosen.map((c) => c.name).join(', ')}
           </Row>
         )}
@@ -379,19 +381,19 @@ function WordForm({ word }: { word?: Word }) {
         </>
       )}
       <Sheet open={picker} onClose={() => setPicker(false)}>
-        <Group>
-          {choices.map((c) => (
-            <Row
+        <CategorySections
+          list={choices}
+          aside={() => null}
+          row={(c) => (
+            <CategoryRow
               key={c.id}
-              icon={<LangChip lang={c.lang} />}
-              end={categoryIds.includes(c.id) ? <Check size={18} className={ui.check} /> : undefined}
+              category={c}
+              after={<CategoryCheck on={categoryIds.includes(c.id)} />}
               onClick={() => toggle(c)}
               testId="category-choice"
-            >
-              {c.name}
-            </Row>
-          ))}
-        </Group>
+            />
+          )}
+        />
       </Sheet>
       <MenuSheet
         open={duplicate !== null}

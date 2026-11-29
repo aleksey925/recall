@@ -53,6 +53,14 @@ export function CategorySections({ list, aside, row }: CategorySectionsProps) {
   });
 }
 
+export function CategoryCheck({ on }: { on: boolean }) {
+  return (
+    <span className={on ? `${ui.box} ${ui.boxOn} ${s.box}` : `${ui.box} ${s.box}`} role="checkbox" aria-checked={on}>
+      {on && <Check size={16} weight="bold" />}
+    </span>
+  );
+}
+
 export function CategoryCount({ count }: { count: number }) {
   return <span className={s.count}>{count === 1 ? '1 category' : `${count} categories`}</span>;
 }

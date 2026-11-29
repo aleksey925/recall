@@ -15,10 +15,6 @@
   transition: var(--press-in);
 }
 
-.box {
-  margin-left: 6px;
-}
-
 .filters {
   display: flex;
   justify-content: flex-end;
