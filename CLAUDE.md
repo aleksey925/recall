@@ -43,9 +43,6 @@ the link names.
   `assert` markers in tests. A reason that must survive goes into the doc it
   belongs to.
 - All database queries go through `store`. SQL in handlers is forbidden.
-- A migration in a released tag is never edited. A schema change is a new
-  `internal/db/migrations/000N_*.sql` with a test that migrates from the old
-  schema and keeps the data.
 - The user name comes only from the session and is passed as the first argument
   to every `store` method. Someone else's object answers 404, like a missing
   one.
