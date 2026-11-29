@@ -84,14 +84,20 @@ Open http://127.0.0.1:7575 and sign in as `alice` with the password `alice`.
 ```
 mkdir data
 printf 'alice:%s\n' "$(printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
+sudo chown -R 1001:1001 data
 docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   -e AUTH_USERS_FILE=/data/users ghcr.io/aleksey925/recall
 ```
 
 - The second line adds `alice` with the password `my-password` to `data/users`,
-  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person.
+  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person before the
+  third line; after it the file belongs to uid 1001, and adding to it needs
+  `sudo`.
 - `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
-  It must be writable for uid 1001.
+  Recall runs as uid 1001, so the third line gives the folder to that user.
+  Without it Recall stops at start with
+  `open the database: open /data/recall.db: unable to open database file (14)`.
+  The same goes for any folder from the host you mount at `/data`.
 
 [`examples/docker-compose.yml`](examples/docker-compose.yml) runs Recall on a
 server: Caddy serves it over HTTPS at your domain, and the users are in
