@@ -363,3 +363,23 @@ test('a press on an answer fills the button, but not while the next card grows i
     expect([still, moving]).toEqual([{moving: false, fill: '1'}, {moving: true, fill: '0'}]);
     await removeCategory(page, id);
 });
+
+test('the speaker on the study screen turns auto-pronounce on and off, and Settings have no such switch', async ({page}, info) => {
+    await signIn(page);
+    await seedCategory(page, `Sound ${info.project.name}`, [[`ήχος ${info.project.name}`, 'звук']]);
+    await page.reload();
+    await page.getByTestId('main-learn').click();
+    const speaker = page.getByTestId('study-pronounce');
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+
+    await speaker.click();
+    await expect(speaker).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('study-pronounce').click();
+    await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.goto('/settings');
+    await expect(page.getByLabel('Speech rate')).toBeVisible();
+    await expect(page.getByLabel('Auto-pronounce words')).toHaveCount(0);
+});

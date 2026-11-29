@@ -131,11 +131,6 @@ export function Settings() {
         </Row>
       </Group>
       <Group label="Pronunciation">
-        <Row
-          end={<Switch checked={settings.auto_pronounce} onChange={(v) => void save({ auto_pronounce: v })} disabled={!online} label="Auto-pronounce words" />}
-        >
-          Auto-pronounce words
-        </Row>
         <div className={s.rate}>
           <div className={s.rateTop}>
             <span>Speech rate</span>

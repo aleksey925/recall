@@ -66,6 +66,14 @@
   cursor: pointer;
 }
 
+.progressTools {
+  display: flex;
+}
+
+.soundOff {
+  color: var(--recall-textFaint);
+}
+
 .undo:disabled {
   color: var(--recall-textFaint);
   cursor: default;

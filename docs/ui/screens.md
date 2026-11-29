@@ -170,6 +170,11 @@ screens by these numbers.
   Learning in `learning`. A review card shows "2nd review" in `review`, with no
   languages.
 - The word and its translation on a card are both 34px, in both directions.
+- Left of Undo, a speaker button turns the automatic pronunciation on and off
+  for all study sessions: `SpeakerHigh` in `accent` when on, `SpeakerSlash` in
+  `textFaint` when off. When on, a word is spoken as soon as its side in the
+  word's language shows. Settings have no such switch. Without a network the
+  button is inactive, like the settings.
 - The right side keeps one line: the centers of Undo and the card actions
   button are 24px from the right edge of the card, and the right edge of Listen
   is on the right edge of the card actions button.

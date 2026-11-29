@@ -13,13 +13,15 @@ import {
   Play,
   Plus,
   Prohibit,
+  SpeakerHigh,
+  SpeakerSlash,
   SquaresFour,
   Trash,
 } from '@phosphor-icons/react';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-import { imageURL, undoOf, vocab } from '../api/vocab';
+import { imageURL, mutate, undoOf, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { newAction, undoAction } from '../learn/act';
@@ -379,6 +381,14 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     after(holdMs, () => after(cardNode.current === null ? 0 : flyOut(cardNode.current, side), commit));
   };
 
+  const pronounce = state.settings.auto_pronounce;
+  const togglePronounce = async () => {
+    try {
+      await mutate(session, 'PATCH', '/api/settings', { auto_pronounce: !pronounce });
+    } catch (err) {
+      toast(errorText(err));
+    }
+  };
   const undo = async () => {
     if (busy.current) {
       return;
@@ -471,16 +481,29 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
                 ? `${learned} new ${learned === 1 ? 'word' : 'words'} learned`
                 : `${deck.reviewed} ${deck.reviewed === 1 ? 'word' : 'words'} reviewed`}
             </span>
-            <button
-              type="button"
-              className={st.undo}
-              aria-label="Undo"
-              disabled={deck.history.length === 0}
-              onClick={() => void undo()}
-              data-testid="study-undo"
-            >
-              <ArrowUUpLeft size={24} />
-            </button>
+            <div className={st.progressTools}>
+              <button
+                type="button"
+                className={pronounce ? st.undo : `${st.undo} ${st.soundOff}`}
+                aria-label="Auto-pronounce words"
+                aria-pressed={pronounce}
+                disabled={!online}
+                onClick={() => void togglePronounce()}
+                data-testid="study-pronounce"
+              >
+                {pronounce ? <SpeakerHigh size={24} /> : <SpeakerSlash size={24} />}
+              </button>
+              <button
+                type="button"
+                className={st.undo}
+                aria-label="Undo"
+                disabled={deck.history.length === 0}
+                onClick={() => void undo()}
+                data-testid="study-undo"
+              >
+                <ArrowUUpLeft size={24} />
+              </button>
+            </div>
           </div>
           {activeKind === 'new' ? (
             <GoalBar learned={learned} target={deck.target(state)} />
