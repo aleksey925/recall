@@ -109,8 +109,9 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   category of another language takes the place of the chosen ones; on an
   existing word the list has only its language.
 - Default category of a new word: from the address (`?category=`), otherwise
-  the last used one (`recall.lastCategory`), otherwise the first own one. If
-  there are no own ones, the line "Create a category first" opens sheet 11.
+  the last used one (`recall.lastCategory`), otherwise the first one in the
+  order of Vocabulary, so the first of My categories when there are any. With
+  no categories at all the line "Create a category first" opens sheet 11.
 - Duplicates are searched 300 ms after typing, by `Norm(term)` among the words
   of the same language, under the title "This word already exists" in the text
   color; each word is a separate chip: the icon of its first category (the 22px
@@ -157,6 +158,14 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 
 ## Import (20, 21, 23)
 
+- Save words to: Existing category and New category, each with the chosen
+  category under it as its icon (the 22px mark), name and language in the hint
+  color, such as "Animals · Greek": the words go into that language. The
+  preview shows "N rows →" with the same line. The existing category at the
+  start is the one from the address (`?category=`), otherwise the first one in
+  the order of Vocabulary. Existing category opens a sheet with the sections
+  and rows of Choose categories (02), the checkbox on the chosen one; a tap
+  picks it and closes the sheet.
 - A word already among the words of the language (by `Norm(term)`) is a
   duplicate; the rule for duplicates is Skip by default. Use existing puts the
   existing word into this category as it is; Update and Merge change its fields

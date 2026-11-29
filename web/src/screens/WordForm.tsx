@@ -70,7 +70,7 @@ function WordForm({ word }: { word?: Word }) {
   const toast = useToast();
   const [query] = useSearchParams();
   const categories = useCategories();
-  const all = useMemo(() => [...categories].sort((a, b) => a.name.localeCompare(b.name)), [categories]);
+  const all = useMemo(() => [...categories].sort(compareCategories), [categories]);
   const initialCategories = (): number[] => {
     if (word !== undefined) {
       return word.categories;
@@ -96,7 +96,7 @@ function WordForm({ word }: { word?: Word }) {
   const chosen = categoryIds.map((id) => state.categories.get(id)).filter((c): c is Category => c !== undefined);
   const category: Category | undefined = chosen[0];
   const duplicates = useDuplicates(term, word?.lang ?? category?.lang, word?.id);
-  const choices = (word === undefined ? all : all.filter((c) => c.lang === word.lang)).toSorted(compareCategories);
+  const choices = word === undefined ? all : all.filter((c) => c.lang === word.lang);
   const toggle = (c: Category) => {
     if (category !== undefined && c.lang !== category.lang) {
       setCategoryIds([c.id]);
@@ -383,7 +383,7 @@ function WordForm({ word }: { word?: Word }) {
           </Group>
         </>
       )}
-      <Sheet open={picker} onClose={() => setPicker(false)}>
+      <Sheet open={picker} onClose={() => setPicker(false)} plain testId="category-picker">
         <CategorySections
           list={choices}
           row={(c) => (

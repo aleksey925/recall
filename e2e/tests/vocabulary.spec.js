@@ -1,6 +1,7 @@
 const {expect, test} = require('@playwright/test');
 
 const {seedCategory} = require('../support/api');
+const {groupsStandOut} = require('../support/sheet');
 const {signIn} = require('../support/session');
 
 const png = Buffer.from(
@@ -162,6 +163,7 @@ test('Copy to category lists own categories of the word language above built-in 
     const target = sheet.getByTestId('copy-target').filter({hasText: `Copy into ${suffix}`});
     await expect(target.locator('img')).toHaveAttribute('src', icon);
     await expect(sheet.getByTestId('copy-target').filter({hasText: `Copy from ${suffix}`})).toHaveCount(0);
+    expect(await groupsStandOut(sheet)).toBe(true);
 });
 
 test('without network the forms are not available', async ({page, context}) => {
@@ -384,9 +386,26 @@ test('the word form shows the category icon, and its category list checks the ch
     const choice = page.getByTestId('category-choice').filter({hasText: name});
     await expect(choice.locator('img')).toHaveAttribute('src', icon);
     await expect(choice.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    expect(await groupsStandOut(page.getByTestId('category-picker'))).toBe(true);
 });
 
-test('a new category keeps the icon chosen in the search', async ({page}, info) => {
+test('a new word with no last category starts in the first of My categories', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await seedCategory(page, `Default ${info.project.name}`, []);
+    await page.goto('/vocabulary');
+    const first = await page.getByTestId('own-section').getByTestId('category-row').first().textContent();
+
+    // act
+    await page.goto('/words/new');
+
+    // assert
+    const chosen = await page.getByTestId('word-category').textContent();
+    expect(chosen).not.toBe('');
+    expect(first.startsWith(chosen)).toBe(true);
+});
+
+test('a new category keeps the icon chosen in the search',async ({page}, info) => {
     // arrange
     const name = `Pets ${info.project.name}`;
     await signIn(page);

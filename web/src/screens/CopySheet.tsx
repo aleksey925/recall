@@ -49,7 +49,7 @@ export function CopySheet({ wordId, onClose }: Props) {
     }
   };
   return (
-    <Sheet open={open} onClose={onClose} testId="copy-sheet">
+    <Sheet open={open} onClose={onClose} plain testId="copy-sheet">
       <h2 className={ui.headerTitle}>Copy to category</h2>
       {error !== '' && <p className={ui.error}>{error}</p>}
       <CategorySections

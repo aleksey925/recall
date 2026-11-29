@@ -10,6 +10,10 @@ and the keyboard. The code is in `web/src/shell/`.
   it closes; only after that it leaves the page. While it goes down it takes no
   taps and is `inert`: a test or a quick finger could type into a form that was
   closing.
+- A sheet is the color of a card. A sheet that holds groups of cards (the
+  category sheet 11, and every list of categories: the word form, Copy to
+  category, the import) is `plain`, the color of the screen, so the groups
+  stand out as on a screen.
 - A finger drags a sheet down by any part of it. Let go past a quarter of its
   height or with a flick (over 0.5 px/ms in the last 100 ms), it closes;
   otherwise it settles back. A drag that starts in a list scrolled away from

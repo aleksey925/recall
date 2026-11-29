@@ -6,11 +6,12 @@ import { ApiError } from '../api/client';
 import { applyPlan, formatNote, makePlan, maxImportBytes, type Plan, type PlanRow, type Rule, type Target } from '../api/importing';
 import type { Word } from '../api/types';
 import { undoOf } from '../api/vocab';
-import { categoryNames } from '../learn/categories';
+import { IconMark } from '../icons/IconTile';
+import { categoryNames, compareCategories } from '../learn/categories';
 import { langName } from '../langs';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
-import { LangChip, OfflineNote, Switch } from '../shell/Bits';
+import { OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { go, historyIndex, useBack, useSheetClose } from '../shell/nav';
@@ -20,6 +21,7 @@ import { useToast } from '../shell/Toast';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
+import { CategoryCheck, CategoryRow, CategorySections } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import s from './import.module.css';
 
@@ -84,7 +86,7 @@ export function Import() {
   const toast = useToast();
   const [query] = useSearchParams();
   const categories = useCategories();
-  const all = useMemo(() => [...categories].sort((a, b) => a.name.localeCompare(b.name)), [categories]);
+  const all = useMemo(() => [...categories].sort(compareCategories), [categories]);
   const wanted = Number(query.get('category'));
   const [categoryId, setCategoryId] = useState<number | undefined>(all.find((c) => c.id === wanted)?.id ?? all[0]?.id);
   const [mode, setMode] = useState<'existing' | 'new'>(all.length === 0 ? 'new' : 'existing');
@@ -332,6 +334,8 @@ export function Import() {
   }
 
   if (step === 'preview' && plan !== null) {
+    const targetId = plan.target.category_id;
+    const targetIcon = targetId === undefined ? (newTarget?.icon ?? null) : (state.categories.get(targetId)?.icon ?? null);
     return (
       <div className={s.page} data-testid="import-preview">
         <div className={ui.header}>
@@ -349,11 +353,12 @@ export function Import() {
             icon={<FileText size={26} className={s.fileIcon} />}
             hint={
               <span className={s.target}>
-                {plan.rows.length} rows → <LangChip lang={plan.target.lang} /> {plan.target.name}
+                {plan.rows.length} rows → <IconMark icon={targetIcon} name={plan.target.name} /> {plan.target.name} · {langName(plan.target.lang)}
               </span>
             }
             end={<span className={s.change}>Change</span>}
             onClick={stepBack}
+            testId="import-summary"
           >
             {plan.file_name}
           </Row>
@@ -531,7 +536,7 @@ export function Import() {
       <Group label="Save words to">
         <Row
           icon={<span className={mode === 'existing' ? `${s.radio} ${s.radioOn}` : s.radio} />}
-          hint={category === undefined ? 'No categories yet' : <span className={s.target}><LangChip lang={category.lang} /> <span className={s.change}>{category.name}</span></span>}
+          hint={category === undefined ? 'No categories yet' : <span className={s.target}><IconMark icon={category.icon} name={category.name} /> {category.name} · {langName(category.lang)}</span>}
           chevron
           disabled={all.length === 0}
           onClick={() => {
@@ -544,7 +549,7 @@ export function Import() {
         </Row>
         <Row
           icon={<span className={mode === 'new' ? `${s.radio} ${s.radioOn}` : s.radio} />}
-          hint={newTarget === null ? (source === 'text' ? 'Name and language of your choice' : 'Named after the file, language of your choice') : <span className={s.target}><LangChip lang={newTarget.lang} /> {newTarget.name}</span>}
+          hint={newTarget === null ? (source === 'text' ? 'Name and language of your choice' : 'Named after the file, language of your choice') : <span className={s.target}><IconMark icon={newTarget.icon} name={newTarget.name} /> {newTarget.name} · {langName(newTarget.lang)}</span>}
           onClick={() => {
             setMode('new');
             setNewSheet(true);
@@ -568,14 +573,14 @@ export function Import() {
         A file or pasted text in any of these forms; both are read the same way. Encodings: UTF-8, UTF-16, Windows-1251 and
         Windows-1252. A broken line is shown as an error and does not stop the rest.
       </p>
-      <Sheet open={picker} onClose={() => setPicker(false)}>
-        <Group>
-          {all.map((c) => (
-            <Row
+      <Sheet open={picker} onClose={() => setPicker(false)} plain testId="import-picker">
+        <CategorySections
+          list={all}
+          row={(c) => (
+            <CategoryRow
               key={c.id}
-              icon={<LangChip lang={c.lang} />}
-              hint={langName(c.lang)}
-              end={c.id === categoryId ? <Check size={18} className={ui.check} /> : undefined}
+              category={c}
+              after={<CategoryCheck on={c.id === categoryId} />}
               onClick={() => {
                 setCategoryId(c.id);
                 setPicker(false);
@@ -583,11 +588,10 @@ export function Import() {
                   void buildPlan(file, { categoryId: c.id });
                 }
               }}
-            >
-              {c.name}
-            </Row>
-          ))}
-        </Group>
+              testId="import-category"
+            />
+          )}
+        />
       </Sheet>
       <CategorySheet
         open={newSheet}

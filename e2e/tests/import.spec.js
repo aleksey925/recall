@@ -1,5 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
+const {groupsStandOut} = require('../support/sheet');
 const {signIn} = require('../support/session');
 
 const csvFor = (tag) => `"μπορώ ${tag}";"боро";"мочь"\n"ξέρω ${tag}";"ксэро";"знать";"Το ξέρω.";"Я знаю."\n"τρώω";"троо";""\n`;
@@ -30,6 +31,29 @@ test('a CSV file is imported into a new category and exported back', async ({pag
     await page.getByTestId('export').click();
     const file = await download;
     expect(file.suggestedFilename().replaceAll("_", " ")).toBe(`${name}.csv`);
+});
+
+test('an existing category for the import shows its icon in the form, its sheet and the preview', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'bob');
+    await page.goto('/vocabulary');
+    const icon = await page.getByTestId('category-row').filter({hasText: 'Greetings'}).locator('img').getAttribute('src');
+    await page.goto('/import');
+    await page.getByTestId('import-existing').click();
+    const choice = page.getByTestId('import-category').filter({hasText: 'Greetings'});
+    await expect(choice.locator('img')).toHaveAttribute('src', icon);
+    expect(await groupsStandOut(page.getByTestId('import-picker'))).toBe(true);
+
+    // act
+    await choice.click();
+    await page.getByTestId('import-file').setInputFiles({name: 'hello.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`icon ${info.project.name}`))});
+
+    // assert
+    await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', icon);
+    await expect(page.getByTestId('import-summary')).toContainText('3 rows → Greetings · Greek');
+    await page.getByTestId('import-summary').click();
+    await expect(page.getByTestId('import-existing').locator('img')).toHaveAttribute('src', icon);
+    await expect(page.getByTestId('import-existing')).toContainText('Greetings · Greek');
 });
 
 test('an import is undone from its toast', async ({page}, info) => {
