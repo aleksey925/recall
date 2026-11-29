@@ -83,7 +83,7 @@ Open http://127.0.0.1:7575 and sign in as `alice` with the password `alice`.
 
 ```
 mkdir data
-echo "alice:$(docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
+h=$(docker run --rm -i ghcr.io/aleksey925/recall hash) && echo "alice:$h" >> data/users
 sudo chown -R 1001:1001 data
 docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   -e AUTH_USERS_FILE=/data/users ghcr.io/aleksey925/recall
@@ -91,7 +91,8 @@ docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
 
 - The second line asks for alice's password: type it after `Password:` and
   press Enter. It adds `alice` to `data/users` with a bcrypt hash of the
-  password: `alice:$2a$10$...`. Repeat it for each person.
+  password: `alice:$2a$10$...`. With an empty password nothing is added. Repeat
+  it for each person.
 - `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
   Recall runs as uid 1001, so on Linux the third line gives the folder to that
   user. Without it Recall stops at start with
@@ -101,7 +102,7 @@ docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   Recall, which reads `data/users` at start:
 
   ```
-  echo "bob:$(docker run --rm -i ghcr.io/aleksey925/recall hash)" | sudo tee -a data/users
+  h=$(docker run --rm -i ghcr.io/aleksey925/recall hash) && echo "bob:$h" | sudo tee -a data/users
   docker restart recall
   ```
 
@@ -204,7 +205,8 @@ docker run --rm -i ghcr.io/aleksey925/recall hash
 ```
 
 Type the password after `Password:` and press Enter, and the hash is printed.
-The password goes to Recall as you typed it, with any characters in it.
+Spaces, quotes and other signs in the password are kept; only the Enter at the
+end is not part of it.
 
 A plain password instead of a hash works too, but Recall then writes a warning
 to the log: it is visible in `docker inspect` and in the process list.

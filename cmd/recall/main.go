@@ -60,12 +60,6 @@ type serveOptions struct {
 	} `group:"backup" namespace:"backup" env-namespace:"BACKUP"`
 }
 
-type hashOptions struct {
-	Args struct {
-		Password string `positional-arg-name:"PASSWORD" description:"the password, read from standard input when absent"`
-	} `positional-args:"yes"`
-}
-
 type backupOptions struct {
 	dataOptions
 	To string `long:"to" required:"yes" description:"file to write the copy of the database to"`
@@ -82,7 +76,7 @@ type commands struct {
 	Version bool `short:"v" long:"version" description:"show version and exit"`
 
 	Serve     serveOptions     `command:"serve" description:"run the web app"`
-	Hash      hashOptions      `command:"hash" description:"print a bcrypt hash of a password for --auth.users"`
+	Hash      struct{}         `command:"hash" description:"print a bcrypt hash of the password typed after Password:, for --auth.users"`
 	Backup    backupOptions    `command:"backup" description:"copy the database while the server runs"`
 	PurgeUser purgeUserOptions `command:"purge-user" description:"erase every word, category and answer of a user"`
 }
@@ -111,7 +105,7 @@ func runCommand(args []string, in io.Reader, out, errOut io.Writer) int {
 	case serveCommand:
 		return runServe(&cmds.Serve)
 	case hashCommand:
-		hash, hashErr := genHash(cmds.Hash.Args.Password, in, errOut)
+		hash, hashErr := genHash(in, errOut)
 		if hashErr != nil {
 			_, _ = fmt.Fprintf(errOut, "recall %s: %v\n", name, hashErr)
 			return 1
