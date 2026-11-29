@@ -274,7 +274,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const [copyOf, setCopyOf] = useState<number | null>(null);
   const [serial, setSerial] = useState(0);
   const [pressed, setPressed] = useState<boolean | null>(null);
-  const touched = useRef(false);
+  const [sending, setSending] = useState<boolean | null>(null);
   const cardNode = useRef<HTMLDivElement>(null);
   const animateIn = useRef(false);
   const busy = useRef(false);
@@ -381,12 +381,18 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     after(holdMs, () => after(cardNode.current === null ? 0 : flyOut(cardNode.current, side), commit));
   };
 
-  const pronounce = state.settings.auto_pronounce;
+  const pronounce = sending ?? state.settings.auto_pronounce;
   const togglePronounce = async () => {
+    if (sending !== null) {
+      return;
+    }
+    setSending(!pronounce);
     try {
       await mutate(session, 'PATCH', '/api/settings', { auto_pronounce: !pronounce });
     } catch (err) {
       toast(errorText(err));
+    } finally {
+      setSending(null);
     }
   };
   const undo = async () => {
@@ -448,7 +454,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
-    <div className={st.screen} onPointerDown={() => (touched.current = true)}>
+    <div className={st.screen}>
       <div className={st.top}>
         <button type="button" className={ui.round} aria-label="Back" onClick={back} data-testid="study-back">
           <ArrowLeft size={22} />
@@ -538,7 +544,6 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             onReveal={() => setRevealed(true)}
             onAnswer={press}
             onMenu={() => setMenu(true)}
-            canSpeakNow={() => touched.current}
             step={serial}
           />
         )}
@@ -618,11 +623,10 @@ interface CardViewProps {
   onReveal: () => void;
   onAnswer: (good: boolean) => void;
   onMenu: () => void;
-  canSpeakNow: () => boolean;
   step: number;
 }
 
-function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, onAnswer, onMenu, canSpeakNow, step }: CardViewProps) {
+function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, onAnswer, onMenu, step }: CardViewProps) {
   const state = useLocal();
   const settings = state.settings;
   const canSpeak = useCanSpeak(category.lang);
@@ -637,11 +641,13 @@ function CardView({ nodeRef, item, word, category, revealed, pressed, onReveal, 
   const frontIsTarget = !reverse && !nativeFirst;
   const say = (text: string) => void speech.speak(text, category.lang, settings.speech_rate);
 
+  const spoken = useRef(false);
   useEffect(() => {
-    if (settings.auto_pronounce && canSpeak && canSpeakNow() && (frontIsTarget || revealed)) {
+    if (!spoken.current && settings.auto_pronounce && canSpeak && navigator.userActivation?.hasBeenActive !== false && (frontIsTarget || revealed)) {
+      spoken.current = true;
       say(word.term);
     }
-  }, [canSpeak, revealed]);
+  }, [canSpeak, revealed, settings.auto_pronounce]);
 
   const options = useMemo(() => {
     if (!reverse) {

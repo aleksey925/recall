@@ -34,6 +34,13 @@ function speechText(text: string): string {
   return text.replaceAll('#', '');
 }
 
+export function warmUpOnFirstTap(): void {
+  if (typeof speechSynthesis === 'undefined') {
+    return;
+  }
+  document.addEventListener('pointerdown', () => speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true, capture: true });
+}
+
 export const speech: SpeechSource = {
   async canSpeak(lang) {
     return (await pickVoice(lang)) !== undefined;
@@ -43,7 +50,9 @@ export const speech: SpeechSource = {
     if (voice === undefined) {
       return;
     }
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+    }
     const utterance = new SpeechSynthesisUtterance(speechText(text));
     utterance.voice = voice;
     utterance.lang = voice.lang;

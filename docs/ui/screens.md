@@ -172,9 +172,12 @@ screens by these numbers.
 - The word and its translation on a card are both 34px, in both directions.
 - Left of Undo, a speaker button turns the automatic pronunciation on and off
   for all study sessions: `SpeakerHigh` in `accent` when on, `SpeakerSlash` in
-  `textFaint` when off. When on, a word is spoken as soon as its side in the
-  word's language shows. Settings have no such switch. Without a network the
-  button is inactive, like the settings.
+  `textFaint` when off. When on, a word is spoken once per card, when its side
+  in the word's language first shows: at once on a card that starts with it,
+  after the reveal on a card that starts with your language. Turning it on
+  speaks the word on screen, if its side shows. The button changes at once and
+  takes no new press until the server answers. Settings have no such switch.
+  Without a network the button is inactive, like the settings.
 - The right side keeps one line: the centers of Undo and the card actions
   button are 24px from the right edge of the card, and the right edge of Listen
   is on the right edge of the card actions button.

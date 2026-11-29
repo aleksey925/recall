@@ -16,9 +16,11 @@ import { App } from './App.tsx';
 import { watchUpdates } from './offline/update';
 import { watchKeyboard } from './shell/keyboard';
 import { applyTheme, themeChoice } from './theme';
+import { warmUpOnFirstTap } from './tts/speech';
 
 applyTheme(themeChoice());
 watchKeyboard();
+warmUpOnFirstTap();
 document.addEventListener('touchstart', () => undefined, { passive: true });
 
 const root = document.getElementById('recall-root');

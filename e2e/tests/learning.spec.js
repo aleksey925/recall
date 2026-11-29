@@ -365,21 +365,71 @@ test('a press on an answer fills the button, but not while the next card grows i
 });
 
 test('the speaker on the study screen turns auto-pronounce on and off, and Settings have no such switch', async ({page}, info) => {
-    await signIn(page);
+    // arrange
+    await signIn(page, 'erin');
     await seedCategory(page, `Sound ${info.project.name}`, [[`ήχος ${info.project.name}`, 'звук']]);
     await page.reload();
+    await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
     await page.getByTestId('main-learn').click();
     const speaker = page.getByTestId('study-pronounce');
     await expect(speaker).toHaveAttribute('aria-pressed', 'false');
 
+    // act & assert
     await speaker.click();
     await expect(speaker).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
     await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('study-pronounce').click();
     await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'false');
-
     await page.goto('/settings');
     await expect(page.getByLabel('Speech rate')).toBeVisible();
     await expect(page.getByLabel('Auto-pronounce words')).toHaveCount(0);
+});
+
+test('auto-pronounce speaks a word once per card, the first card too', async ({page}, info) => {
+    // arrange
+    await page.addInitScript(() => {
+        window.spoken = [];
+        if (window.SpeechSynthesis !== undefined) {
+            const voice = {lang: 'el-GR', localService: true, name: 'Greek', voiceURI: 'greek', default: true};
+            SpeechSynthesis.prototype.getVoices = () => [voice];
+            SpeechSynthesis.prototype.speak = (utterance) => {
+                window.spoken.push(utterance.text);
+                utterance.onend?.();
+            };
+            Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', {configurable: true, get: () => null, set: () => {}});
+        }
+    });
+    await signIn(page, 'erin');
+    const words = [[`φωνή ${info.project.name}`, 'голос'], [`λέξη ${info.project.name}`, 'слово']];
+    await seedCategory(page, `Voice ${info.project.name}`, words);
+    await page.evaluate(async () => {
+        const me = await (await fetch('/api/me')).json();
+        await fetch('/api/settings', {
+            method: 'PATCH', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({auto_pronounce: true}),
+        });
+    });
+    await page.reload();
+    await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
+    const spoken = () => page.evaluate(() => window.spoken.filter((text) => text !== ''));
+
+    // act
+    await page.getByTestId('main-learn').click();
+    await expect.poll(spoken).toHaveLength(1);
+    await page.getByTestId('card-reveal').click();
+    await expect(page.getByTestId('card-back')).toBeVisible();
+    const step = await page.getByTestId('card').getAttribute('data-step');
+    await page.getByTestId('answer-got').click();
+    await expect(page.locator(`[data-testid=card][data-step="${step}"]`)).toHaveCount(0);
+    await expect.poll(spoken).toHaveLength(2);
+    await page.getByTestId('card-reveal').click();
+    await expect(page.getByTestId('card-back')).toBeVisible();
+    await page.waitForTimeout(500);
+
+    // assert
+    const said = await spoken();
+    expect(said).toHaveLength(2);
+    expect(said[0]).not.toBe(said[1]);
+    await page.getByTestId('study-pronounce').click();
+    await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'false');
 });

@@ -1,7 +1,6 @@
 import { Check } from '@phosphor-icons/react';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 
-import { withFreshCsrf } from '../api/client';
 import type { Settings as SettingsData } from '../api/types';
 import { mutate } from '../api/vocab';
 import { langName } from '../langs';
@@ -68,7 +67,7 @@ export function Settings() {
   const save = async (patch: Partial<SettingsData>) => {
     setOpen(null);
     try {
-      await withFreshCsrf(() => mutate(session, 'PATCH', '/api/settings', patch));
+      await mutate(session, 'PATCH', '/api/settings', patch);
     } catch (err) {
       toast(errorText(err));
     }
