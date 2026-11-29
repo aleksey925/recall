@@ -71,6 +71,28 @@ test('an import starts in the first of My categories', async ({page}, info) => {
     await removeCategory(page, id);
 });
 
+test('the next import starts in the category of the last one, picked from a sheet without checkboxes', async ({page}, info) => {
+    // arrange
+    const name = `Last import ${info.project.name}`;
+    await signIn(page, 'bob');
+    const id = await seedCategory(page, name, []);
+    await page.goto('/import');
+    await page.getByTestId('import-existing').click();
+    const choice = page.getByTestId('import-category').filter({hasText: name});
+    await expect(choice).not.toHaveAttribute('role', 'checkbox');
+    await choice.click();
+    await page.getByTestId('import-file').setInputFiles({name: 'last.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`last ${info.project.name}`))});
+    await page.getByTestId('import-apply').click();
+    await expect(page).toHaveURL(new RegExp(`/vocabulary/${id}$`));
+
+    // act
+    await page.goto('/import');
+
+    // assert
+    await expect(page.getByTestId('import-existing')).toContainText(`${name} · Greek`);
+    await removeCategory(page, id);
+});
+
 test('a new category for the import shows the chosen icon in the form and the preview', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');

@@ -238,10 +238,11 @@ inactive.
   category under it as its icon (the 22px mark), name and language in the hint
   color, such as "Animals · Greek": the words go into that language. The
   preview shows "N rows →" with the same line. The existing category at the
-  start is the one from the address (`?category=`), otherwise the first one in
-  the order of Vocabulary. Existing category opens a sheet with the sections
-  and rows of Choose categories (02), the checkbox on the chosen one; a tap
-  picks it and closes the sheet.
+  start is the one from the address (`?category=`), otherwise the one of the
+  last import (`recall.import.category` in `localStorage`), otherwise the first
+  one in the order of Vocabulary. Existing category opens a sheet with the
+  sections and rows of Choose categories (02), without checkboxes; a tap picks
+  a category and closes the sheet.
 - A word already among the words of the language (by `Norm(term)`) is a
   duplicate; the rule for duplicates is Skip by default. Use existing puts the
   existing word into this category as it is; Update and Merge change its fields

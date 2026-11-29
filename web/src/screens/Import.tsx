@@ -18,6 +18,7 @@ import { go, historyIndex, useBack, useSheetClose } from '../shell/nav';
 import { Segmented } from '../shell/Segmented';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
+import { recall, remember } from '../storage';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
@@ -30,6 +31,7 @@ type Step = 'pick' | 'preview' | 'rules';
 type Source = 'file' | 'text';
 
 const pastedName = 'Pasted text';
+const lastCategoryKey = 'recall.import.category';
 const sources: readonly { value: Source; label: string }[] = [
   { value: 'file', label: 'File' },
   { value: 'text', label: 'Text' },
@@ -96,7 +98,10 @@ export function Import() {
   const [query] = useSearchParams();
   const { all } = useSortedCategories();
   const wanted = Number(query.get('category'));
-  const [categoryId, setCategoryId] = useState<number | undefined>(all.find((c) => c.id === wanted)?.id ?? all[0]?.id);
+  const [categoryId, setCategoryId] = useState<number | undefined>(() => {
+    const starts = [wanted, Number(recall(lastCategoryKey, ''))];
+    return starts.find((id) => all.some((c) => c.id === id)) ?? all[0]?.id;
+  });
   const [mode, setMode] = useState<'existing' | 'new'>(all.length === 0 ? 'new' : 'existing');
   const [newTarget, setNewTarget] = useState<{ name: string; lang: string; icon: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -258,6 +263,7 @@ export function Import() {
         start_learning: startLearning,
       });
       const { added, used, updated } = res.summary;
+      remember(lastCategoryKey, String(res.summary.category_id));
       await leave(res.summary.category_id);
       toast(`Imported ${added} new${used > 0 ? `, ${used} existing` : ''}${updated > 0 ? `, updated ${updated}` : ''}`, {
         undo: undoOf(session, res.undo_id),
@@ -588,7 +594,6 @@ export function Import() {
             <CategoryRow
               key={c.id}
               category={c}
-              checked={c.id === categoryId}
               onClick={() => {
                 setCategoryId(c.id);
                 setPicker(false);
