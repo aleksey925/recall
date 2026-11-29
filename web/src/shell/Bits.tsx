@@ -61,7 +61,7 @@ export function SheetHeader({
   actionTestId,
 }: {
   title: string;
-  onClose?: () => void;
+  onClose: () => void;
   action?: string;
   onAction?: () => void;
   actionDisabled?: boolean;
@@ -69,13 +69,9 @@ export function SheetHeader({
 }) {
   return (
     <div className={s.header}>
-      {onClose === undefined ? (
-        <span className={s.spacer} />
-      ) : (
-        <button type="button" className={s.round} aria-label="Close" onClick={onClose} data-testid="sheet-close">
-          <X size={20} />
-        </button>
-      )}
+      <button type="button" className={s.round} aria-label="Close" onClick={onClose} data-testid="sheet-close">
+        <X size={20} />
+      </button>
       <div className={s.headerTitle}>
         <span>{title}</span>
       </div>
