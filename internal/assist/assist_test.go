@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -88,10 +90,12 @@ func TestFillOverTheOpenAIProtocol(t *testing.T) {
 	assert.Equal(t, "Bearer secret", got.header.Get("Authorization"))
 	user, err := userPrompt(req)
 	require.NoError(t, err)
+	system, err := a.systemPrompt("el")
+	require.NoError(t, err)
 	assert.Equal(t, map[string]any{
 		"model": "some-model",
 		"messages": []any{
-			map[string]any{"role": "system", "content": systemPrompt("el")},
+			map[string]any{"role": "system", "content": system},
 			map[string]any{"role": "user", "content": user},
 		},
 	}, got.body)
@@ -117,10 +121,12 @@ func TestFillOverTheAnthropicProtocol(t *testing.T) {
 	assert.Equal(t, "2023-06-01", got.header.Get("Anthropic-Version"))
 	user, err := userPrompt(req)
 	require.NoError(t, err)
+	system, err := a.systemPrompt("el")
+	require.NoError(t, err)
 	assert.Equal(t, map[string]any{
 		"model":      "some-model",
 		"max_tokens": float64(anthropicTokens),
-		"system":     systemPrompt("el"),
+		"system":     system,
 		"messages":   []any{map[string]any{"role": "user", "content": user}},
 	}, got.body)
 }
@@ -213,6 +219,8 @@ func TestNewChecksTheConfig(t *testing.T) {
 			"deepseek, fireworks, gemini, groq, lmstudio, mistral, moonshot, ollama, openai, openrouter, qwen, together, xai, zhipu"},
 		{name: "no model", cfg: Config{Provider: "openai"}, err: "the AI provider needs a model"},
 		{name: "custom without a base URL", cfg: Config{Provider: "custom", Model: "m"}, err: `the AI provider "custom" needs a base URL`},
+		{name: "no prompt folder", cfg: Config{Provider: "openai", Model: "m", PromptDir: "nope"}, err: "the AI prompt folder: stat nope: no such file or directory"},
+		{name: "prompt folder is a file", cfg: Config{Provider: "openai", Model: "m", PromptDir: "assist.go"}, err: "the AI prompt folder assist.go is not a folder"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -225,14 +233,75 @@ func TestNewChecksTheConfig(t *testing.T) {
 	}
 }
 
+func builtinFile(t *testing.T, name string) string {
+	t.Helper()
+	data, err := builtin.ReadFile(name)
+	require.NoError(t, err)
+	return string(data)
+}
+
+func systemPrompts(t *testing.T, a *Assistant, langs ...string) []string {
+	t.Helper()
+	res := make([]string, 0, len(langs))
+	for _, lang := range langs {
+		prompt, err := a.systemPrompt(lang)
+		require.NoError(t, err)
+		res = append(res, prompt)
+	}
+	return res
+}
+
 func TestSystemPromptAddsTheRulesOfTheLanguage(t *testing.T) {
 	// arrange
-	greek, err := rules.ReadFile("rules/el.md")
+	a := newAssistant(t, "openai", "")
+	base := builtinFile(t, "prompt.md")
+
+	// act
+	prompts := systemPrompts(t, a, "el", "en", "../el")
+
+	// assert
+	assert.Equal(t, []string{base + "\n" + builtinFile(t, "rules/el.md"), base, base}, prompts)
+}
+
+func TestSystemPromptTakesTheFilesOfThePromptFolder(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "prompt.md"), []byte("my prompt"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "el.md"), []byte("\n"), 0o600))
+	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
 	require.NoError(t, err)
 
 	// act
-	prompts := []string{systemPrompt("el"), systemPrompt("en"), systemPrompt("../el")}
+	prompts := systemPrompts(t, a, "en", "el", "de")
 
 	// assert
-	assert.Equal(t, []string{basePrompt + "\n" + string(greek), basePrompt, basePrompt}, prompts)
+	assert.Equal(t, []string{"my prompt\nmy English rules", "my prompt", "my prompt"}, prompts)
+}
+
+func TestSystemPromptKeepsTheBuiltInFilesTheFolderLacks(t *testing.T) {
+	// arrange
+	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: t.TempDir()})
+	require.NoError(t, err)
+
+	// act
+	prompts := systemPrompts(t, a, "el")
+
+	// assert
+	assert.Equal(t, []string{builtinFile(t, "prompt.md") + "\n" + builtinFile(t, "rules/el.md")}, prompts)
+}
+
+func TestSystemPromptReadsAChangedFolderAtTheNextRequest(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "prompt.md"), []byte("changed"), 0o600))
+
+	// act
+	prompts := systemPrompts(t, a, "en")
+
+	// assert
+	assert.Equal(t, []string{"changed"}, prompts)
 }

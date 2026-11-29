@@ -23,6 +23,8 @@ requests only to its own server (`connect-src 'self'`).
 - Plain HTTP calls, no provider SDK. The model is asked for a JSON object in
   the prompt; the answer is read from the first `{` to the last `}`, after
   `<think>` blocks are dropped.
+- The prompt is built in, and a folder in `AI_PROMPT_DIR` can replace the main
+  prompt or the rules of a language file by file, read at every request.
 - The answer never saves anything: the form fills its fields, and the word is
   saved by Save as before.
 

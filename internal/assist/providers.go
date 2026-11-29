@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -51,11 +53,12 @@ var presets = map[string]preset{
 }
 
 type Config struct {
-	Provider string
-	Model    string
-	APIKey   string
-	BaseURL  string
-	Timeout  time.Duration
+	Provider  string
+	Model     string
+	APIKey    string
+	BaseURL   string
+	Timeout   time.Duration
+	PromptDir string
 }
 
 func Providers() []string {
@@ -82,11 +85,22 @@ func New(cfg Config) (*Assistant, error) {
 	if base == "" {
 		return nil, fmt.Errorf("the AI provider %q needs a base URL", cfg.Provider)
 	}
+	prompts := []fs.FS{builtin}
+	if cfg.PromptDir != "" {
+		info, err := os.Stat(cfg.PromptDir)
+		if err != nil {
+			return nil, fmt.Errorf("the AI prompt folder: %w", err)
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("the AI prompt folder %s is not a folder", cfg.PromptDir)
+		}
+		prompts = []fs.FS{os.DirFS(cfg.PromptDir), builtin}
+	}
 	c := &client{http: &http.Client{Timeout: cfg.Timeout}, base: strings.TrimRight(base, "/"), key: cfg.APIKey, model: cfg.Model}
 	if p.protocol == anthropicProtocol {
-		return &Assistant{complete: c.anthropic}, nil
+		return &Assistant{complete: c.anthropic, prompts: prompts}, nil
 	}
-	return &Assistant{complete: c.openAI}, nil
+	return &Assistant{complete: c.openAI, prompts: prompts}, nil
 }
 
 type client struct {

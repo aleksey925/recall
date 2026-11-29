@@ -178,7 +178,8 @@ empty word field they are inactive.
   error shows a toast "Couldn't fill in: …" and changes nothing.
 - The server sends the card, the category names and up to 10 of the user's
   words to the AI service; the rules it gives the model are in
-  `internal/assist/prompt.md` and, for Greek, `internal/assist/rules/el.md`
+  `internal/assist/prompt.md` and, for Greek, `internal/assist/rules/el.md`;
+  files in `AI_PROMPT_DIR` replace them
   ([ADR 13](../adr/0013-greek-transcription-in-russian-letters.md)).
 
 ## Word actions (32)

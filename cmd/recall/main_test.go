@@ -55,6 +55,7 @@ func TestServeFromEnv(t *testing.T) {
 		"AI_API_KEY":       "sk-1",
 		"AI_BASE_URL":      "http://localhost:8080/v1",
 		"AI_TIMEOUT":       "20s",
+		"AI_PROMPT_DIR":    "/prompts",
 	}
 	for key, value := range env {
 		t.Setenv(key, value)
@@ -81,6 +82,7 @@ func TestServeFromEnv(t *testing.T) {
 	assert.Equal(t, "sk-1", opts.AI.APIKey)
 	assert.Equal(t, "http://localhost:8080/v1", opts.AI.BaseURL)
 	assert.Equal(t, 20*time.Second, opts.AI.Timeout)
+	assert.Equal(t, "/prompts", opts.AI.PromptDir)
 }
 
 func TestSecretFileFlagWins(t *testing.T) {

@@ -61,11 +61,12 @@ type serveOptions struct {
 	} `group:"backup" namespace:"backup" env-namespace:"BACKUP"`
 
 	AI struct {
-		Provider string        `long:"provider" env:"PROVIDER" description:"AI service that fills in words: openai, anthropic, qwen, deepseek, gemini, mistral, xai, groq, openrouter, together, fireworks, moonshot, zhipu, ollama, lmstudio or custom; empty turns it off"`
-		Model    string        `long:"model" env:"MODEL" description:"model of the AI service"`
-		APIKey   string        `long:"api-key" env:"API_KEY" description:"API key of the AI service"`
-		BaseURL  string        `long:"base-url" env:"BASE_URL" description:"address of the AI service API instead of the provider's own; required for custom"`
-		Timeout  time.Duration `long:"timeout" env:"TIMEOUT" default:"45s" description:"how long to wait for the AI service"`
+		Provider  string        `long:"provider" env:"PROVIDER" description:"AI service that fills in words: openai, anthropic, qwen, deepseek, gemini, mistral, xai, groq, openrouter, together, fireworks, moonshot, zhipu, ollama, lmstudio or custom; empty turns it off"`
+		Model     string        `long:"model" env:"MODEL" description:"model of the AI service"`
+		APIKey    string        `long:"api-key" env:"API_KEY" description:"API key of the AI service"`
+		BaseURL   string        `long:"base-url" env:"BASE_URL" description:"address of the AI service API instead of the provider's own; required for custom"`
+		Timeout   time.Duration `long:"timeout" env:"TIMEOUT" default:"45s" description:"how long to wait for the AI service"`
+		PromptDir string        `long:"prompt-dir" env:"PROMPT_DIR" description:"folder of prompt.md and rules/<language>.md that replace the built-in prompt of the AI service"`
 	} `group:"ai" namespace:"ai" env-namespace:"AI"`
 }
 
@@ -193,6 +194,7 @@ func run(ctx context.Context, opts *serveOptions) error {
 	if opts.AI.Provider != "" {
 		assistant, err = assist.New(assist.Config{
 			Provider: opts.AI.Provider, Model: opts.AI.Model, APIKey: opts.AI.APIKey, BaseURL: opts.AI.BaseURL, Timeout: opts.AI.Timeout,
+			PromptDir: opts.AI.PromptDir,
 		})
 		if err != nil {
 			return fmt.Errorf("setup the AI service: %w", err)

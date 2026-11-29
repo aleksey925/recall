@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -33,11 +34,8 @@ func (f Field) Valid() bool {
 
 var ErrAnswer = errors.New("the AI service gave an answer that is not a card")
 
-//go:embed prompt.md
-var basePrompt string
-
-//go:embed rules
-var rules embed.FS
+//go:embed prompt.md rules
+var builtin embed.FS
 
 var thinking = regexp.MustCompile(`(?s)<think>.*?</think>`)
 
@@ -67,6 +65,7 @@ type Card struct {
 
 type Assistant struct {
 	complete func(ctx context.Context, system, user string) (string, error)
+	prompts  []fs.FS
 }
 
 func (a *Assistant) Fill(ctx context.Context, req Request) (Card, error) {
@@ -74,19 +73,48 @@ func (a *Assistant) Fill(ctx context.Context, req Request) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	answer, err := a.complete(ctx, systemPrompt(req.Lang), user)
+	system, err := a.systemPrompt(req.Lang)
+	if err != nil {
+		return Card{}, err
+	}
+	answer, err := a.complete(ctx, system, user)
 	if err != nil {
 		return Card{}, err
 	}
 	return parseCard(answer, req.Want)
 }
 
-func systemPrompt(lang string) string {
-	own, err := rules.ReadFile("rules/" + lang + ".md")
+func (a *Assistant) systemPrompt(lang string) (string, error) {
+	base, err := a.prompt("prompt.md")
 	if err != nil {
-		return basePrompt
+		return "", err
 	}
-	return basePrompt + "\n" + string(own)
+	own, err := a.prompt("rules/" + lang + ".md")
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return base, nil
+	case err != nil:
+		return "", err
+	case strings.TrimSpace(own) == "":
+		return base, nil
+	}
+	return base + "\n" + own, nil
+}
+
+func (a *Assistant) prompt(name string) (string, error) {
+	if !fs.ValidPath(name) {
+		return "", fs.ErrNotExist
+	}
+	for _, fsys := range a.prompts {
+		data, err := fs.ReadFile(fsys, name)
+		if err == nil {
+			return string(data), nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("read the prompt %s: %w", name, err)
+		}
+	}
+	return "", fs.ErrNotExist
 }
 
 func userPrompt(req Request) (string, error) {
