@@ -4,7 +4,6 @@
 
 /dist/
 /.data/
-/.reword-migration/
 coverage.out
 coverage.out.tmp
 *.test
