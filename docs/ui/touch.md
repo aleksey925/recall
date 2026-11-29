@@ -148,9 +148,9 @@ and the keyboard. The code is in `web/src/shell/`.
   tap did not open it in the app from the home screen either. So Vocabulary and
   Search share one search field (`VocabularyLayout`): a tap on it opens the
   keyboard, then the screen under it turns into the search with no screen move,
-  and the field keeps the focus. Typing into it opens the search too; closing
-  the search empties it and takes the focus away. Other language… shows its
-  field and focuses it in the same tap.
+  and the field keeps the focus. Typing into it opens the search too; the close
+  button goes back with no screen move either, empties the field and takes the
+  focus away. Other language… shows its field and focuses it in the same tap.
 - A sheet stands on the on-screen keyboard instead of under it.
   `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
   height the keyboard covers, and `--keyboard-top`, how far the browser

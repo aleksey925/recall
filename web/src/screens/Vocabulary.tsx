@@ -1,5 +1,5 @@
 import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { byLang, recall, remember, usableLang } from '../learn/categories';
@@ -7,7 +7,7 @@ import { useOnline } from '../offline/hooks';
 import { maxQuery } from '../search/search';
 import { OfflineNote } from '../shell/Bits';
 import { Group, Header, Row, Title } from '../shell/List';
-import { useBack } from '../shell/nav';
+import { historyIndex } from '../shell/nav';
 import { planMotion } from '../shell/screenMotion';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
@@ -31,10 +31,15 @@ export function VocabularyLayout() {
   const [params] = useSearchParams();
   const [text, setText] = useState(() => (searching ? (params.get('q') ?? '') : ''));
   const input = useRef<HTMLInputElement>(null);
-  const leave = useBack('/vocabulary');
+  const opening = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    opening.current = false;
     if (searching) {
+      const q = params.get('q');
+      if (q !== null) {
+        setText(q);
+      }
       input.current?.focus();
     } else {
       setText('');
@@ -43,9 +48,18 @@ export function VocabularyLayout() {
   }, [searching]);
 
   const open = () => {
-    if (!searching) {
+    if (!searching && !opening.current) {
+      opening.current = true;
       planMotion('none');
       void navigate('/search');
+    }
+  };
+  const close = () => {
+    planMotion('none');
+    if (historyIndex() > 0) {
+      void navigate(-1);
+    } else {
+      void navigate('/vocabulary', { replace: true });
     }
   };
 
@@ -95,7 +109,7 @@ export function VocabularyLayout() {
           )}
         </label>
         {searching && (
-          <button type="button" className={s.close} aria-label="Close search" onClick={leave} data-testid="search-close">
+          <button type="button" className={s.close} aria-label="Close search" onClick={close} data-testid="search-close">
             <X size={26} />
           </button>
         )}

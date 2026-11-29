@@ -82,7 +82,7 @@ test('a tap on Search words opens the search with the same field focused, so the
     expect(await page.evaluate(() => window.focused)).toEqual(['search-open']);
 });
 
-test('typing into Search words opens the search with the letters typed', async ({page}) => {
+test('typing into Search words opens the search once with the letters typed', async ({page}) => {
     // arrange
     await signIn(page);
     await page.getByTestId('tab-vocabulary').click();
@@ -95,6 +95,25 @@ test('typing into Search words opens the search with the letters typed', async (
     await expect(page).toHaveURL(/\/search/);
     await expect(page.getByTestId('search-input')).toHaveValue('νερ');
     await expect(page.getByTestId('search-input')).toBeFocused();
+    await page.getByTestId('search-close').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+});
+
+test('going forward to a closed search brings its query back', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.getByTestId('tab-vocabulary').click();
+    await page.getByTestId('search-open').click();
+    await page.getByTestId('search-input').fill('νερό');
+    await expect(page).toHaveURL(/q=/);
+    await page.getByTestId('search-close').click();
+    await expect(page).toHaveURL(/\/vocabulary$/);
+
+    // act
+    await page.goForward();
+
+    // assert
+    await expect(page.getByTestId('search-input')).toHaveValue('νερό');
 });
 
 test('closing the search leaves an empty Search words field without focus', async ({page}) => {
