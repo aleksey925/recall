@@ -170,14 +170,9 @@ func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) clientIP(r *http.Request) string {
-	if s.proxied {
-		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-		for _, part := range slices.Backward(parts) {
-			if addr := strings.TrimSpace(part); net.ParseIP(addr) != nil {
-				return addr
-			}
-		}
-		if addr := strings.TrimSpace(r.Header.Get("X-Real-IP")); net.ParseIP(addr) != nil {
+	if lines := r.Header.Values("X-Forwarded-For"); s.proxied && len(lines) > 0 {
+		hops := strings.Split(lines[len(lines)-1], ",")
+		if addr := strings.TrimSpace(hops[len(hops)-1]); net.ParseIP(addr) != nil {
 			return addr
 		}
 	}

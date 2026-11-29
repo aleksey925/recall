@@ -368,3 +368,35 @@ func TestLoginRateLimitByAddressBehindProxy(t *testing.T) {
 		})
 	}
 }
+
+func TestClientIP(t *testing.T) {
+	tests := []struct {
+		name    string
+		trusted bool
+		header  []string
+		want    string
+	}{
+		{name: "untrusted ignores the header", trusted: false, header: []string{"198.51.100.7"}, want: "172.18.0.2"},
+		{name: "trusted takes the last address", trusted: true, header: []string{"203.0.113.9, 198.51.100.7"}, want: "198.51.100.7"},
+		{name: "trusted takes the last line", trusted: true, header: []string{"203.0.113.9", "198.51.100.7"}, want: "198.51.100.7"},
+		{name: "trusted with a bad last address", trusted: true, header: []string{"203.0.113.9, 198.51.100.7:51234"}, want: "172.18.0.2"},
+		{name: "trusted with no header", trusted: true, header: nil, want: "172.18.0.2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			svc := &Service{proxied: tt.trusted}
+			r := httptest.NewRequest(http.MethodPost, "/login", http.NoBody)
+			r.RemoteAddr = "172.18.0.2:5000"
+			for _, line := range tt.header {
+				r.Header.Add("X-Forwarded-For", line)
+			}
+
+			// act
+			got := svc.clientIP(r)
+
+			// assert
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

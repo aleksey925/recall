@@ -224,14 +224,15 @@ minutes.
 If Recall runs behind a reverse proxy (Caddy, nginx, Traefik), set:
 
 - `TRUSTED_PROXY=true` - Recall then takes the user's address from the last
-  address in `X-Forwarded-For` (or from `X-Real-IP`), instead of from the
-  connection. Without it, every request comes from the proxy's address, and the
-  limit counts all users together: 10 wrong passwords from anyone stop everyone
-  from signing in for 15 minutes. Set it only behind a proxy that adds the
-  user's address to `X-Forwarded-For` itself: Caddy does it with no setup,
-  nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`.
-  Otherwise anyone can put a new address there for each try and guess passwords
-  with no limit by address.
+  address in `X-Forwarded-For`. If there is no such header, or its last value
+  is not an address, Recall takes the address of the connection. Without it,
+  every request comes from the proxy's address, and the limit counts all users
+  together: 10 wrong passwords from anyone stop everyone from signing in for 15
+  minutes. Set it only behind a proxy that adds the user's address to
+  `X-Forwarded-For` itself: Caddy does it with no setup, nginx with
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`. Otherwise
+  anyone can put a new address there for each try and guess passwords with no
+  limit by address.
 - `AUTH_SECURE=always` - if the proxy serves HTTPS. Recall then always marks
   the sign-in cookie `Secure`, and the browser sends it only over HTTPS. With
   `AUTH_SECURE=auto` Recall does this only when the proxy sends
