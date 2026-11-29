@@ -112,10 +112,12 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   the last used one (`recall.lastCategory`), otherwise the first own one. If
   there are no own ones, the line "Create a category first" opens sheet 11.
 - Duplicates are searched 300 ms after typing, by `Norm(term)` among the words
-  of the same language; each word is a separate chip with its categories. A tap
-  on a chip opens sheet 15: Edit existing word, and Add to "Animals" (the first
-  chosen category), which puts that word into the category instead of making a
-  new one. Add is not offered when the word is already there.
+  of the same language, under the title "This word already exists" in the text
+  color; each word is a separate chip: the icon of its first category (the 22px
+  mark), the translation and the names of its categories. A tap on a chip opens
+  sheet 15: Edit existing word, and Add to "Animals" (the first chosen
+  category), which puts that word into the category instead of making a new
+  one. Add is not offered when the word is already there.
 - A word is taken out of one category at a time, never out of all of them at
   once. Unchecking a category in the list takes the word out of it; the last
   category cannot be unchecked. A word that leaves its last category (Remove,
@@ -142,7 +144,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   progress), Reset word progress (word with cards); Remove from Animals or
   Delete word. Edit, Copy, Remove and Delete need a network.
 - Copy to category… lists the categories of the word's language that do not
-  hold it yet; the word goes there as the same word.
+  hold it yet, with the sections and rows of Vocabulary; a tap copies at once,
+  the word goes there as the same word.
 - For a word in several categories the last item is Remove from that category,
   and only on the screen of a category: the word stays in its other categories.
   From Search such a word has neither item. A word in one category has Delete

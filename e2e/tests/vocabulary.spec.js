@@ -91,7 +91,28 @@ test('a duplicate word shows a chip and can be edited instead', async ({page}, i
     await expect(page.getByTestId('word-term-input')).toHaveValue('μένω');
 });
 
-test('an existing word goes into another category as the same word', async ({page}, info) => {
+test('a duplicate chip shows the icon of the category the word is in, without the language code', async ({page}, info) => {
+    // arrange
+    const name = `Dup icon ${info.project.name}`;
+    await signIn(page, 'bob');
+    await createCategory(page, name);
+    await addWord(page, 'πίνω', 'пить');
+    const categoryURL = page.url();
+    await page.goto('/vocabulary');
+    const icon = await page.getByTestId('category-row').filter({hasText: name}).locator('img').getAttribute('src');
+    await page.goto(categoryURL);
+    await page.getByTestId('category-add-word').click();
+
+    // act
+    await page.getByTestId('word-term-input').fill('πίνω');
+
+    // assert
+    const chip = page.getByTestId('duplicate-chip').filter({hasText: name});
+    await expect(chip.locator('img')).toHaveAttribute('src', icon);
+    await expect(chip).toHaveText(`пить· ${name}`);
+});
+
+test('an existing word goes into another category as the same word',async ({page}, info) => {
     const suffix = info.project.name;
     await signIn(page, 'bob');
     await createCategory(page, `Home ${suffix}`);
@@ -115,7 +136,31 @@ test('an existing word goes into another category as the same word', async ({pag
     await expect(page.getByTestId('word-row').filter({hasText: 'σπίτι'})).toBeVisible();
 });
 
-test('without network the forms are not available', async ({page, context}) => {
+test('Copy to category lists own categories of the word language above built-in ones, with their icons', async ({page}, info) => {
+    // arrange
+    const suffix = info.project.name;
+    await signIn(page, 'bob');
+    await createCategory(page, `Copy from ${suffix}`);
+    await addWord(page, 'τρώω', 'есть');
+    const fromURL = page.url();
+    await createCategory(page, `Copy into ${suffix}`);
+    await page.goto('/vocabulary');
+    const icon = await page.getByTestId('category-row').filter({hasText: `Copy into ${suffix}`}).locator('img').getAttribute('src');
+    await page.goto(fromURL);
+    await page.getByTestId('word-row').click({button: 'right'});
+
+    // act
+    await page.getByTestId('word-copy').click();
+
+    // assert
+    const sheet = page.getByTestId('copy-sheet');
+    await expect(sheet.locator('h2')).toHaveText(['Copy to category', 'My categories', 'Built-in']);
+    const target = sheet.getByTestId('copy-target').filter({hasText: `Copy into ${suffix}`});
+    await expect(target.locator('img')).toHaveAttribute('src', icon);
+    await expect(sheet.getByTestId('copy-target').filter({hasText: `Copy from ${suffix}`})).toHaveCount(0);
+});
+
+test('without network the forms are not available',async ({page, context}) => {
     await signIn(page);
     await page.goto('/vocabulary');
     await expect(page.getByTestId('add-word')).toBeEnabled();

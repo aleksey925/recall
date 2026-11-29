@@ -4,13 +4,13 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
-import { IconTile } from '../icons/IconTile';
+import { IconMark, IconTile } from '../icons/IconTile';
 import { categoriesOf, categoryNames, compareCategories } from '../learn/categories';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
 import { useCategories, useLocal, useOnline, useSession } from '../offline/hooks';
 import { norm } from '../search/norm';
-import { LangChip, OfflineNote, SheetHeader, Switch } from '../shell/Bits';
+import { OfflineNote, SheetHeader, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
 import { Group, Row } from '../shell/List';
 import { confirm } from '../shell/confirm';
@@ -271,13 +271,16 @@ function WordForm({ word }: { word?: Word }) {
       {duplicates.length > 0 && (
         <div className={f.duplicates} data-testid="duplicates">
           <div className={f.duplicatesTitle}>This word already exists</div>
-          {duplicates.map((d) => (
+          {duplicates.map((d) => {
+            const from = categoriesOf(d, state.categories)[0];
+            return (
             <button key={d.id} type="button" className={f.duplicate} onClick={() => setDuplicate(d)} data-testid="duplicate-chip">
-              <LangChip lang={d.lang} />
+              {from !== undefined && <IconMark icon={from.icon} name={from.name} />}
               <span>{d.translation}</span>
               <span className={f.duplicateWhere}>· {categoryNames(d, state.categories)}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
       <label className={f.image}>

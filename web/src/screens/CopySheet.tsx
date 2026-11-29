@@ -1,13 +1,14 @@
 import { useState } from 'react';
 
 import { vocab } from '../api/vocab';
+import { compareCategories } from '../learn/categories';
 import { useLocal, useSession } from '../offline/hooks';
-import { LangChip } from '../shell/Bits';
 import { errorText } from '../shell/errors';
-import { Group, Row } from '../shell/List';
 import { Sheet } from '../shell/Sheet';
 import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
+
+import { CategoryRow, CategorySections } from './CategoryList';
 
 interface Props {
   wordId: number | null;
@@ -34,7 +35,7 @@ export function CopySheet({ wordId, onClose }: Props) {
   const word = kept === null ? undefined : state.words.get(kept);
   const targets = [...state.categories.values()]
     .filter((c) => c.lang === word?.lang && !word.categories.includes(c.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(compareCategories);
   const copy = async (categoryId: number, name: string) => {
     if (kept === null) {
       return;
@@ -51,13 +52,11 @@ export function CopySheet({ wordId, onClose }: Props) {
     <Sheet open={open} onClose={onClose} testId="copy-sheet">
       <h2 className={ui.headerTitle}>Copy to category</h2>
       {error !== '' && <p className={ui.error}>{error}</p>}
-      <Group>
-        {targets.map((c) => (
-          <Row key={c.id} icon={<LangChip lang={c.lang} />} onClick={() => void copy(c.id, c.name)} testId="copy-target">
-            {c.name}
-          </Row>
-        ))}
-      </Group>
+      <CategorySections
+        list={targets}
+        aside={() => null}
+        row={(c) => <CategoryRow key={c.id} category={c} onClick={() => void copy(c.id, c.name)} testId="copy-target" />}
+      />
       {open && targets.length === 0 && <p className={ui.empty}>There is no other category in this language.</p>}
     </Sheet>
   );
