@@ -9,7 +9,6 @@ import (
 )
 
 type Settings struct {
-	NativeLang        string  `json:"native_lang"`
 	NewSideFirst      string  `json:"new_side_first"`
 	ReviewBothWays    bool    `json:"review_both_ways"`
 	DailyGoal         int     `json:"daily_goal"`
@@ -21,7 +20,6 @@ type Settings struct {
 }
 
 type SettingsPatch struct {
-	NativeLang        *string  `json:"native_lang"`
 	NewSideFirst      *string  `json:"new_side_first"`
 	ReviewBothWays    *bool    `json:"review_both_ways"`
 	DailyGoal         *int     `json:"daily_goal"`
@@ -32,18 +30,18 @@ type SettingsPatch struct {
 }
 
 var DefaultSettings = Settings{
-	NativeLang: "ru", NewSideFirst: "target", ReviewBothWays: true, DailyGoal: 10, MasteredDays: 60,
+	NewSideFirst: "target", ReviewBothWays: true, DailyGoal: 10, MasteredDays: 60,
 	ShowTranscription: true, SpeechRate: 1.0,
 }
 
 var masteredChoices = []int{30, 60, 90, 180}
 
-const settingsColumns = "native_lang, new_side_first, review_both_ways, daily_goal, mastered_days, show_transcription, " +
+const settingsColumns = "new_side_first, review_both_ways, daily_goal, mastered_days, show_transcription, " +
 	"auto_pronounce, speech_rate, rev"
 
 func scanSettings(row scanner) (Settings, error) {
 	var s Settings
-	err := row.Scan(&s.NativeLang, &s.NewSideFirst, &s.ReviewBothWays, &s.DailyGoal, &s.MasteredDays,
+	err := row.Scan(&s.NewSideFirst, &s.ReviewBothWays, &s.DailyGoal, &s.MasteredDays,
 		&s.ShowTranscription, &s.AutoPronounce, &s.SpeechRate, &s.Rev)
 	return s, err
 }
@@ -82,9 +80,9 @@ func (tx *Tx) UpdateSettings(user string, patch SettingsPatch) (Settings, error)
 	if cur, err = applySettings(cur, patch); err != nil {
 		return Settings{}, err
 	}
-	if _, err = tx.exec(`UPDATE user_settings SET native_lang = ?, new_side_first = ?, review_both_ways = ?, daily_goal = ?,
+	if _, err = tx.exec(`UPDATE user_settings SET new_side_first = ?, review_both_ways = ?, daily_goal = ?,
 		mastered_days = ?, show_transcription = ?, auto_pronounce = ?, speech_rate = ?, rev = ? WHERE user_name = ?`,
-		cur.NativeLang, cur.NewSideFirst, cur.ReviewBothWays, cur.DailyGoal, cur.MasteredDays, cur.ShowTranscription,
+		cur.NewSideFirst, cur.ReviewBothWays, cur.DailyGoal, cur.MasteredDays, cur.ShowTranscription,
 		cur.AutoPronounce, cur.SpeechRate, tx.rev, user); err != nil {
 		return Settings{}, err
 	}
@@ -109,13 +107,6 @@ func applySettings(cur Settings, p SettingsPatch) (Settings, error) {
 }
 
 func applyChoices(cur Settings, p SettingsPatch) (Settings, error) {
-	if p.NativeLang != nil {
-		lang, err := CleanLang(*p.NativeLang)
-		if err != nil {
-			return cur, invalid("native_lang", "is not a BCP-47 language code")
-		}
-		cur.NativeLang = lang
-	}
 	if p.NewSideFirst != nil {
 		if *p.NewSideFirst != "target" && *p.NewSideFirst != "native" {
 			return cur, invalid("new_side_first", "must be target or native")

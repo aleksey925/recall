@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import { withFreshCsrf } from '../api/client';
 import type { Settings as SettingsData } from '../api/types';
 import { mutate } from '../api/vocab';
-import { languages, langName } from '../langs';
+import { langName } from '../langs';
 import { useLocal, useOnline, useSession, useSettings } from '../offline/hooks';
 import { BackHeader, OfflineNote, Switch } from '../shell/Bits';
 import { errorText } from '../shell/errors';
@@ -38,13 +38,12 @@ const reviewOptions: Choice<boolean>[] = [
 ];
 const goalOptions: Choice<number>[] = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((n) => ({ value: n, label: String(n) }));
 const masteredOptions: Choice<number>[] = [30, 60, 90, 180].map((n) => ({ value: n, label: `${n} days` }));
-const nativeOptions: Choice<string>[] = languages.map((l) => ({ value: l.code, label: l.name }));
 
 function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribeTheme, themeChoice);
 }
 
-type Open = 'theme' | 'native' | 'side' | 'review' | 'goal' | 'mastered' | null;
+type Open = 'theme' | 'side' | 'review' | 'goal' | 'mastered' | null;
 
 export function Settings() {
   const session = useSession();
@@ -102,9 +101,6 @@ export function Settings() {
         </Row>
       </Group>
       <Group label="Learning">
-        <Row hint={value(langName(settings.native_lang))} onClick={() => setOpen('native')} disabled={!online} testId="settings-native">
-          Native language
-        </Row>
         <Row hint={value(sideOptions.find((o) => o.value === settings.new_side_first)?.label ?? '')} onClick={() => setOpen('side')} disabled={!online}>
           Show new words first in
         </Row>
@@ -159,7 +155,6 @@ export function Settings() {
         setThemeChoice(v);
         setOpen(null);
       }, 'theme')}
-      {picker('native', nativeOptions, settings.native_lang, (v) => void save({ native_lang: v }), 'native')}
       {picker('side', sideOptions, settings.new_side_first, (v) => void save({ new_side_first: v }), 'side')}
       {picker('review', reviewOptions, settings.review_both_ways, (v) => void save({ review_both_ways: v }), 'review')}
       {picker('goal', goalOptions, settings.daily_goal, (v) => void save({ daily_goal: v }), 'goal')}

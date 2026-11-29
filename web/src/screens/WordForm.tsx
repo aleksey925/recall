@@ -108,7 +108,6 @@ function WordForm({ word }: { word?: Word }) {
   };
   const lang = word?.lang ?? category?.lang;
   const targetLang = lang === undefined ? 'Word' : langName(lang);
-  const native = langName(state.settings.native_lang);
 
   const close = useBack('/vocabulary');
   const snapshot = JSON.stringify([categoryIds, term, transcription, translation, examples, imageId, learning]);
@@ -260,9 +259,8 @@ function WordForm({ word }: { word?: Word }) {
           className={ui.input}
           value={translation}
           maxLength={500}
-          placeholder={`Translation (${native})`}
+          placeholder="Translation"
           aria-label="Translation"
-          lang={state.settings.native_lang}
           autoCapitalize="none"
           onChange={(e) => setTranslation(e.target.value)}
           data-testid="word-translation-input"
@@ -323,7 +321,6 @@ function WordForm({ word }: { word?: Word }) {
               maxLength={500}
               placeholder="Example translation"
               aria-label="Example translation"
-              lang={state.settings.native_lang}
               onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, translation: e.target.value } : x)))}
               data-testid="example-translation"
             />

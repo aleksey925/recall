@@ -398,7 +398,7 @@ func TestWriteGuards(t *testing.T) {
 			body: `{}`, status: http.StatusUnauthorized, code: "unauthorized"},
 		{name: "invalid value", prepare: s.write, body: `{"daily_goal":99}`, status: http.StatusBadRequest, code: "validation"},
 		{name: "unknown field", prepare: s.write, body: `{"theme":"dark"}`, status: http.StatusBadRequest, code: "validation"},
-		{name: "too large", prepare: s.write, body: `{"native_lang":"` + strings.Repeat("a", maxJSONBody) + `"}`,
+		{name: "too large", prepare: s.write, body: `{"new_side_first":"` + strings.Repeat("a", maxJSONBody) + `"}`,
 			status: http.StatusRequestEntityTooLarge, code: "too_large"},
 	}
 	for _, tt := range tests {

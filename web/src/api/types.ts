@@ -3,7 +3,6 @@ export type Direction = 'fwd' | 'rev';
 type CardState = 'queued' | 'paused' | 'review' | 'mastered' | 'known';
 
 export interface Settings {
-  native_lang: string;
   new_side_first: 'target' | 'native';
   review_both_ways: boolean;
   daily_goal: number;

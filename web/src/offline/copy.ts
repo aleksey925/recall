@@ -19,7 +19,6 @@ export interface LocalState {
 export type Applier = (progress: Progress, action: Action, state: LocalState, history: Map<string, Change>) => Change | null;
 
 export const defaultSettings: Settings = {
-  native_lang: 'ru',
   new_side_first: 'target',
   review_both_ways: true,
   daily_goal: 10,
