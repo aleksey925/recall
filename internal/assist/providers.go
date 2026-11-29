@@ -87,12 +87,8 @@ func New(cfg Config) (*Assistant, error) {
 	}
 	prompts := []fs.FS{builtin}
 	if cfg.PromptDir != "" {
-		info, err := os.Stat(cfg.PromptDir)
-		if err != nil {
+		if err := initPrompts(cfg.PromptDir); err != nil {
 			return nil, fmt.Errorf("the AI prompt folder: %w", err)
-		}
-		if !info.IsDir() {
-			return nil, fmt.Errorf("the AI prompt folder %s is not a folder", cfg.PromptDir)
 		}
 		prompts = []fs.FS{os.DirFS(cfg.PromptDir), builtin}
 	}
@@ -101,6 +97,20 @@ func New(cfg Config) (*Assistant, error) {
 		return &Assistant{complete: c.anthropic, prompts: prompts}, nil
 	}
 	return &Assistant{complete: c.openAI, prompts: prompts}, nil
+}
+
+func initPrompts(dir string) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	if len(entries) > 0 {
+		return nil
+	}
+	return os.CopyFS(dir, builtin)
 }
 
 type client struct {

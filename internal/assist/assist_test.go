@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -219,8 +220,7 @@ func TestNewChecksTheConfig(t *testing.T) {
 			"deepseek, fireworks, gemini, groq, lmstudio, mistral, moonshot, ollama, openai, openrouter, qwen, together, xai, zhipu"},
 		{name: "no model", cfg: Config{Provider: "openai"}, err: "the AI provider needs a model"},
 		{name: "custom without a base URL", cfg: Config{Provider: "custom", Model: "m"}, err: `the AI provider "custom" needs a base URL`},
-		{name: "no prompt folder", cfg: Config{Provider: "openai", Model: "m", PromptDir: "nope"}, err: "the AI prompt folder: stat nope: no such file or directory"},
-		{name: "prompt folder is a file", cfg: Config{Provider: "openai", Model: "m", PromptDir: "assist.go"}, err: "the AI prompt folder assist.go is not a folder"},
+		{name: "prompt folder is a file", cfg: Config{Provider: "openai", Model: "m", PromptDir: "assist.go"}, err: "the AI prompt folder: mkdir assist.go: not a directory"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -231,6 +231,58 @@ func TestNewChecksTheConfig(t *testing.T) {
 			require.EqualError(t, err, tc.err)
 		})
 	}
+}
+
+func folderFiles(t *testing.T, fsys fs.FS) map[string]string {
+	t.Helper()
+	res := map[string]string{}
+	err := fs.WalkDir(fsys, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := fs.ReadFile(fsys, path)
+		res[path] = string(data)
+		return err
+	})
+	require.NoError(t, err)
+	return res
+}
+
+func TestNewCopiesTheBuiltInPromptIntoAnEmptyFolder(t *testing.T) {
+	cases := []struct {
+		name string
+		dir  func(t *testing.T) string
+	}{
+		{name: "empty folder", dir: func(t *testing.T) string { return t.TempDir() }},
+		{name: "missing folder", dir: func(t *testing.T) string { return filepath.Join(t.TempDir(), "prompts") }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			dir := tc.dir(t)
+
+			// act
+			_, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
+
+			// assert
+			require.NoError(t, err)
+			assert.Equal(t, folderFiles(t, builtin), folderFiles(t, os.DirFS(dir)))
+		})
+	}
+}
+
+func TestNewLeavesAFolderWithFilesAsItIs(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
+
+	// act
+	_, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"rules/en.md": "my English rules"}, folderFiles(t, os.DirFS(dir)))
 }
 
 func builtinFile(t *testing.T, name string) string {
@@ -282,7 +334,10 @@ func TestSystemPromptTakesTheFilesOfThePromptFolder(t *testing.T) {
 
 func TestSystemPromptKeepsTheBuiltInFilesTheFolderLacks(t *testing.T) {
 	// arrange
-	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: t.TempDir()})
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "rules"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "rules", "en.md"), []byte("my English rules"), 0o600))
+	a, err := New(Config{Provider: "openai", Model: "m", PromptDir: dir})
 	require.NoError(t, err)
 
 	// act

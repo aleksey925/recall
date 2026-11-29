@@ -203,7 +203,7 @@ Every setting is a command line flag and an environment variable.
 | `AI_API_KEY`       | `--ai.api-key`       | -                        | API key of the service; not needed for `ollama` and `lmstudio`                                                                                                                                                                                                                           |
 | `AI_BASE_URL`      | `--ai.base-url`      | the provider's own       | address of the service's API, up to `/v1`; required for `custom`, any server with the OpenAI chat API                                                                                                                                                                                    |
 | `AI_TIMEOUT`       | `--ai.timeout`       | `45s`                    | how long to wait for an answer of the service                                                                                                                                                                                                                                            |
-| `AI_PROMPT_DIR`    | `--ai.prompt-dir`    | -                        | folder of your own prompt files for the AI service; see [AI fill-in](#ai-fill-in)                                                                                                                                                                                                        |
+| `AI_PROMPT_DIR`    | `--ai.prompt-dir`    | -                        | folder of your own prompt files for the AI service; a missing or empty folder gets a copy of the built-in ones at start; see [AI fill-in](#ai-fill-in)                                                                                                                                   |
 
 ### Users
 
@@ -333,9 +333,10 @@ When Recall runs in Docker, `localhost` is the container itself: set
 `AI_BASE_URL` to the address of Ollama as the container sees it, such as
 `http://host.docker.internal:11434/v1`.
 
-To change what the service is told, put your own files in a folder and set
-`AI_PROMPT_DIR` to it. The folder has the layout of the built-in prompt,
-[`internal/assist`](internal/assist):
+To change what the service is told, set `AI_PROMPT_DIR` to a folder. If the
+folder is missing or empty, Recall copies the built-in prompt there at start,
+so you can edit it; a folder with files is left as it is. The folder has the
+layout of the built-in prompt, [`internal/assist`](internal/assist):
 
 - `prompt.md` - the main prompt; it replaces the built-in one whole;
 - `rules/<language>.md`, such as `rules/el.md` - the rules of one language,
@@ -343,9 +344,11 @@ To change what the service is told, put your own files in a folder and set
   that language.
 
 A file the folder lacks stays built-in. Recall reads the files at every
-request, so a change works without a restart. The main prompt has to keep
-asking for one JSON object with the fields named in `"fill"`: Recall reads the
-answer that way, and any other answer shows an error.
+request, so a change works without a restart. A copied file stays as it is when
+a new version of Recall changes the built-in one: delete the file to use the
+built-in one again. The main prompt has to keep asking for one JSON object with
+the fields named in `"fill"`: Recall reads the answer that way, and any other
+answer shows an error.
 
 If the service fails, the word form shows `Couldn't fill in:` and the reason,
 such as `the AI service answered 401: invalid api key`, and the card stays as
