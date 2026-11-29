@@ -389,6 +389,19 @@ test('the word form shows the category icon, and its category list checks the ch
     expect(await groupsStandOut(page.getByTestId('category-picker'))).toBe(true);
 });
 
+test('the category row of the word form is as high as its other rows', async ({page}) => {
+    // arrange
+    await signIn(page, 'bob');
+
+    // act
+    await page.goto('/words/new');
+
+    // assert
+    const category = await page.getByTestId('word-category').boundingBox();
+    const example = await page.getByTestId('add-example').boundingBox();
+    expect(category.height).toBe(example.height);
+});
+
 test('a new word with no last category starts in the first of My categories', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');
@@ -405,7 +418,7 @@ test('a new word with no last category starts in the first of My categories', as
     expect(first.startsWith(chosen)).toBe(true);
 });
 
-test('a new category keeps the icon chosen in the search',async ({page}, info) => {
+test('a new category keeps the icon chosen in the search', async ({page}, info) => {
     // arrange
     const name = `Pets ${info.project.name}`;
     await signIn(page);
