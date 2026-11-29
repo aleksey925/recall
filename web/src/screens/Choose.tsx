@@ -38,7 +38,7 @@ export function Choose() {
 
   return (
     <div data-testid="choose">
-      <SheetHeader title="Choose categories" action="Done" onAction={back} actionTestId="choose-done" />
+      <SheetHeader title="Choose categories" onClose={back} />
       <div className={c.filters}>
         <LangFilter value={lang} langs={langs} onChange={chooseLang} />
       </div>

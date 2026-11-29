@@ -46,8 +46,8 @@ and the keyboard. The code is in `web/src/shell/`.
   They keep their own address. The screen under them stays mounted with its
   state and scroll: Study keeps its deck while a word is edited. Opened by its
   address, such a sheet lies over `/` (Choose) or `/vocabulary` (the rest).
-- Closing it (✕, Done, a pull down, Escape, the browser back) slides it down,
-  and the screen under it is already there.
+- Closing it (✕, a pull down, Escape, the browser back) slides it down, and the
+  screen under it is already there.
 - A pull down or Escape calls the screen's own close: the word form asks
   "Discard changes?" when something was changed, import leaves all its steps.
 

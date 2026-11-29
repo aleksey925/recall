@@ -42,7 +42,7 @@ test('signing out without network asks first and wipes the copy', async ({page, 
     await page.goto(`/vocabulary/${id}`);
     await page.goto('/choose');
     await page.getByTestId('choose-row').filter({hasText: `Signout ${info.project.name}`}).click();
-    await page.getByTestId('choose-done').click();
+    await page.getByTestId('sheet-close').click();
     await page.getByTestId('tab-menu').click();
 
     await page.getByTestId('menu-signout').click();
