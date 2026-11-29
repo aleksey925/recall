@@ -156,7 +156,7 @@ and the keyboard. The code is in `web/src/shell/`.
   keyboard, then the screen under it turns into the search with no screen move,
   and the field keeps the focus. Typing into it opens the search too; the close
   button goes back with no screen move either, empties the field and takes the
-  focus away. Other language… shows its field and focuses it in the same tap.
+  focus away.
 - A sheet stands on the on-screen keyboard instead of under it.
   `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
   height the keyboard covers, and `--keyboard-top`, how far the browser

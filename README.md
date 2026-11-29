@@ -26,9 +26,9 @@ data.
 - **Works without a network**: learning, search and the vocabulary open with no
   connection; answers are sent when it is back
 - **Fuzzy search** over all words, which ignores accents, case and small typos
-- **Categories** of your own, and ready ones that everyone gets as their own:
-  32 Greek topics with Russian translations come with Recall, and you can add
-  more as CSV files on the server
+- **Categories** of your own, and ready ones for the language you speak that
+  you get as your own: 32 Greek topics with Russian translations come with
+  Recall, and you can add more as CSV files on the server
 - **Import and export** of CSV files in the ReWord format, with a preview and
   rules for words you already have
 - **Pictures and examples** for words, with `#highlighted#` parts
@@ -272,24 +272,31 @@ If Recall runs behind a reverse proxy (Caddy, nginx, Traefik), set:
 
 Recall comes with 32 built-in categories of Greek words with Russian
 translations and the pronunciation in Russian letters, 1062 words in all:
-Animals, Food & Drinks, Travel & Transport and others. At start every user from
-the configuration gets an own copy of each built-in category and can change it
-as any other own category: add, edit and delete words, rename or delete the
-category.
+Animals, Food & Drinks, Travel & Transport and others.
+
+At the first start each user picks the language they speak, and can change it
+in Settings -> I speak. A user gets an own copy of each built-in category whose
+translations are in that language, and can change it as any other own category:
+add, edit and delete words, rename or delete the category. A user who speaks
+English gets no Greek-Russian categories. A new language adds its categories at
+once; the copies of the old one stay. Users who were there before this setting
+got Russian.
 
 To add your own built-in categories, put CSV files in `LIBRARY_DIR`, at
-`<language>/<category name>.csv`, such as `el/Greetings.csv`. The folder name
-is the language code (`el`, `en`, `pt-BR`).
+`<word language>/<translation language>/<category name>.csv`, such as
+`el/ru/Greetings.csv` for Greek words with Russian translations. A folder name
+is a language code (`el`, `en`, `pt-BR`). A file right in a language folder,
+the layout before this version, is skipped.
 
 The files are read again at every start. A new word in a file goes to everyone
 who still has that category; a changed transcription, translation or example
 reaches every copy of the word its user has not edited. A word or a category a
 user deleted does not come back. A word removed from the file stays, so nobody
 loses progress. A file with an error is skipped whole, and the reason is in the
-log. A new user added to the configuration gets the copies at the next start.
-When a user already has a category with the same name, the copy is named
-"Greetings (2)". A file removed or renamed on the server does not remove its
-category: people who have it keep it, and a new user still gets the old one.
+log. A new user gets the copies when they pick their language. When a user
+already has a category with the same name, the copy is named "Greetings (2)". A
+file removed or renamed on the server does not remove its category: people who
+have it keep it, and a new user still gets the old one.
 
 Recall picks the icon of a built-in category by the English words of its name:
 `Animals.csv` gets an elephant, `Cafe & Restaurant.csv` a cup of coffee. A
@@ -314,11 +321,12 @@ examples. A button in the transcription and the translation field writes that
 field again, and the button next to New example adds one example. The key stays
 on the server; the browser never sees it.
 
-Each request sends the service the card, the names of its categories and up to
-10 of your words, words of the same language first, so the translation comes in
-the language of your translations. A Greek word with Russian translations gets
-the transcription of the built-in library, in Russian letters; other words get
-the transcription their dictionaries usually give, such as IPA for English.
+Each request sends the service the card, the names of its categories, the
+language you speak (Settings -> I speak), and up to 10 of your words, words of
+the same language first, as samples of your style. The translation comes in the
+language you speak. A Greek word with Russian translations gets the
+transcription of the built-in library, in Russian letters; other words get the
+transcription their dictionaries usually give, such as IPA for English.
 
 `anthropic` uses the Claude API; every other provider uses the OpenAI chat API,
 so any server that speaks it works with `AI_PROVIDER=custom` and its address in
@@ -339,9 +347,10 @@ so you can edit it; a folder with files is left as it is. The folder has the
 layout of the built-in prompt, [`internal/assist`](internal/assist):
 
 - `prompt.md` - the main prompt; it replaces the built-in one whole;
-- `rules/<language>.md`, such as `rules/el.md` - the rules of one language,
-  added after the main prompt; an empty file turns off the built-in rules of
-  that language.
+- `rules/<word language>/<translation language>.md`, such as `rules/el/ru.md`,
+  for Greek words with Russian translations - the rules of one pair, added
+  after the main prompt; an empty file turns off the built-in rules of that
+  pair.
 
 A file the folder lacks stays built-in. Recall reads the files at every
 request, so a change works without a restart. A copied file stays as it is when

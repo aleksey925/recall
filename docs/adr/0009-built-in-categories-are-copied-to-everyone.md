@@ -1,6 +1,7 @@
 # 9. Built-in categories are copied to everyone
 
-Status: accepted.
+Status: accepted; which categories a user gets is decided by
+[ADR 15](0015-the-users-language-picks-the-built-in-categories.md).
 
 ## Context
 

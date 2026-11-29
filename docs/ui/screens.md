@@ -35,6 +35,7 @@ screens by these numbers.
 | 30  | Vocabulary - offline          | `/vocabulary`                     |
 | 31  | Category actions              | sheet over 08, 09                 |
 | 32  | Word actions                  | sheet over 09, 16                 |
+| 33  | Your language                 | any, before the app               |
 
 ## Look
 
@@ -112,6 +113,22 @@ screens by these numbers.
   starts on Cancel, or on the field in `confirmTyping`, never on the action.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar. The
   category icons are Twemoji ([vocabulary](vocabulary.md#category-sheet-11)).
+
+## Your language (13, 33)
+
+- A user with no language set sees screen 33 instead of the app, on any
+  address, while online: "What language do you speak?", a line on what it is
+  for, rows of the browser languages (the first one chosen) and English, "Other
+  language…" that opens the language sheet
+  ([vocabulary](vocabulary.md#language-sheet)), and Continue. It cannot be
+  closed; offline the app opens as usual and asks when the network is back.
+- Continue saves the language; the server gives the built-in categories of the
+  pairs whose translation language it is, and the app opens.
+- Settings (13) has the row "I speak" in the group Languages on top; it opens
+  the same language sheet. A new language adds the built-in categories of its
+  pairs; the categories of the old one stay.
+- Users who existed before the setting got Russian
+  ([ADR 15](../adr/0015-the-users-language-picks-the-built-in-categories.md)).
 
 ## Study (03-07, 25, 26)
 

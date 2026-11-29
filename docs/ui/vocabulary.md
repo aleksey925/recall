@@ -44,10 +44,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   On top the icon in a 52px tile and the name; a tap on the tile scrolls to the
   icons.
 - Language is a row with the language under it, 16px in the accent color, as a
-  value in Settings; it opens the list of languages with "Other language…". A
-  new category takes the language of the Vocabulary filter when one is chosen,
-  otherwise the last saved one (`recall.category.lang`). A category with words
-  keeps its language, and only then a line under the row says so.
+  value in Settings; it opens the language sheet. A new category takes the
+  language of the Vocabulary filter when one is chosen, otherwise the last
+  saved one (`recall.category.lang`). A category with words keeps its language,
+  and only then a line under the row says so.
 - Icons: a search by keyword, "Suggested" by the words of the name while it is
   typed (a word of 4 letters or more also matches the start of a keyword), and
   the icons in groups, 6 in a row. A new category starts with `notebook`.
@@ -57,6 +57,25 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   server checks that an icon is known, and gives a category of the library the
   icon whose keyword matches the earliest word of its name (Animals -
   elephant), or none.
+
+## Language sheet
+
+- One sheet picks every language: of a category (11), "I speak" in Settings
+  (13), and Other language… of the first start (33).
+- On top a search over the English name, the language's own name and the code;
+  an equal code comes first, then names that start with the text, then names
+  that have it.
+- With no search text: Suggested (the chosen language, the browser languages,
+  the user's language and the languages of the categories, up to 5), then All
+  languages without those.
+- A row: the language chip, the English name, under it the language's own name
+  when it differs, and a check on the chosen one.
+- The list is the ISO 639-1 codes in `web/src/langs.ts`; the names come from
+  the browser (`Intl.DisplayNames`), so the app keeps no list of names. A code
+  the browser has no name for is left out, and two codes with one name show
+  once. The own name shows only for a language the browser has data for.
+- Other code: a field for any BCP 47 code (`pt-BR`, `sr-Latn`). A code the
+  browser accepts shows a row with its name, and a tap picks it.
 
 ## Category (09)
 
@@ -137,6 +156,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 - The question mark next to the switch opens a help sheet: the name of the
   switch as a 24px bold title and the text in a card of `fill` with an 8px
   radius (`HelpSheet` in `web/src/shell/Sheet.tsx`, for any help of this kind).
+- The translation field reads "Translation (Russian)" with the user's language,
+  and the translation fields have its `lang`, so the phone offers its keyboard.
 - The word field has no clear button.
 - An example has only the minus that deletes it; a deleted example shows a
   toast with Undo.
@@ -178,8 +199,8 @@ empty word field they are inactive.
   error shows a toast "Couldn't fill in: …" and changes nothing.
 - The server sends the card, the category names and up to 10 of the user's
   words to the AI service; the rules it gives the model are in
-  `internal/assist/prompt.md` and, for Greek, `internal/assist/rules/el.md`;
-  files in `AI_PROMPT_DIR` replace them
+  `internal/assist/prompt.md` and, for a Greek word with a Russian translation,
+  `internal/assist/rules/el/ru.md`; files in `AI_PROMPT_DIR` replace them
   ([ADR 13](../adr/0013-greek-transcription-in-russian-letters.md)).
 
 ## Word actions (32)

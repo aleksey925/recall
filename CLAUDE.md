@@ -15,8 +15,8 @@ internal/store/          repositories; all SQL lives only here
 internal/srs/            review steps and ease, the card rules
 internal/search/         Norm - normalization for term_norm, duplicates, import
 internal/csvio/          CSV parsing and writing, import plan and merge
-internal/library/        built-in categories, data/<language>/*.csv embedded,
-                         copied to every user at start
+internal/library/        built-in categories, data/<word lang>/<translation lang>/*.csv
+                         embedded, copied to the users who speak the translation lang
 internal/icons/          category icons and their keywords, read by Go and web
 internal/assist/         AI fill-in of a word: prompt, rules per language, providers
 internal/auth/           users, sessions, CSRF, rate limit
@@ -55,8 +55,13 @@ the link names.
 - A Greek word with a Russian translation has its transcription in Russian
   letters by fixed rules (θ = ф, δ = з); with another translation language it
   is the usual one (IPA). In the library it is written by hand, never by a
-  script; the AI prompt holds the same rules in `internal/assist/rules/el.md`.
+  script; the AI prompt holds the same rules in
+  `internal/assist/rules/el/ru.md`.
   [ADR 13](docs/adr/0013-greek-transcription-in-russian-letters.md)
+- The user's language (`native_lang`, "I speak") is the translation language:
+  it picks the built-in categories, the AI translation and the pair rules of
+  the AI. A language is any BCP 47 code; names come from the browser.
+  [ADR 15](docs/adr/0015-the-users-language-picks-the-built-in-categories.md)
 - Colors only from the themes in `internal/theme/themes/` (`--recall-*`
   variables), hover only inside `@media (hover: hover)`. One column 430 px wide
   on any screen, no breakpoints.
@@ -83,10 +88,11 @@ One kind of knowledge per place:
 
 Before changing a part, read its doc:
 
-- the list of screens and routes, the screen top, the tab titles, icons, the
-  study screen: [screens](docs/ui/screens.md)
-- the vocabulary, category, category sheet and category icons, Choose
-  categories, category and word actions, word form screens, AI fill-in:
+- the list of screens and routes, the screen top, the tab titles, icons, your
+  language at the first start and in Settings, the study screen:
+  [screens](docs/ui/screens.md)
+- the vocabulary, category, category sheet, language sheet and category icons,
+  Choose categories, category and word actions, word form screens, AI fill-in:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
   history, the study card motion, toasts, the pressed state:
