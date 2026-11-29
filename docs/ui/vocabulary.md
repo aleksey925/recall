@@ -9,27 +9,28 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   of languages starts with "All languages", which brings back every language. A
   remembered language that no category has any more counts as All languages.
 - Add category is one row in its own card under the language filter. Below it
-  the categories stand in one card per language, with the language name and "N
-  categories" above it, also when there is one language.
+  two sections: "My categories" (made by hand or imported) first, then
+  "Built-in" (the copies of the library; the server marks them with `library`
+  in the category). A section title is 20px, weight 600, in `text`; a section
+  with no categories is not shown. Inside a section the categories stand in one
+  card per language, with the language name and "N categories" above it, also
+  when there is one language.
 - A person sees only own categories; categories are not shared between people
   ([ADR 10](../adr/0010-categories-are-not-shared.md)). The categories of the
   library (README, Built-in categories) are own ones: each person has a copy of
   them, the same as any category made by hand.
-- Categories inside a language are in alphabetical order (the same as on screen
-  02), the ones made by hand first. The copies of the library stand below them
-  in a card of their own, with "Built-in" above it; a language with only one
-  kind has one card and no "Built-in". The server marks a copy of the library
-  with `library` in the category.
+- Categories inside a card are in alphabetical order (the same as on screen
+  02).
 - A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
   characters of the first word of the name when there is no icon; "N words";
   the progress on the right for every category, `textFaint` at 0%, `accentText`
   at 100%. The progress is the share of words taken into learning (Learning,
   Review, Mastered, Known), as in ReWord, not only of the learned ones.
-- Choose categories (02) shows the same language cards and rows
+- Choose categories (02) shows the same sections, language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a
-  language has Select all, or Deselect all when all its categories are chosen;
-  it covers both cards of the language. A checkbox stands after the progress.
+  card has Select all, or Deselect all when all its categories are chosen; it
+  covers only that card. A checkbox stands after the progress.
 - A long press on a category opens its actions (31); a tap opens it.
 - The list ends 96px lower, so "+ Word" covers no row.
 - Without a network Import, Add category and "+ Word" are inactive, and there

@@ -2,13 +2,13 @@ import { Check } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 import { act } from '../learn/act';
-import { byLang, recall, remember, usableLang } from '../learn/categories';
+import { recall, remember, usableLang } from '../learn/categories';
 import { useLocal, useSession } from '../offline/hooks';
 import { SheetHeader } from '../shell/Bits';
 import { useBack, useSheetClose } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 
-import { CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
+import { CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
 import c from './choose.module.css';
 
 const langKey = 'recall.choose.lang';
@@ -21,7 +21,7 @@ export function Choose() {
   const [savedLang, setLang] = useState(() => recall(langKey, ''));
   const { all, langs } = useSortedCategories();
   const lang = usableLang(savedLang, langs);
-  const groups = byLang(all.filter((x) => lang === '' || x.lang === lang));
+  const shown = all.filter((x) => lang === '' || x.lang === lang);
 
   const chooseLang = (value: string) => {
     setLang(value);
@@ -42,38 +42,34 @@ export function Choose() {
       <div className={c.filters}>
         <LangFilter value={lang} langs={langs} onChange={chooseLang} />
       </div>
-      {groups.map(([code, list]) => {
-        const ids = list.map((x) => x.id);
-        const allOn = ids.every((id) => state.study.has(id));
-        return (
-          <LangSection
-            key={code}
-            lang={code}
-            aside={
-              <button type="button" className={c.selectAll} onClick={() => setAll(ids, !allOn)} data-testid={`select-all-${code}`}>
-                {allOn ? 'Deselect all' : 'Select all'}
-              </button>
-            }
-            list={list}
-            row={(category) => {
-              const on = state.study.has(category.id);
-              return (
-                <CategoryRow
-                  key={category.id}
-                  category={category}
-                  after={
-                    <span className={on ? `${ui.box} ${ui.boxOn} ${c.box}` : `${ui.box} ${c.box}`} role="checkbox" aria-checked={on}>
-                      {on && <Check size={16} weight="bold" />}
-                    </span>
-                  }
-                  onClick={() => toggle(category.id)}
-                  testId="choose-row"
-                />
-              );
-            }}
-          />
-        );
-      })}
+      <CategorySections
+        list={shown}
+        aside={(list) => {
+          const ids = list.map((x) => x.id);
+          const allOn = ids.every((id) => state.study.has(id));
+          return (
+            <button type="button" className={c.selectAll} onClick={() => setAll(ids, !allOn)} data-testid={`select-all-${list[0]?.lang}`}>
+              {allOn ? 'Deselect all' : 'Select all'}
+            </button>
+          );
+        }}
+        row={(category) => {
+          const on = state.study.has(category.id);
+          return (
+            <CategoryRow
+              key={category.id}
+              category={category}
+              after={
+                <span className={on ? `${ui.box} ${ui.boxOn} ${c.box}` : `${ui.box} ${c.box}`} role="checkbox" aria-checked={on}>
+                  {on && <Check size={16} weight="bold" />}
+                </span>
+              }
+              onClick={() => toggle(category.id)}
+              testId="choose-row"
+            />
+          );
+        }}
+      />
       {all.length === 0 && <p className={ui.empty}>No categories yet. Add one in Vocabulary.</p>}
     </div>
   );

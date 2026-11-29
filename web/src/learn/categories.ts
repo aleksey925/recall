@@ -17,7 +17,7 @@ export function usableLang(lang: string, langs: readonly string[]): string {
 }
 
 export function compareCategories(a: Category, b: Category): number {
-  return a.lang.localeCompare(b.lang) || Number(a.library) - Number(b.library) || a.name.localeCompare(b.name);
+  return Number(a.library) - Number(b.library) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name);
 }
 
 export function wordCount(n: number): string {

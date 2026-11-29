@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
 import { IconTile } from '../icons/IconTile';
-import { compareCategories, ownFirst, wordCount } from '../learn/categories';
+import { byLang, compareCategories, ownFirst, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
 import { useCategories, useLocal } from '../offline/hooks';
@@ -29,23 +29,28 @@ function percentClass(percent: number): string | undefined {
   return percent === 100 ? `${s.percent} ${s.percentDone}` : s.percent;
 }
 
-interface LangSectionProps {
-  lang: string;
-  aside: ReactNode;
+interface CategorySectionsProps {
   list: readonly Category[];
+  aside: (list: Category[]) => ReactNode;
   row: (category: Category) => ReactNode;
 }
 
-export function LangSection({ lang, aside, list, row }: LangSectionProps) {
-  const [first = [], library] = ownFirst(list);
-  return (
-    <section data-testid="lang-section">
-      <Group label={langName(lang)} aside={aside}>
-        {first.map(row)}
-      </Group>
-      {library !== undefined && <Group label="Built-in">{library.map(row)}</Group>}
-    </section>
-  );
+export function CategorySections({ list, aside, row }: CategorySectionsProps) {
+  return ownFirst(list).map((part) => {
+    const library = part[0]?.library === true;
+    return (
+      <section key={library ? 'library' : 'own'} data-testid={library ? 'library-section' : 'own-section'}>
+        <h2 className={s.kind}>{library ? 'Built-in' : 'My categories'}</h2>
+        {byLang(part).map(([code, cats]) => (
+          <div key={code} data-testid="lang-section">
+            <Group label={langName(code)} aside={aside(cats)}>
+              {cats.map(row)}
+            </Group>
+          </div>
+        ))}
+      </section>
+    );
+  });
 }
 
 export function CategoryCount({ count }: { count: number }) {

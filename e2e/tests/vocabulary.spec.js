@@ -356,7 +356,7 @@ test('the language filter goes back to all languages, and a language card has it
     // assert
     await expect(page.getByTestId('filter-lang')).toContainText('All languages');
     await expect(page.getByTestId('lang-section').filter({hasText: language})).toBeVisible();
-    await expect(page.getByTestId('lang-section').filter({hasText: 'Greek'})).toBeVisible();
+    await expect(page.getByTestId('lang-section').filter({hasText: 'Greek'}).first()).toBeVisible();
 });
 
 test('a new category starts with the language of the Vocabulary filter', async ({page}, info) => {
@@ -389,7 +389,7 @@ test('Other language opens the language code field with the focus in it', async 
     await expect(page.getByTestId('lang-other-input')).toBeFocused();
 });
 
-test('own categories stand above the built-in ones of their language', async ({page}, info) => {
+test('My categories stand above Built-in, each split by language', async ({page}, info) => {
     // arrange
     const name = `Zeta own ${info.project.name}`;
     await signIn(page);
@@ -399,11 +399,14 @@ test('own categories stand above the built-in ones of their language', async ({p
     await page.goto('/vocabulary');
 
     // assert
-    const greek = page.getByTestId('lang-section').filter({hasText: 'Greek'});
-    await expect(greek).toContainText('Built-in');
-    const rows = await greek.getByTestId('category-row').allInnerTexts();
-    const own = rows.findIndex((text) => text.includes(name));
-    const builtIn = rows.findIndex((text) => text.includes('Animals'));
-    expect(own).toBeGreaterThanOrEqual(0);
-    expect(own).toBeLessThan(builtIn);
+    const own = page.getByTestId('own-section');
+    const library = page.getByTestId('library-section');
+    await expect(own).toContainText('My categories');
+    await expect(own.getByTestId('lang-section').filter({hasText: 'Greek'})).toContainText(name);
+    await expect(library).toContainText('Built-in');
+    await expect(library.getByTestId('lang-section').filter({hasText: 'Greek'})).toContainText('Animals');
+    await expect(library).not.toContainText(name);
+    const ownBox = await own.boundingBox();
+    const libraryBox = await library.boundingBox();
+    expect(ownBox.y).toBeLessThan(libraryBox.y);
 });

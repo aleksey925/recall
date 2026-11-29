@@ -64,7 +64,7 @@ describe('categoriesOf', () => {
 });
 
 describe('compareCategories', () => {
-  it('orders by language, then own before built-in, then by name', () => {
+  it('orders own before built-in, then by language, then by name', () => {
     // arrange
     const list = [
       category(1, { lang: 'el', name: 'Pets' }),
@@ -78,7 +78,7 @@ describe('compareCategories', () => {
     const got = [...list].sort(compareCategories);
 
     // assert
-    expect(got).toEqual([list[2], list[0], list[3], list[4], list[1]]);
+    expect(got).toEqual([list[2], list[0], list[3], list[1], list[4]]);
   });
 });
 

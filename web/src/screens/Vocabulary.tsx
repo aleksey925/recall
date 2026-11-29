@@ -2,7 +2,7 @@ import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { byLang, recall, remember, usableLang } from '../learn/categories';
+import { recall, remember, usableLang } from '../learn/categories';
 import { useOnline } from '../offline/hooks';
 import { maxQuery } from '../search/search';
 import { OfflineNote } from '../shell/Bits';
@@ -12,7 +12,7 @@ import { planMotion } from '../shell/screenMotion';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
 
-import { CategoryCount, CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
+import { CategoryCount, CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
 import { CategoryMenu } from './CategoryMenu';
 import { CategorySheet } from './CategorySheet';
 import s from './search.module.css';
@@ -148,15 +148,11 @@ export function Vocabulary() {
           <span className={v.add}>Add category</span>
         </Row>
       </Group>
-      {byLang(shown).map(([code, list]) => (
-        <LangSection
-          key={code}
-          lang={code}
-          aside={<CategoryCount count={list.length} />}
-          list={list}
-          row={(c) => <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} onMenu={() => setMenu(c.id)} testId="category-row" />}
-        />
-      ))}
+      <CategorySections
+        list={shown}
+        aside={(list) => <CategoryCount count={list.length} />}
+        row={(c) => <CategoryRow key={c.id} category={c} to={`/vocabulary/${c.id}`} onMenu={() => setMenu(c.id)} testId="category-row" />}
+      />
       {shown.length === 0 && <p className={ui.empty}>No categories yet</p>}
       <button type="button" className={ui.fab} disabled={!online} onClick={() => navigate('/words/new')} data-testid="add-word">
         <Plus size={20} weight="bold" />
