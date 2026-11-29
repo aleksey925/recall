@@ -3,6 +3,7 @@ package server
 import (
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/aleksey925/recall/internal/assist"
@@ -31,6 +32,8 @@ func (req assistRequest) check() error {
 		return &store.ValidationError{Field: "term", Message: "is required without a translation"}
 	case len(req.Want) == 0:
 		return &store.ValidationError{Field: "want", Message: "is required"}
+	case strings.TrimSpace(req.Term) == "" && !slices.Contains(req.Want, assist.Term):
+		return &store.ValidationError{Field: "want", Message: "needs the term when the term is empty"}
 	}
 	for _, f := range req.Want {
 		if !f.Valid() {
@@ -69,7 +72,7 @@ func (wb *Web) apiAssist(w http.ResponseWriter, r *http.Request) {
 		Translation: req.Translation, Examples: req.Examples, Want: req.Want, Samples: samples,
 	})
 	if err != nil {
-		log.Printf("[WARN] assist %s: %v", req.Term, err)
+		log.Printf("[WARN] assist %q / %q: %v", req.Term, req.Translation, err)
 		auth.WriteError(w, http.StatusBadGateway, "assist_failed", err.Error())
 		return
 	}

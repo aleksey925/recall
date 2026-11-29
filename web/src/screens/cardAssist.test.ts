@@ -167,12 +167,12 @@ describe('doneText', () => {
       doneText('fill', typed, applyAnswer('fill', typed, answer)),
       doneText('fill', filled, filled),
       doneText('update', filled, filled),
-      doneText('fill', { ...typed, term: '' }, filled),
+      doneText('fill', { ...typed, term: '', translation: filled.translation }, filled),
       doneText('example', filled, filled),
     ];
 
     // assert
-    expect(res).toEqual(['έπινα → πίνω', 'Fields filled', 'Card updated', 'Fields filled', 'Example added']);
+    expect(res).toEqual(['έπινα → πίνω', 'Fields filled', 'Card updated', 'пить → πίνω', 'Example added']);
   });
 });
 

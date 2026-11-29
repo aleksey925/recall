@@ -95,7 +95,10 @@ export function applyAnswer(action: AssistAction, card: Card, answer: AssistAnsw
 export function doneText(action: AssistAction, before: Card, after: Card): string {
   switch (action) {
     case 'fill':
-      return empty(before.term) || before.term.trim() === after.term ? 'Fields filled' : `${before.term.trim()} → ${after.term}`;
+      if (empty(before.term)) {
+        return `${before.translation.trim()} → ${after.term}`;
+      }
+      return before.term.trim() === after.term ? 'Fields filled' : `${before.term.trim()} → ${after.term}`;
     case 'update':
       return 'Card updated';
     case 'example':

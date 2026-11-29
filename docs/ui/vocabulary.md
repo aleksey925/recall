@@ -201,9 +201,10 @@ inactive.
   fields stay editable; a field typed into meanwhile counts as filled when the
   answer comes.
 - Each action shows a toast with Undo, which brings back the whole card as it
-  was before it: "έπινα → πίνω" or "Fields filled", "Card updated", "Example
-  added". An answer that changes nothing shows "Nothing to change". An error
-  shows a toast "Couldn't fill in: …" and changes nothing.
+  was before it: "έπινα → πίνω" or "Fields filled", "дом → το σπίτι" for a word
+  found by its translation, "Card updated", "Example added". An answer that
+  changes nothing shows "Nothing to change". An error shows a toast "Couldn't
+  fill in: …" and changes nothing.
 - The server sends the card, the category names and up to 10 of the user's
   words to the AI service; the rules it gives the model are in
   `internal/assist/prompt.md` and, for a Greek word with a Russian translation,

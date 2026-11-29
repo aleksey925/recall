@@ -334,7 +334,7 @@ function WordForm({ word }: { word?: Word }) {
                 onClick={() => void runAssist('fill')}
                 running={running('fill', 'update')}
                 disabled={fillOff && !running('fill', 'update')}
-                done={isFilled(card)}
+                done={term.trim() !== '' && isFilled(card)}
                 testId="assist-fill"
               />
             )}

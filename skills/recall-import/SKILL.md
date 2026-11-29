@@ -67,6 +67,9 @@ accent marks, punctuation and a leading article (`ο`, `η`, `το`, `οι`, `τ
   singular of the present (`θέλω`, `έρχομαι`), in English the infinitive
   without "to".
 - A set phrase stays a phrase: `καλή όρεξη`.
+- When the user gives only a translation, write the word it translates: the
+  most common one, in the meaning the category suggests. Keep the translation
+  as the user wrote it.
 
 ## The transcription
 

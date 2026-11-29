@@ -110,6 +110,7 @@ func TestAssistChecksTheRequest(t *testing.T) {
 	}{
 		{name: "no language", body: `{"term": "σπίτι", "want": ["term"]}`, field: "lang"},
 		{name: "no term and no translation", body: `{"lang": "el", "term": " ", "translation": " ", "want": ["term"]}`, field: "term"},
+		{name: "only a translation without the term wanted", body: `{"lang": "el", "translation": "дом", "want": ["example"]}`, field: "want"},
 		{name: "nothing wanted", body: `{"lang": "el", "term": "σπίτι", "want": []}`, field: "want"},
 		{name: "unknown field", body: `{"lang": "el", "term": "σπίτι", "want": ["picture"]}`, field: "want"},
 	}
