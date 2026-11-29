@@ -143,11 +143,14 @@ and the keyboard. The code is in `web/src/shell/`.
   carries it in `lang`; an example keeps the capital letter of a sentence.
   Search fields show a Search key, and a language code takes no capital letter.
 - A tap that opens a field to type in leaves the focus in it, with the keyboard
-  open. iOS opens the keyboard only for a focus made inside the tap; a hidden
-  field focused from the tap did not open it in the app from the home screen.
-  So Search words… on Vocabulary is a real field: the tap opens the keyboard,
-  its focus opens the search screen, and the search field takes the focus over.
-  Other language… shows its field and focuses it in the same tap.
+  open. iOS opens the keyboard only for a focus made inside the tap, and drops
+  it when the focused field leaves the page; a hidden field focused from the
+  tap did not open it in the app from the home screen either. So Vocabulary and
+  Search share one search field (`VocabularyLayout`): a tap on it opens the
+  keyboard, then the screen under it turns into the search with no screen move,
+  and the field keeps the focus. Typing into it opens the search too; closing
+  the search empties it and takes the focus away. Other language… shows its
+  field and focuses it in the same tap.
 - A sheet stands on the on-screen keyboard instead of under it.
   `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
   height the keyboard covers, and `--keyboard-top`, how far the browser

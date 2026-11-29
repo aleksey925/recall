@@ -13,7 +13,7 @@ import { Import } from './screens/Import';
 import { Search } from './screens/Search';
 import { Settings } from './screens/Settings';
 import { Study } from './screens/Study';
-import { Vocabulary } from './screens/Vocabulary';
+import { Vocabulary, VocabularyLayout } from './screens/Vocabulary';
 import { WordFormScreen } from './screens/WordForm';
 import { FullLayout, TabsLayout } from './shell/Layout';
 import { PageSheet } from './shell/PageSheet';
@@ -72,9 +72,11 @@ function Screens() {
       <Routes location={base}>
         <Route element={<TabsLayout />}>
           <Route path="/" element={<Main />} />
-          <Route path="/vocabulary" element={<Vocabulary />} />
+          <Route element={<VocabularyLayout />}>
+            <Route path="/vocabulary" element={<Vocabulary />} />
+            <Route path="/search" element={<Search />} />
+          </Route>
           <Route path="/vocabulary/:id" element={<CategoryScreen />} />
-          <Route path="/search" element={<Search />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

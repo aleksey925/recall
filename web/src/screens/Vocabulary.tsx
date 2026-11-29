@@ -1,20 +1,109 @@
-import { MagnifyingGlass, Plus } from '@phosphor-icons/react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { MagnifyingGlass, Plus, X, XCircle } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { byLang, recall, remember, usableLang } from '../learn/categories';
 import { useOnline } from '../offline/hooks';
+import { maxQuery } from '../search/search';
 import { OfflineNote } from '../shell/Bits';
 import { Group, Header, Row, Title } from '../shell/List';
+import { useBack } from '../shell/nav';
+import { planMotion } from '../shell/screenMotion';
 import ui from '../shell/ui.module.css';
 import { t } from '../strings';
 
 import { CategoryCount, CategoryRow, LangFilter, LangSection, useSortedCategories } from './CategoryList';
 import { CategoryMenu } from './CategoryMenu';
 import { CategorySheet } from './CategorySheet';
+import s from './search.module.css';
 import v from './vocab.module.css';
 
 const langKey = 'recall.vocabulary.lang';
+
+export interface SearchText {
+  text: string;
+}
+
+export function VocabularyLayout() {
+  const online = useOnline();
+  const navigate = useNavigate();
+  const searching = useLocation().pathname === '/search';
+  const [params] = useSearchParams();
+  const [text, setText] = useState(() => (searching ? (params.get('q') ?? '') : ''));
+  const input = useRef<HTMLInputElement>(null);
+  const leave = useBack('/vocabulary');
+
+  useEffect(() => {
+    if (searching) {
+      input.current?.focus();
+    } else {
+      setText('');
+      input.current?.blur();
+    }
+  }, [searching]);
+
+  const open = () => {
+    if (!searching) {
+      planMotion('none');
+      void navigate('/search');
+    }
+  };
+
+  return (
+    <>
+      {!searching && (
+        <Header>
+          <Title>{t.screens.vocabulary}</Title>
+          <button type="button" className={ui.pill} disabled={!online} onClick={() => navigate('/import')} data-testid="import">
+            Import
+          </button>
+        </Header>
+      )}
+      <div className={searching ? s.top : undefined}>
+        <label className={searching ? s.field : `${ui.search} ${v.searchField}`}>
+          <MagnifyingGlass size={searching ? 22 : 20} />
+          <input
+            ref={input}
+            className={searching ? s.input : v.searchInput}
+            value={text}
+            maxLength={maxQuery}
+            placeholder="Search words…"
+            aria-label="Search words"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            onClick={open}
+            onChange={(e) => {
+              setText(e.target.value);
+              open();
+            }}
+            data-testid={searching ? 'search-input' : 'search-open'}
+          />
+          {searching && text !== '' && (
+            <button
+              type="button"
+              className={s.clear}
+              aria-label="Clear"
+              onClick={() => {
+                setText('');
+                input.current?.focus();
+              }}
+            >
+              <XCircle size={24} weight="fill" />
+            </button>
+          )}
+        </label>
+        {searching && (
+          <button type="button" className={s.close} aria-label="Close search" onClick={leave} data-testid="search-close">
+            <X size={26} />
+          </button>
+        )}
+      </div>
+      <Outlet context={{ text } satisfies SearchText} />
+    </>
+  );
+}
 
 export function Vocabulary() {
   const online = useOnline();
@@ -34,26 +123,6 @@ export function Vocabulary() {
 
   return (
     <>
-      <Header>
-        <Title>{t.screens.vocabulary}</Title>
-        <button type="button" className={ui.pill} disabled={!online} onClick={() => navigate('/import')} data-testid="import">
-          Import
-        </button>
-      </Header>
-      <label className={`${ui.search} ${v.searchField}`}>
-        <MagnifyingGlass size={20} />
-        <input
-          className={v.searchInput}
-          placeholder="Search words…"
-          aria-label="Search words"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          onFocus={() => navigate('/search')}
-          data-testid="search-open"
-        />
-      </label>
       <div className={v.filters}>
         <div className={v.langSlot}>
           <LangFilter value={lang} langs={langs} onChange={chooseLang} />

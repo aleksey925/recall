@@ -65,7 +65,7 @@ test('closing the search goes back instead of adding a step', async ({page}) => 
     await expect(page.getByTestId('main')).toBeVisible();
 });
 
-test('a tap on Search words focuses its own field in the tap, then the search field takes the focus over', async ({page}) => {
+test('a tap on Search words opens the search with the same field focused, so the keyboard stays open', async ({page}) => {
     // arrange
     await signIn(page);
     await page.getByTestId('tab-vocabulary').click();
@@ -79,5 +79,35 @@ test('a tap on Search words focuses its own field in the tap, then the search fi
 
     // assert
     await expect(page.getByTestId('search-input')).toBeFocused();
-    expect(await page.evaluate(() => window.focused)).toEqual(['search-open', 'search-input']);
+    expect(await page.evaluate(() => window.focused)).toEqual(['search-open']);
+});
+
+test('typing into Search words opens the search with the letters typed', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.getByTestId('tab-vocabulary').click();
+    await page.getByTestId('search-open').focus();
+
+    // act
+    await page.keyboard.type('νερ');
+
+    // assert
+    await expect(page).toHaveURL(/\/search/);
+    await expect(page.getByTestId('search-input')).toHaveValue('νερ');
+    await expect(page.getByTestId('search-input')).toBeFocused();
+});
+
+test('closing the search leaves an empty Search words field without focus', async ({page}) => {
+    // arrange
+    await signIn(page);
+    await page.getByTestId('tab-vocabulary').click();
+    await page.getByTestId('search-open').click();
+    await page.getByTestId('search-input').fill('νερό');
+
+    // act
+    await page.getByTestId('search-close').click();
+
+    // assert
+    await expect(page.getByTestId('search-open')).toHaveValue('');
+    await expect(page.getByTestId('search-open')).not.toBeFocused();
 });
