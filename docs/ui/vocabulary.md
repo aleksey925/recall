@@ -188,10 +188,15 @@ empty word field they are inactive.
   whole card again for the new word, the examples too. An edit opened without a
   fill shows no such line, so a card filled by hand is never rewritten by
   surprise.
-- One action at a time: while it runs its icon blinks (steady and dim with
-  reduced motion), the fields it fills are dimmed, the other AI buttons and
-  Save are inactive. The fields stay editable; a field typed into meanwhile
-  counts as filled when the answer comes.
+- One action at a time: while it runs a ring in the four `assistGlow` colors
+  turns around its circle, and a band of these colors sweeps over the text or
+  the placeholder of the fields it fills. Add an example sweeps the empty row
+  the example will take, or a row shown below the last one. The other AI
+  buttons and Save are inactive. When the answer comes, each field it changed
+  comes in from a light blur. With reduced motion the ring stands still, the
+  fields show their text in `textFaint`, and nothing comes in from a blur. The
+  fields stay editable; a field typed into meanwhile counts as filled when the
+  answer comes.
 - Each action shows a toast with Undo, which brings back the whole card as it
   was before it: "έπινα → πίνω" or "Fields filled", "Card updated",
   "Transcription added" or "updated", "Translation added" or "updated",

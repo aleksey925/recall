@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { AssistAnswer } from '../api/assist';
 
-import { applyAnswer, type Card, doneText, isFilled, maxExamples, sentCard, wanted } from './cardAssist';
+import { applyAnswer, arrivals, type Card, doneText, exampleSlot, isFilled, maxExamples, sentCard, wanted } from './cardAssist';
 
 const typed: Card = {
   term: ' έπινα ',
@@ -191,5 +191,54 @@ describe('doneText', () => {
       'Translation updated',
       'Example added',
     ]);
+  });
+});
+
+describe('arrivals', () => {
+  test('names the fields and the example rows the answer changed', () => {
+    // arrange
+    const after: Card = {
+      ...filled,
+      translation: 'пить, выпить',
+      examples: [filled.examples[0] ?? { text: '', translation: '' }, { text: 'Δεν #πίνω#.', translation: 'Я не #пью#.' }],
+    };
+
+    // act
+    const res = arrivals(filled, after);
+
+    // assert
+    expect(res).toEqual({
+      term: false,
+      transcription: false,
+      translation: true,
+      examples: [1],
+    });
+  });
+
+  test('a fill of a typed word changes every field and every example row', () => {
+    // act
+    const res = arrivals(typed, applyAnswer('fill', typed, answer));
+
+    // assert
+    expect(res).toEqual({
+      term: true,
+      transcription: true,
+      translation: true,
+      examples: [0, 1],
+    });
+  });
+});
+
+describe('exampleSlot', () => {
+  test('a new example takes the first empty row, otherwise goes last', () => {
+    // arrange
+    const full = filled.examples[0] ?? { text: '', translation: '' };
+    const blank = { text: ' ', translation: '' };
+
+    // act
+    const res = [exampleSlot([]), exampleSlot([full, blank, blank]), exampleSlot([full, full])];
+
+    // assert
+    expect(res).toEqual([0, 1, 2]);
   });
 });

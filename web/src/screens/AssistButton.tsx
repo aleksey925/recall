@@ -25,7 +25,7 @@ export function AssistButton({
   className,
   testId,
 }: AssistButtonProps) {
-  const circle = [f.assistCircle, done ? f.assistDone : '', running ? f.blink : ''].filter((c) => c !== '').join(' ');
+  const circle = done ? `${f.assistCircle} ${f.assistDone}` : f.assistCircle;
   return (
     <button
       type="button"
@@ -37,6 +37,7 @@ export function AssistButton({
       onClick={onClick}
       data-testid={testId}
     >
+      <span className={f.assistRing} />
       <span className={circle}>{icon}</span>
     </button>
   );

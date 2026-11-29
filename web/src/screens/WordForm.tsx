@@ -22,9 +22,23 @@ import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
 import { AssistButton } from './AssistButton';
-import { applyAnswer, type AssistAction, type Card, doneText, isFilled, maxExamples, sentCard, wanted } from './cardAssist';
+import {
+  type Arrival,
+  applyAnswer,
+  arrivals,
+  type AssistAction,
+  type Card,
+  doneText,
+  exampleSlot,
+  isFilled,
+  maxExamples,
+  noArrival,
+  sentCard,
+  wanted,
+} from './cardAssist';
 import { CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
+import { FillField } from './FillField';
 import f from './form.module.css';
 
 const lastCategoryKey = 'recall.lastCategory';
@@ -96,6 +110,7 @@ function WordForm({ word }: { word?: Word }) {
   const [duplicate, setDuplicate] = useState<Word | null>(null);
   const [assisting, setAssisting] = useState<{ action: AssistAction; want: AssistField[] } | null>(null);
   const [filledTerm, setFilledTerm] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<Arrival>(noArrival);
   const [focused, setFocused] = useState<'transcription' | 'translation' | null>(null);
   const card: Card = { term, transcription, translation, examples };
   const current = useRef({ card, filledTerm });
@@ -205,6 +220,7 @@ function WordForm({ word }: { word?: Word }) {
     }
     const want = wanted(action, card);
     setAssisting({ action, want });
+    setArrived(noArrival);
     try {
       const answer = await assistCard({
         word_id: word?.id ?? 0,
@@ -220,6 +236,7 @@ function WordForm({ word }: { word?: Word }) {
         return;
       }
       setCard(next);
+      setArrived(arrivals(before.card, next));
       if (action === 'fill' || action === 'update') {
         setFilledTerm(next.term);
       }
@@ -242,7 +259,15 @@ function WordForm({ word }: { word?: Word }) {
   };
   const running = (...actions: AssistAction[]) => assisting !== null && actions.includes(assisting.action);
   const assistOff = !online || busy || assisting !== null || term.trim() === '' || lang === undefined;
-  const inputClass = (field: AssistField) => (assisting?.want.includes(field) === true ? `${ui.input} ${f.dim}` : ui.input);
+  const filling = (field: AssistField) => assisting?.want.includes(field) === true;
+  const newExampleAt = running('example') ? exampleSlot(examples) : -1;
+  const exampleFilling = (i: number) => filling('examples') || i === newExampleAt;
+  const pendingExample = newExampleAt === examples.length || (filling('examples') && examples.length === 0);
+  const termHint = `Word (${targetLang})`;
+  const transcriptionHint = 'Transcription (optional)';
+  const translationHint = native === undefined ? 'Translation' : `Translation (${langName(native)})`;
+  const exampleHint = `Example (${targetLang})`;
+  const exampleTranslationHint = 'Example translation';
   const fieldButton = (field: 'transcription' | 'translation') =>
     session.assist &&
     (focused === field || running(field)) && (
@@ -305,19 +330,21 @@ function WordForm({ word }: { word?: Word }) {
       <div className={ui.inputs}>
         <div>
           <div className={f.withButton}>
-            <input
-              className={inputClass('term')}
-              value={term}
-              maxLength={200}
-              placeholder={`Word (${targetLang})`}
-              aria-label="Word"
-              lang={lang}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              onChange={(e) => setTerm(e.target.value)}
-              data-testid="word-term-input"
-            />
+            <FillField filling={filling('term')} arrived={arrived.term} text={term || termHint}>
+              <input
+                className={ui.input}
+                value={term}
+                maxLength={200}
+                placeholder={termHint}
+                aria-label="Word"
+                lang={lang}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setTerm(e.target.value)}
+                data-testid="word-term-input"
+              />
+            </FillField>
             {session.assist && (
               <AssistButton
                 icon={<CursorText size={16} weight="bold" />}
@@ -340,32 +367,36 @@ function WordForm({ word }: { word?: Word }) {
           )}
         </div>
         <div className={f.withButton} {...focusOn('transcription')}>
-          <input
-            className={inputClass('transcription')}
-            value={transcription}
-            maxLength={200}
-            placeholder="Transcription (optional)"
-            aria-label="Transcription"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(e) => setTranscription(e.target.value)}
-            data-testid="word-transcription-input"
-          />
+          <FillField filling={filling('transcription')} arrived={arrived.transcription} text={transcription || transcriptionHint}>
+            <input
+              className={ui.input}
+              value={transcription}
+              maxLength={200}
+              placeholder={transcriptionHint}
+              aria-label="Transcription"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(e) => setTranscription(e.target.value)}
+              data-testid="word-transcription-input"
+            />
+          </FillField>
           {fieldButton('transcription')}
         </div>
         <div className={f.withButton} {...focusOn('translation')}>
-          <input
-            className={inputClass('translation')}
-            value={translation}
-            maxLength={500}
-            placeholder={native === undefined ? 'Translation' : `Translation (${langName(native)})`}
-            aria-label="Translation"
-            lang={native}
-            autoCapitalize="none"
-            onChange={(e) => setTranslation(e.target.value)}
-            data-testid="word-translation-input"
-          />
+          <FillField filling={filling('translation')} arrived={arrived.translation} text={translation || translationHint}>
+            <input
+              className={ui.input}
+              value={translation}
+              maxLength={500}
+              placeholder={translationHint}
+              aria-label="Translation"
+              lang={native}
+              autoCapitalize="none"
+              onChange={(e) => setTranslation(e.target.value)}
+              data-testid="word-translation-input"
+            />
+          </FillField>
           {fieldButton('translation')}
         </div>
       </div>
@@ -404,36 +435,52 @@ function WordForm({ word }: { word?: Word }) {
         </button>
       )}
       {examples.map((ex, i) => (
-        <div key={i} className={assisting?.want.includes('examples') === true ? `${f.example} ${f.dim}` : f.example}>
+        <div key={i} className={f.example}>
           <div className={f.exampleFields}>
-            <input
-              className={ui.input}
-              value={ex.text}
-              maxLength={500}
-              placeholder={`Example (${targetLang})`}
-              aria-label="Example"
-              lang={lang}
-              autoCorrect="off"
-              spellCheck={false}
-              onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-              data-testid="example-text"
-            />
-            <input
-              className={ui.input}
-              value={ex.translation}
-              maxLength={500}
-              placeholder="Example translation"
-              aria-label="Example translation"
-              lang={native}
-              onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, translation: e.target.value } : x)))}
-              data-testid="example-translation"
-            />
+            <FillField filling={exampleFilling(i)} arrived={arrived.examples.includes(i)} text={ex.text || exampleHint}>
+              <input
+                className={ui.input}
+                value={ex.text}
+                maxLength={500}
+                placeholder={exampleHint}
+                aria-label="Example"
+                lang={lang}
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                data-testid="example-text"
+              />
+            </FillField>
+            <FillField filling={exampleFilling(i)} arrived={arrived.examples.includes(i)} text={ex.translation || exampleTranslationHint}>
+              <input
+                className={ui.input}
+                value={ex.translation}
+                maxLength={500}
+                placeholder={exampleTranslationHint}
+                aria-label="Example translation"
+                lang={native}
+                onChange={(e) => setExamples(examples.map((x, j) => (j === i ? { ...x, translation: e.target.value } : x)))}
+                data-testid="example-translation"
+              />
+            </FillField>
           </div>
           <button type="button" className={f.removeExample} aria-label="Remove example" onClick={() => removeExample(i)}>
             <MinusCircle size={26} />
           </button>
         </div>
       ))}
+      {pendingExample && (
+        <div className={f.example} aria-hidden="true" data-testid="example-pending">
+          <div className={f.exampleFields}>
+            <FillField filling arrived={false} text={exampleHint}>
+              <div className={ui.input} />
+            </FillField>
+            <FillField filling arrived={false} text={exampleTranslationHint}>
+              <div className={ui.input} />
+            </FillField>
+          </div>
+        </div>
+      )}
       {examples.length > 0 && (
         <p className={ui.hint}>
           To highlight part of a phrase, wrap it in <span className={ui.hintMark}>#</span>: this phrase has a{' '}

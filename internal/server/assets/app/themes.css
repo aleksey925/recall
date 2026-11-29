@@ -23,6 +23,10 @@
   --recall-onAccent: #FFFFFF;
   --recall-langChip: #E8E8FD;
   --recall-langChipText: #4745B8;
+  --recall-assistGlow1: #0894FF;
+  --recall-assistGlow2: #C959DD;
+  --recall-assistGlow3: #FF2E54;
+  --recall-assistGlow4: #FF9004;
   --recall-chip: #E5E5EA;
   --recall-chipText: #48484A;
   --recall-learning: #FF2D55;
@@ -78,6 +82,10 @@
   --recall-onAccent: #FFFFFF;
   --recall-langChip: #26304F;
   --recall-langChipText: #A9B4FF;
+  --recall-assistGlow1: #0894FF;
+  --recall-assistGlow2: #C959DD;
+  --recall-assistGlow3: #FF2E54;
+  --recall-assistGlow4: #FF9004;
   --recall-chip: #2B2B2E;
   --recall-chipText: #C7C7CC;
   --recall-learning: #E5539A;
@@ -134,6 +142,10 @@
     --recall-onAccent: #FFFFFF;
     --recall-langChip: #26304F;
     --recall-langChipText: #A9B4FF;
+    --recall-assistGlow1: #0894FF;
+    --recall-assistGlow2: #C959DD;
+    --recall-assistGlow3: #FF2E54;
+    --recall-assistGlow4: #FF9004;
     --recall-chip: #2B2B2E;
     --recall-chipText: #C7C7CC;
     --recall-learning: #E5539A;

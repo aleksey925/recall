@@ -23,6 +23,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  position: relative;
   transition: var(--press-out);
 }
 
@@ -38,6 +39,8 @@
 }
 
 .assistCircle {
+  position: relative;
+  z-index: 1;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -53,25 +56,134 @@
   color: var(--recall-textFaint);
 }
 
-.blink {
-  animation: blink 1s steps(1) infinite;
+.assistRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 37px;
+  height: 37px;
+  margin: -18.5px 0 0 -18.5px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-@keyframes blink {
-  50% {
+.assistRing::before,
+.assistRing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--recall-assistGlow1),
+    var(--recall-assistGlow2),
+    var(--recall-assistGlow3),
+    var(--recall-assistGlow4),
+    var(--recall-assistGlow1)
+  );
+}
+
+.assistRing::before {
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+
+.assistRing::after {
+  inset: 2px;
+  filter: blur(7px);
+  opacity: 0.55;
+}
+
+.assist[aria-busy='true'] .assistRing {
+  opacity: 1;
+  animation: spin 1.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.filling > input,
+.filling > input::placeholder {
+  color: transparent;
+}
+
+.filling > input {
+  caret-color: var(--recall-text);
+}
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shimmer > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: transparent;
+  background: linear-gradient(
+      100deg,
+      var(--recall-textFaint) 35%,
+      var(--recall-assistGlow1) 42%,
+      var(--recall-assistGlow2) 50%,
+      var(--recall-assistGlow3) 58%,
+      var(--recall-textFaint) 65%
+    )
+    0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: sweep 1.8s linear infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+.arrived > input {
+  animation: arrive 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes arrive {
+  from {
     opacity: 0;
+    filter: blur(6px);
+    transform: translateY(3px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blink {
+  .assist[aria-busy='true'] .assistRing {
     animation: none;
-    opacity: 0.5;
   }
-}
 
-.dim {
-  opacity: 0.4;
+  .shimmer > span {
+    animation: none;
+    background: none;
+    color: var(--recall-textFaint);
+  }
+
+  .arrived > input {
+    animation: none;
+  }
 }
 
 .changed {

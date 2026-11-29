@@ -58,11 +58,16 @@ function withExample(examples: Example[], added: Example | undefined): Example[]
   if (added === undefined) {
     return examples;
   }
-  const at = examples.findIndex(blank);
-  if (at >= 0) {
+  const at = exampleSlot(examples);
+  if (at < examples.length) {
     return examples.map((ex, i) => (i === at ? added : ex));
   }
   return examples.length < maxExamples ? [...examples, added] : examples;
+}
+
+export function exampleSlot(examples: Example[]): number {
+  const at = examples.findIndex(blank);
+  return at >= 0 ? at : examples.length;
 }
 
 export function applyAnswer(action: AssistAction, card: Card, answer: AssistAnswer): Card {
@@ -107,4 +112,25 @@ export function doneText(action: AssistAction, before: Card, after: Card): strin
     case 'example':
       return 'Example added';
   }
+}
+
+export interface Arrival {
+  term: boolean;
+  transcription: boolean;
+  translation: boolean;
+  examples: number[];
+}
+
+export const noArrival: Arrival = { term: false, transcription: false, translation: false, examples: [] };
+
+export function arrivals(before: Card, after: Card): Arrival {
+  return {
+    term: before.term !== after.term,
+    transcription: before.transcription !== after.transcription,
+    translation: before.translation !== after.translation,
+    examples: after.examples.flatMap((ex, i) => {
+      const old = before.examples[i];
+      return old !== undefined && old.text === ex.text && old.translation === ex.translation ? [] : [i];
+    }),
+  };
 }
