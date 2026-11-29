@@ -73,12 +73,18 @@ func (tx *Tx) UpdateSettings(user string, patch SettingsPatch) (Settings, error)
 	if err := tx.EnsureSettings(user); err != nil {
 		return Settings{}, err
 	}
-	cur, err := tx.Settings(user)
+	before, err := tx.Settings(user)
 	if err != nil {
 		return Settings{}, err
 	}
-	if cur, err = applySettings(cur, patch); err != nil {
+	cur, err := applySettings(before, patch)
+	if err != nil {
 		return Settings{}, err
+	}
+	if cur.ReviewBothWays && !before.ReviewBothWays {
+		if addErr := tx.addReverseCards(user); addErr != nil {
+			return Settings{}, addErr
+		}
 	}
 	if _, err = tx.exec(`UPDATE user_settings SET new_side_first = ?, review_both_ways = ?, daily_goal = ?,
 		mastered_days = ?, show_transcription = ?, auto_pronounce = ?, speech_rate = ?, rev = ? WHERE user_name = ?`,

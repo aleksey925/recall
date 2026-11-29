@@ -58,6 +58,20 @@ func (tx *Tx) PutCard(user string, c Card) error {
 	return nil
 }
 
+func (tx *Tx) addReverseCards(user string) error {
+	if _, err := tx.exec(`INSERT INTO cards (user_name, word_id, direction, state, due_at, ease, updated_at, rev)
+		SELECT user_name, word_id, ?, ?, ?, ?, ?, ? FROM cards
+		WHERE user_name = ? AND direction = ? AND state = ? AND reps > 0 AND deleted_at IS NULL
+		ON CONFLICT (user_name, word_id, direction) DO UPDATE SET state = excluded.state, priority = 0,
+		due_at = excluded.due_at, ease = excluded.ease, reps = 0, lapses = 0, last_review = NULL, learned_at = NULL,
+		updated_at = excluded.updated_at, deleted_at = NULL, rev = excluded.rev WHERE cards.deleted_at IS NOT NULL`,
+		srs.Reverse, srs.StateReview, tx.now, srs.EaseStart, tx.now, tx.rev,
+		user, srs.Forward, srs.StateReview); err != nil {
+		return fmt.Errorf("add reverse cards: %w", err)
+	}
+	return nil
+}
+
 func (tx *Tx) DeleteCard(user string, wordID int64, direction string) error {
 	_, err := tx.exec(`UPDATE cards SET deleted_at = ?, updated_at = ?, rev = ?
 		WHERE user_name = ? AND word_id = ? AND direction = ? AND deleted_at IS NULL`,

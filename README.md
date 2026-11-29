@@ -21,7 +21,8 @@ data.
 
 - **Learn new words, review, or both mixed**, with a daily goal of new words
 - **Both directions**: after the first good review a word is also asked from
-  your language, with typing or a choice of four as other ways to answer
+  your language, with typing or a choice of four as other ways to answer;
+  turned on later, it adds the reverse cards of the words in review at once
 - **Works without a network**: learning, search and the vocabulary open with no
   connection; answers are sent when it is back
 - **Fuzzy search** over all words, which ignores accents, case and small typos
