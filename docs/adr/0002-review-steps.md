@@ -7,13 +7,11 @@ Status: accepted.
 An answer on a card is computed both on the device (offline) and on the server,
 and the result must match.
 
-A new word must come back soon. People who come from ReWord expect a review
-within the hour after a word is learned, and a forgotten word must come back
-the same day. ReWord does not publish its schedule. We read it from a ReWord
-backup (the `WORD` and `LOG` tables): steps of 30 minutes, 3 hours, 1 day and 5
-days, then the time since the last review times the word's ease. The ease is
-2.5 at the start and moves between 1.25 and 4 in steps of 0.25. A word is fully
-learned when it was remembered after a 60-day gap.
+A new word must come back soon: a review within the hour after a word is
+learned, and a forgotten word the same day. The steps are 30 minutes, 3 hours,
+1 day and 5 days, then the time since the last review times the word's ease.
+The ease is 2.5 at the start and moves between 1.25 and 4 in steps of 0.25. A
+word is fully learned when it was remembered after a 60-day gap.
 
 ## Decision
 
@@ -50,9 +48,8 @@ seconds.
 - FSRS with the default weights: a new word comes back in 2 to 4 days and a
   forgotten one in a day, and its libraries in Go and TypeScript round
   differently, so a device and the server would get different dates.
-- 5 days after Missed it, as the late steps in the ReWord backup look: the
-  backup log has no records of misses, and a forgotten word must come back the
-  same day.
+- 5 days after Missed it, as the late steps: a forgotten word must come back
+  the same day.
 - Steps and ease changes as settings: no one has asked to change them.
 
 ## Consequences

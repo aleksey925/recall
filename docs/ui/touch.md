@@ -46,10 +46,10 @@ and the keyboard. The code is in `web/src/shell/`.
 ## Screens that are sheets
 
 - Choose categories (02), the word form (10, 14, 28) and import (20, 21, 23)
-  are sheets over the screen they were opened from, as on the design canvas.
-  They keep their own address. The screen under them stays mounted with its
-  state and scroll: Study keeps its deck while a word is edited. Opened by its
-  address, such a sheet lies over `/` (Choose) or `/vocabulary` (the rest).
+  are sheets over the screen they were opened from. They keep their own
+  address. The screen under them stays mounted with its state and scroll: Study
+  keeps its deck while a word is edited. Opened by its address, such a sheet
+  lies over `/` (Choose) or `/vocabulary` (the rest).
 - Closing it (✕, a pull down, Escape, the browser back) slides it down, and the
   screen under it is already there.
 - A pull down or Escape calls the screen's own close: the word form asks

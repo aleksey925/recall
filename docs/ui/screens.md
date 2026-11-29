@@ -70,29 +70,24 @@ screens by these numbers.
   less when it picks that color, so the strip box is 8px taller with that part
   unpainted (`background-clip: content-box`) and lets taps through. Checked on
   an iPhone.
-- The tab bar is as in the reference app: 55px high plus the bottom safe area
-  (at least 6px, so the labels are not cut where there is no safe area;
-  `--tab-bar` in `web/src/global.css`, also used by the toast, the floating
-  button and the bottom padding of a screen), the background `tabBar`, the tabs
-  90px wide spread evenly, Phosphor `fill` icons with the drawing 22px high
-  14px from the top (Cards 31, Book 27, Gear 27), the label 14px 5px under the
-  icon box, `tabIdle` for a tab not chosen.
-- Sizes follow the screenshots of the reference app, measured at 3 px per point
-  by the height of capital letters: a screen with tabs keeps 20px at the sides,
-  a row is at least 47px high with 16px text and its icon in the accent color,
-  a value under a row (Newest first, a setting) is 16px in the accent color,
-  other text under a row is 14px, a section label is 14px. A row with one line
-  is 47px, with two lines of 16px 68px, with 3px between the lines. A sheet
-  that is a screen keeps 20px at the sides, and the blocks of a form stand 16px
-  apart.
-- The rows of the main screen stand looser, as in the reference app: one line
-  51px, two lines 72px, the text 18px from the icon, the separators 20px from
-  both sides of the card (variables `--row-*` in
-  `web/src/screens/main.module.css`).
-- Text is weight 500 (`body` in `web/src/global.css`): the strokes of the
-  reference app are 0.11 of the size, as SF Medium, and SF Regular gave 0.088,
-  so every text looked thinner. Text in lists and rows is 16px and 14px, as in
-  the reference app; titles, buttons, fields and the study card keep their own
+- The tab bar is 55px high plus the bottom safe area (at least 6px, so the
+  labels are not cut where there is no safe area; `--tab-bar` in
+  `web/src/global.css`, also used by the toast, the floating button and the
+  bottom padding of a screen), the background `tabBar`, the tabs 90px wide
+  spread evenly, Phosphor `fill` icons with the drawing 22px high 14px from the
+  top (Cards 31, Book 27, Gear 27), the label 14px 5px under the icon box,
+  `tabIdle` for a tab not chosen.
+- Sizes: a screen with tabs keeps 20px at the sides, a row is at least 47px
+  high with 16px text and its icon in the accent color, a value under a row
+  (Newest first, a setting) is 16px in the accent color, other text under a row
+  is 14px, a section label is 14px. A row with one line is 47px, with two lines
+  of 16px 68px, with 3px between the lines. A sheet that is a screen keeps 20px
+  at the sides, and the blocks of a form stand 16px apart.
+- The rows of the main screen stand looser: one line 51px, two lines 72px, the
+  text 18px from the icon, the separators 20px from both sides of the card
+  (variables `--row-*` in `web/src/screens/main.module.css`).
+- Text is weight 500 (`body` in `web/src/global.css`). Text in lists and rows
+  is 16px and 14px; titles, buttons, fields and the study card keep their own
   sizes. The line height is that of iOS, the size plus 5px (`*` in
   `web/src/global.css`; 21px for 16px, 19px for 14px). The large title has
   41px. Mantine gives 1.55, and with it every row and block of text stood
@@ -104,18 +99,17 @@ screens by these numbers.
   between the lines, 81px high in a category; in search the first line holds
   the icon of the word's first category and the names of all its categories
   instead of the status, 84px.
-- The dark theme takes the colors of the reference app: background `#0A0A0A`,
-  card `#19191A`, separator `#323232`, secondary text `#8E9296`.
+- The dark theme colors: background `#0A0A0A`, card `#19191A`, separator
+  `#323232`, secondary text `#8E9296`.
 - A confirm dialog (`confirm` and `confirmTyping` in
-  `web/src/shell/confirm.tsx`) follows the dialog of the reference app: a card
-  320px wide in the middle of the screen with a 32px radius, the title in 17px
-  semibold and the text in 16px under it, then the action and Cancel one under
-  the other as pills 48px high, the action in `danger` when it loses something
-  (delete, reset, clear, discard, sign out with unsynced answers).
-  `confirmTyping` adds a field under the text, and the action stays inactive
-  until the word (RESET) is typed. There is no close button: Cancel, a tap
-  outside the card or Escape closes it as Cancel. Focus starts on Cancel, or on
-  the field in `confirmTyping`, never on the action.
+  `web/src/shell/confirm.tsx`) is a card 320px wide in the middle of the screen
+  with a 32px radius, the title in 17px semibold and the text in 16px under it,
+  then the action and Cancel one under the other as pills 48px high, the action
+  in `danger` when it loses something (delete, reset, clear, discard, sign out
+  with unsynced answers). `confirmTyping` adds a field under the text, and the
+  action stays inactive until the word (RESET) is typed. There is no close
+  button: Cancel, a tap outside the card or Escape closes it as Cancel. Focus
+  starts on Cancel, or on the field in `confirmTyping`, never on the action.
 - Icons are Phosphor, mostly the `light` weight, `fill` in the tab bar. The
   category icons are Twemoji ([vocabulary](vocabulary.md#category-sheet-11)).
 
@@ -158,26 +152,25 @@ screens by these numbers.
 - The top line of a card shows its status. A new word is New in `textFaint`, or
   Learning in `learning`. A review card shows "2nd review" in `review`, with no
   languages.
-- The word and its translation on a card are both 34px, as in the reference
-  app, in both directions.
-- The right side keeps one line, as in the reference app: the centers of Undo
-  and the card actions button are 24px from the right edge of the card, and the
-  right edge of Listen is on the right edge of the card actions button.
-- Daily goal reached, No new words left and Nothing to review (25, 26) follow
-  the reference app. Each is a card right under the tabs, with no counter and
-  no bar; Undo stands in its top right corner, where the card actions button
-  is, only while there is something to undo. On top a Twemoji icon, at the
-  bottom a pill button and a text button under it.
+- The word and its translation on a card are both 34px, in both directions.
+- The right side keeps one line: the centers of Undo and the card actions
+  button are 24px from the right edge of the card, and the right edge of Listen
+  is on the right edge of the card actions button.
+- Daily goal reached, No new words left and Nothing to review (25, 26) are each
+  a card right under the tabs, with no counter and no bar; Undo stands in its
+  top right corner, where the card actions button is, only while there is
+  something to undo. On top a Twemoji icon, at the bottom a pill button and a
+  text button under it.
 - Daily goal reached: 🎯, "Nice job!", "Today you've learned N new words"; Add
   more new words and Review words. Add more new words opens a sheet with a
   stepper (5 at the start, at least 1), Cancel and Continue. Continue lets that
   many more new words in, in Learn new and in Mixed mode, while the study
   screen is open. The bar over the card then has a step for each of them too:
   10 learned plus 4 added is 14 steps, 10 of them filled.
-- The bar of new words has one step per word of the goal and the added words,
-  as in the reference app. A step is a dash while a word gets at least 9px of
-  the bar, a 4px dot while it gets at least 6px, and below that the steps turn
-  into one line filled by learned / total.
+- The bar of new words has one step per word of the goal and the added words. A
+  step is a dash while a word gets at least 9px of the bar, a 4px dot while it
+  gets at least 6px, and below that the steps turn into one line filled by
+  learned / total.
 - No new words left: 📚; Choose categories and Review words.
 - Nothing to review: ⏰ (the `clock` category icon), "Words for review will
   show up in 26 minutes" (or "No words to review yet"), and how reviews work;
@@ -187,8 +180,8 @@ screens by these numbers.
   categories chosen in Choose categories come at once.
 - The Review tab shows the number of words due in a blue badge after its name,
   inside the tab: a badge over the top edge of the tab went under the strip
-  over the status bar. A word due both ways counts once, as in ReWord; so does
-  "Words to review" on Main. The review bar still counts cards.
+  over the status bar. A word due both ways counts once; so does "Words to
+  review" on Main. The review bar still counts cards.
 - The card actions (07) are a menu sheet with the word and "translation · in
   Animals" (all its categories) on top, in groups: Edit, Copy to category…;
   Show this word later and Don't learn this word (new word), Mark as already

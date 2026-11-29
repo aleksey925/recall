@@ -21,13 +21,12 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   them, the same as any category made by hand.
 - Categories inside a card are in alphabetical order (the same as on screen
   02).
-- A row, 57px high as in ReWord: the category icon, the 22px mark in the 24px
-  column of row icons, so the name starts where "Add category" does, or the
-  first 1-2 characters of the first word of the name in a small `iconTile` when
-  there is no icon; "N words"; the progress on the right for every category,
-  `textFaint` at 0%, `accentText` at 100%. The progress is the share of words
-  taken into learning (Learning, Review, Mastered, Known), as in ReWord, not
-  only of the learned ones.
+- A row, 57px high: the category icon, the 22px mark in the 24px column of row
+  icons, so the name starts where "Add category" does, or the first 1-2
+  characters of the first word of the name in a small `iconTile` when there is
+  no icon; "N words"; the progress on the right for every category, `textFaint`
+  at 0%, `accentText` at 100%. The progress is the share of words taken into
+  learning (Learning, Review, Mastered, Known), not only of the learned ones.
 - Choose categories (02) shows the same sections, language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a
@@ -134,10 +133,9 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   as Learning; off, it is New. It is off at first and keeps its last place
   (`recall.startLearning`). The edit screen has no learning switch: the word
   actions (32) start or pause a word.
-- The question mark next to the switch opens a help sheet, as in the reference
-  app: the name of the switch as a 24px bold title and the text in a card of
-  `fill` with an 8px radius (`HelpSheet` in `web/src/shell/Sheet.tsx`, for any
-  help of this kind).
+- The question mark next to the switch opens a help sheet: the name of the
+  switch as a 24px bold title and the text in a card of `fill` with an 8px
+  radius (`HelpSheet` in `web/src/shell/Sheet.tsx`, for any help of this kind).
 
 ## Word actions (32)
 
