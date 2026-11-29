@@ -97,8 +97,8 @@ func copyNames(t *testing.T, s *Store, user string) map[string]int {
 func syncPair(t *testing.T, s *Store, translation, name string, terms ...string) {
 	t.Helper()
 	rows := make([]WordFields, 0, len(terms))
-	for _, term := range terms {
-		rows = append(rows, WordFields{Term: term, Translation: term + "-" + translation})
+	for _, text := range terms {
+		rows = append(rows, WordFields{Term: text, Translation: text + "-" + translation})
 	}
 	inTx(t, s, func(tx *Tx) (LibraryResult, error) {
 		return tx.SyncLibrary("el/"+translation+"/"+name+".csv", name, "el", translation, rows)

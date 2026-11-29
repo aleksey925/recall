@@ -292,6 +292,9 @@ func TestNativeLangIsRussianForUsersWhoAreThere(t *testing.T) {
 	_, err = w.ExecContext(ctx, `INSERT INTO categories (owner, name, name_norm, lang, library_key, created_at, updated_at, rev)
 		VALUES (NULL, 'Animals', 'animals', 'el', 'el/Animals.csv', 1, 1, 1), ('marina', 'Mine', 'mine', 'el', NULL, 1, 1, 1)`)
 	require.NoError(t, err)
+	_, err = w.ExecContext(ctx, `INSERT INTO library_given (user_name, kind, template_id)
+		VALUES ('marina', 'category', 1), ('nina', 'category', 1), ('nina', 'word', 5)`)
+	require.NoError(t, err)
 
 	// act
 	err = d.migrateWith(ctx, all[:3])
@@ -309,7 +312,7 @@ func TestNativeLangIsRussianForUsersWhoAreThere(t *testing.T) {
 		require.NoError(t, rows.Scan(&name, &lang))
 		settings[name] = lang
 	}
-	assert.Equal(t, map[string]string{"marina": "ru", "oleg": ""}, settings)
+	assert.Equal(t, map[string]string{"marina": "ru", "nina": "ru", "oleg": ""}, settings)
 	var categories []string
 	catRows, err := w.QueryContext(ctx, "SELECT name, coalesce(library_key, '-'), coalesce(translation_lang, '-') FROM categories ORDER BY id")
 	require.NoError(t, err)

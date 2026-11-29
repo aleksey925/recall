@@ -66,7 +66,7 @@ type serveOptions struct {
 		APIKey    string        `long:"api-key" env:"API_KEY" description:"API key of the AI service"`
 		BaseURL   string        `long:"base-url" env:"BASE_URL" description:"address of the AI service API instead of the provider's own; required for custom"`
 		Timeout   time.Duration `long:"timeout" env:"TIMEOUT" default:"45s" description:"how long to wait for the AI service"`
-		PromptDir string        `long:"prompt-dir" env:"PROMPT_DIR" description:"folder of prompt.md and rules/<language>.md that replace the built-in prompt of the AI service; filled with the built-in files when empty"`
+		PromptDir string        `long:"prompt-dir" env:"PROMPT_DIR" description:"folder of prompt.md and rules/<word language>/<translation language>.md that replace the built-in prompt of the AI service; filled with the built-in files when empty"`
 	} `group:"ai" namespace:"ai" env-namespace:"AI"`
 }
 

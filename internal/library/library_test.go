@@ -49,9 +49,9 @@ func byTerm(snap store.Snapshot) map[string]store.Word {
 
 func syncDir(st *store.Store, dir string, names []string) error {
 	russian := "ru"
-	for _, name := range names {
+	for _, user := range names {
 		err := st.Tx(context.Background(), func(tx *store.Tx) error {
-			_, err := tx.UpdateSettings(name, store.SettingsPatch{NativeLang: &russian})
+			_, err := tx.UpdateSettings(user, store.SettingsPatch{NativeLang: &russian})
 			return err
 		})
 		if err != nil {

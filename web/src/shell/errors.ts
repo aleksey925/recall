@@ -17,7 +17,7 @@ export function errorText(error: unknown): string {
       case 'too_large':
         return 'The file is too large.';
       case 'assist_failed':
-        return `Couldn't fill in: ${error.message}.`;
+        return `Couldn't fill in: ${error.message.replace(/\.$/, '')}.`;
       default:
         return error.message;
     }

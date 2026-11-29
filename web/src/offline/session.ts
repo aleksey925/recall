@@ -46,7 +46,8 @@ async function open(user: string): Promise<Session> {
   if (typeof csrf === 'string') {
     setCsrf(csrf);
   }
-  return { user, db, copy, sync: new Sync(user, db, copy), assist: false };
+  const assist = (await getMeta(db, 'assist')) === true;
+  return { user, db, copy, sync: new Sync(user, db, copy), assist };
 }
 
 async function checkUser(session: Session): Promise<boolean> {
@@ -60,6 +61,7 @@ async function checkUser(session: Session): Promise<boolean> {
     setCsrf(me.csrf);
     session.assist = me.assist;
     await setMeta(session.db, 'csrf', me.csrf);
+    await setMeta(session.db, 'assist', me.assist);
     return true;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
@@ -100,6 +102,7 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   const session = await open(me.user);
   session.assist = me.assist;
   await setMeta(session.db, 'csrf', me.csrf);
+  await setMeta(session.db, 'assist', me.assist);
   await applySnapshot(session.db, snap);
   session.copy.applySnapshot(snap);
   if (typeof navigator !== 'undefined' && navigator.storage?.persist !== undefined) {

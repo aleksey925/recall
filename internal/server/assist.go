@@ -61,8 +61,8 @@ func (wb *Web) apiAssist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	samples := make([]assist.Sample, 0, len(words))
-	for _, word := range words {
-		samples = append(samples, assist.Sample{Term: word.Term, Transcription: word.Transcription, Translation: word.Translation})
+	for _, row := range words {
+		samples = append(samples, assist.Sample{Term: row.Term, Transcription: row.Transcription, Translation: row.Translation})
 	}
 	card, err := wb.Assist.Fill(r.Context(), assist.Request{
 		Lang: req.Lang, NativeLang: settings.NativeLang, Categories: req.Categories, Term: req.Term, Transcription: req.Transcription,
