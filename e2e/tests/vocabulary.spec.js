@@ -444,7 +444,7 @@ test('the word form shows the category icon, and its category list checks the ch
     await expect(page.getByTestId('word-category').locator('img')).toHaveAttribute('src', icon);
     const choice = page.getByTestId('category-choice').filter({hasText: name});
     await expect(choice.locator('img')).toHaveAttribute('src', icon);
-    await expect(choice.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(choice).toBeChecked();
     expect(await groupsStandOut(page.getByTestId('category-picker'))).toBe(true);
 });
 

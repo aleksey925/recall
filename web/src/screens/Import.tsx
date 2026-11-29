@@ -21,7 +21,7 @@ import { useToast } from '../shell/Toast';
 import shell from '../shell/shell.module.css';
 import ui from '../shell/ui.module.css';
 
-import { CategoryCheck, CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
+import { CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import s from './import.module.css';
 
@@ -588,7 +588,7 @@ export function Import() {
             <CategoryRow
               key={c.id}
               category={c}
-              after={<CategoryCheck on={c.id === categoryId} />}
+              checked={c.id === categoryId}
               onClick={() => {
                 setCategoryId(c.id);
                 setPicker(false);

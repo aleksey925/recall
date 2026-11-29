@@ -20,7 +20,7 @@ import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
-import { CategoryCheck, CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
+import { CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
 
@@ -386,7 +386,7 @@ function WordForm({ word }: { word?: Word }) {
             <CategoryRow
               key={c.id}
               category={c}
-              after={<CategoryCheck on={categoryIds.includes(c.id)} />}
+              checked={categoryIds.includes(c.id)}
               onClick={() => toggle(c)}
               testId="category-choice"
             />

@@ -39,11 +39,12 @@ interface RowProps {
   chevron?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  checked?: boolean;
   onMenu?: () => void;
   testId?: string;
 }
 
-export function Row({ icon, children, hint, end, to, onClick, chevron, danger, disabled, onMenu, testId }: RowProps) {
+export function Row({ icon, children, hint, end, to, onClick, chevron, danger, disabled, checked, onMenu, testId }: RowProps) {
   const press = useLongPress(onMenu);
   const body = (
     <>
@@ -76,7 +77,16 @@ export function Row({ icon, children, hint, end, to, onClick, chevron, danger, d
     );
   }
   return (
-    <button type="button" className={className} onClick={onClick} disabled={disabled} data-testid={testId} {...press}>
+    <button
+      type="button"
+      className={className}
+      onClick={onClick}
+      disabled={disabled}
+      role={checked === undefined ? undefined : 'checkbox'}
+      aria-checked={checked}
+      data-testid={testId}
+      {...press}
+    >
       {body}
     </button>
   );

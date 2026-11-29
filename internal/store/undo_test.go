@@ -193,12 +193,14 @@ func TestUndoImportOfALibraryWord(t *testing.T) {
 	library := WordFields{Term: "νερό", Translation: "вода, водичка"}
 	ownEdit := WordFields{Term: "νερό", Translation: "вода (моё)"}
 	tests := []struct {
-		name string
-		edit bool
-		want string
+		name       string
+		editBefore bool
+		editAfter  bool
+		want       string
 	}{
 		{name: "an unedited word follows the library", want: library.Translation},
-		{name: "an edited word keeps the edit", edit: true, want: ownEdit.Translation},
+		{name: "an edited word keeps the edit", editBefore: true, want: ownEdit.Translation},
+		{name: "an edit after the import stays", editAfter: true, want: ownEdit.Translation},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -212,13 +214,18 @@ func TestUndoImportOfALibraryWord(t *testing.T) {
 			inTx(t, s, func(tx *Tx) (SeedResult, error) { return tx.SeedLibrary(alice) })
 			own := mkCategory(t, s, alice, "Mine", "el")
 			copied := snapshot(t, s, alice, -1).Words[0]
-			if tt.edit {
+			if tt.editBefore {
 				inTx(t, s, func(tx *Tx) (Word, error) { return tx.UpdateWord(alice, copied.ID, copied.Categories, ownEdit) })
 			}
 			rows := []ImportRow{{Line: 1, Fields: WordFields{Term: "νερό", Translation: "водичка"}, Rule: RuleUpdate}}
 			_, undoID := inTx2(t, s, func(tx *Tx) (ImportSummary, string, error) {
 				return tx.Import(alice, ImportTarget{CategoryID: own.ID}, rows, false)
 			})
+			if tt.editAfter {
+				inTx(t, s, func(tx *Tx) (Word, error) {
+					return tx.UpdateWord(alice, copied.ID, append(copied.Categories, own.ID), ownEdit)
+				})
+			}
 
 			// act
 			require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, undoID) }))

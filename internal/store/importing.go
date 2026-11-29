@@ -43,6 +43,7 @@ type ImportSummary struct {
 }
 
 type importUndo struct {
+	Rev         int64          `json:"rev"`
 	CategoryID  int64          `json:"category_id,omitempty"`
 	NewCategory bool           `json:"new_category,omitempty"`
 	StudyAdded  bool           `json:"study_added,omitempty"`
@@ -129,7 +130,7 @@ func closestDuplicate(dups []Word, fields WordFields) Word {
 }
 
 func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLearning bool) (ImportSummary, string, error) {
-	var undo importUndo
+	undo := importUndo{Rev: tx.rev}
 	var category Category
 	var err error
 	if target.CategoryID == 0 {
@@ -248,15 +249,15 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 	if err := json.Unmarshal(payload, &undo); err != nil {
 		return fmt.Errorf("decode import undo: %w", err)
 	}
-	for _, id := range slices.Concat(undo.Created, undo.Linked) {
-		if _, err := tx.removeLinks("word_id = ? AND category_id = ?", id, undo.CategoryID); err != nil {
+	for _, prev := range slices.Backward(undo.Previous) {
+		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = ?, updated_at = ?,
+			rev = ? WHERE id = ? AND deleted_at IS NULL AND rev IN (?, ?)`, prev.Transcription, prev.Translation,
+			examplesJSON(prev.Examples), prev.Edited, tx.now, tx.rev, prev.ID, undo.Rev, tx.rev); err != nil {
 			return err
 		}
 	}
-	for _, prev := range slices.Backward(undo.Previous) {
-		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = ?, updated_at = ?,
-			rev = ? WHERE id = ? AND deleted_at IS NULL`, prev.Transcription, prev.Translation,
-			examplesJSON(prev.Examples), prev.Edited, tx.now, tx.rev, prev.ID); err != nil {
+	for _, id := range slices.Concat(undo.Created, undo.Linked) {
+		if _, err := tx.removeLinks("word_id = ? AND category_id = ?", id, undo.CategoryID); err != nil {
 			return err
 		}
 	}

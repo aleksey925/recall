@@ -87,20 +87,19 @@ test('a new category for the import shows the chosen icon in the form and the pr
     await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', /cat\.svg$/);
 });
 
-test('the same file can be picked again after going back from the preview', async ({page}, info) => {
+test('the same file can be picked again after it was refused', async ({page}, info) => {
     // arrange
-    const file = {name: 'again.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`again ${info.project.name}`))};
     await signIn(page, 'bob');
     await page.goto('/import');
-    await page.getByTestId('import-file').setInputFiles(file);
-    await expect(page.getByTestId('import-preview')).toBeVisible();
+    const input = page.getByTestId('import-file');
 
     // act
-    await page.getByTestId('import-summary').click();
+    await input.setInputFiles({name: 'again.csv', mimeType: 'text/csv', buffer: Buffer.from('just words\nmore words\n')});
 
     // assert
-    await expect(page.getByTestId('import-file')).toHaveValue('');
-    await page.getByTestId('import-file').setInputFiles(file);
+    await expect(page.getByText('Could not find the columns')).toBeVisible();
+    await expect(input).toHaveValue('');
+    await input.setInputFiles({name: 'again.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`again ${info.project.name}`))});
     await expect(page.getByTestId('import-preview')).toBeVisible();
 });
 

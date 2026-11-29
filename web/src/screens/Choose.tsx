@@ -8,7 +8,7 @@ import { useBack, useSheetClose } from '../shell/nav';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
-import { CategoryCheck, CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
+import { CategoryRow, CategorySections, LangFilter, useSortedCategories } from './CategoryList';
 import c from './choose.module.css';
 
 const langKey = 'recall.choose.lang';
@@ -59,7 +59,7 @@ export function Choose() {
             <CategoryRow
               key={category.id}
               category={category}
-              after={<CategoryCheck on={on} />}
+              checked={on}
               onClick={() => toggle(category.id)}
               testId="choose-row"
             />

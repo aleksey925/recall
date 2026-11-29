@@ -75,14 +75,13 @@ test('a category from the library is turned on and off in Choose categories', as
     await signIn(page);
     await page.goto('/choose');
     const choice = page.getByTestId('choose-row').filter({hasText: 'Greetings'});
-    const box = choice.getByRole('checkbox');
-    await expect(box).toHaveAttribute('aria-checked', 'false');
+    await expect(choice).not.toBeChecked();
 
     // act & assert
     await choice.click();
-    await expect(box).toHaveAttribute('aria-checked', 'true');
+    await expect(choice).toBeChecked();
     await choice.click();
-    await expect(box).toHaveAttribute('aria-checked', 'false');
+    await expect(choice).not.toBeChecked();
 });
 
 test('Deselect all and Select all turn every category of a card off and on', async ({page}, info) => {
@@ -94,19 +93,19 @@ test('Deselect all and Select all turn every category of a card off and on', asy
     await page.goto('/choose');
     await page.getByTestId('filter-lang').click();
     await page.getByTestId(`lang-${lang}`).click();
-    const boxes = page.getByTestId('choose-row').getByRole('checkbox');
+    const choices = page.getByTestId('choose-row');
     const button = page.getByTestId(`select-all-own-${lang}`);
-    await expect(boxes).toHaveCount(2);
+    await expect(choices).toHaveCount(2);
 
     // act & assert
     await expect(button).toHaveText('Deselect all');
     await button.click();
-    await expect(boxes.nth(0)).toHaveAttribute('aria-checked', 'false');
-    await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'false');
+    await expect(choices.nth(0)).not.toBeChecked();
+    await expect(choices.nth(1)).not.toBeChecked();
     await expect(button).toHaveText('Select all');
     await button.click();
-    await expect(boxes.nth(0)).toHaveAttribute('aria-checked', 'true');
-    await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'true');
+    await expect(choices.nth(0)).toBeChecked();
+    await expect(choices.nth(1)).toBeChecked();
 });
 
 test('Select all on the own card leaves the built-in card of the same language as it was', async ({page}, info) => {
@@ -117,7 +116,7 @@ test('Select all on the own card leaves the built-in card of the same language a
     await page.goto('/choose');
     await page.getByTestId('filter-lang').click();
     await page.getByTestId(`lang-${lang}`).click();
-    const builtIn = page.getByTestId('library-section').getByTestId('choose-row').getByRole('checkbox');
+    const builtIn = page.getByTestId('library-section').getByTestId('choose-row');
     await expect(builtIn).toHaveCount(1);
     const before = await builtIn.getAttribute('aria-checked');
     const button = page.getByTestId(`select-all-own-${lang}`);

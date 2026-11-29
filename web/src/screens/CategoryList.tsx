@@ -53,9 +53,9 @@ export function CategorySections({ list, aside, row }: CategorySectionsProps) {
   });
 }
 
-export function CategoryCheck({ on }: { on: boolean }) {
+function CategoryCheck({ on }: { on: boolean }) {
   return (
-    <span className={on ? `${ui.box} ${ui.boxOn} ${s.box}` : `${ui.box} ${s.box}`} role="checkbox" aria-checked={on}>
+    <span className={on ? `${ui.box} ${ui.boxOn} ${s.box}` : `${ui.box} ${s.box}`}>
       {on && <Check size={16} weight="bold" />}
     </span>
   );
@@ -67,14 +67,14 @@ export function CategoryCount({ count }: { count: number }) {
 
 interface RowProps {
   category: Category;
-  after?: ReactNode;
+  checked?: boolean;
   to?: string;
   onClick?: () => void;
   onMenu?: () => void;
   testId: string;
 }
 
-export function CategoryRow({ category, after, to, onClick, onMenu, testId }: RowProps) {
+export function CategoryRow({ category, checked, to, onClick, onMenu, testId }: RowProps) {
   const state = useLocal();
   const words = categoryWords(state, category.id);
   const percent = categoryProgress(words, state.cards, state.settings);
@@ -85,11 +85,12 @@ export function CategoryRow({ category, after, to, onClick, onMenu, testId }: Ro
       end={
         <>
           <span className={percentClass(percent)}>{percent}%</span>
-          {after}
+          {checked !== undefined && <CategoryCheck on={checked} />}
         </>
       }
       to={to}
       onClick={onClick}
+      checked={checked}
       onMenu={onMenu}
       testId={testId}
     >

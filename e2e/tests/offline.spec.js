@@ -75,7 +75,7 @@ test('two tabs change at the same time and both see the result', async ({page, c
     expect(await serverStudy(page)).not.toContain(second);
     for (const tab of [page, other]) {
         for (const name of [`Tab A ${info.project.name}`, `Tab B ${info.project.name}`]) {
-            await expect(tab.getByTestId('choose-row').filter({hasText: name}).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+            await expect(tab.getByTestId('choose-row').filter({hasText: name})).not.toBeChecked();
         }
     }
 });
