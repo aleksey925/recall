@@ -181,6 +181,12 @@ translation. A file can have up to 20,000 lines and 5 MB.
 - **Export** (a category -> `Export to CSV`) writes a category; progress and
   pictures are not in the file.
 
+To make a file with an AI agent, give it the skill in
+[`skills/recall-import`](skills/recall-import/SKILL.md), in the open Agent
+Skills format: copy the folder into the skills folder of your agent. It knows
+the format and how Recall writes a word, its transcription, translation and
+examples, and the Greek transcription in Russian letters.
+
 ## Configuration
 
 Every setting is a command line flag and an environment variable.

@@ -316,6 +316,15 @@ func TestSystemPromptAddsTheRulesOfTheLanguagePair(t *testing.T) {
 	assert.Equal(t, []string{base + "\n" + builtinFile(t, "rules/el/ru.md"), base, base, base, base}, prompts)
 }
 
+func TestTheImportSkillHasTheGreekRulesOfThePrompt(t *testing.T) {
+	// act
+	skill, err := os.ReadFile(filepath.Join("..", "..", "skills", "recall-import", "references", "greek-russian.md"))
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, builtinFile(t, "rules/el/ru.md"), string(skill))
+}
+
 func TestSystemPromptTakesTheFilesOfThePromptFolder(t *testing.T) {
 	// arrange
 	dir := t.TempDir()

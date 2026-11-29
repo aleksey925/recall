@@ -28,6 +28,7 @@ testdata/                shared Go and TS fixtures: srs.json, actions.json,
                          norm.json; csv/ - ReWord files
 web/                     React + Mantine; web/src/srs/ - the same rules in TS
 e2e/                     Playwright against the built binary
+skills/recall-import/    agent skill (Agent Skills format) that writes a Recall import file
 docs/ui/                 how each screen looks and behaves
 docs/adr/                decisions, with the options turned down
 ```
@@ -56,8 +57,12 @@ the link names.
   letters by fixed rules (θ = ф, δ = з); with another translation language it
   is the usual one (IPA). In the library it is written by hand, never by a
   script; the AI prompt holds the same rules in
-  `internal/assist/rules/el/ru.md`.
+  `internal/assist/rules/el/ru.md`, and the import skill a copy of that file in
+  `skills/recall-import/references/greek-russian.md`, checked by a test.
   [ADR 13](docs/adr/0013-greek-transcription-in-russian-letters.md)
+- The import skill (`skills/recall-import`) writes a word the way the AI prompt
+  (`internal/assist/prompt.md`) does, in the format `internal/csvio` exports. A
+  change to either goes into the skill too.
 - The user's language (`native_lang`, "I speak") is the translation language:
   it picks the built-in categories, the AI translation and the pair rules of
   the AI. A language is any BCP 47 code; names come from the browser.

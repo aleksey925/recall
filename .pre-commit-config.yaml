@@ -22,7 +22,7 @@ repos:
         name: prettier
         language: system
         entry: prettier --write --prose-wrap always --print-width 79
-        files: ^(README|CLAUDE)\.md$|^docs/(?!plans/).*\.md$
+        files: ^(README|CLAUDE)\.md$|^docs/(?!plans/).*\.md$|^skills/[^/]+/SKILL\.md$
 
       - id: gofmt
         name: gofmt
