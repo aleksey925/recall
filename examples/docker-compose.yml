@@ -1,6 +1,7 @@
 # Recall on its own server: Caddy serves it over HTTPS at words.example.com.
 #
-# Next to this file create recall.env, one line with every user:
+# Next to this file create recall.env, one line with every user, in single
+# quotes so that Compose keeps the dollars of a hash as they are:
 #   AUTH_USERS='alice:<hash>,bob:<hash>'
 # A hash comes from `printf 'password' | docker run --rm -i
 # ghcr.io/aleksey925/recall:latest hash`.
@@ -8,9 +9,9 @@ services:
   recall:
     image: ghcr.io/aleksey925/recall:latest
     restart: unless-stopped
-    # single quotes in recall.env keep the dollars of a hash as they are
     env_file: recall.env
     environment:
+      - TRUSTED_PROXY=true
       - AUTH_SECURE=always
     volumes:
       - recall-data:/data

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -328,5 +329,42 @@ func TestSafeRedirect(t *testing.T) {
 	for from, want := range tests {
 		// act & assert
 		assert.Equal(t, want, SafeRedirect(from), from)
+	}
+}
+
+func TestLoginRateLimitByAddressBehindProxy(t *testing.T) {
+	tests := []struct {
+		name    string
+		trusted bool
+		want    error
+	}{
+		{name: "trusted proxy counts each client apart", trusted: true, want: ErrWrongPassword},
+		{name: "untrusted proxy counts every client as the proxy", trusted: false, want: ErrRateLimited},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			svc, err := NewService(Config{
+				Users: []string{"alice:alice-pw"}, SecretFile: filepath.Join(t.TempDir(), "session.key"), TTL: time.Hour,
+				Secure: SecureAuto, TrustedProxy: tt.trusted,
+			})
+			require.NoError(t, err)
+			from := func(client string, i int) error {
+				r := httptest.NewRequest(http.MethodPost, "/login", http.NoBody)
+				r.RemoteAddr = "172.18.0.2:5000"
+				r.Header.Set("X-Forwarded-For", "203.0.113.9, "+client)
+				_, loginErr := svc.Login(httptest.NewRecorder(), r, "user"+strconv.Itoa(i), "nope")
+				return loginErr
+			}
+			for i := range loginBurst + 1 {
+				_ = from("198.51.100.1", i)
+			}
+
+			// act
+			other := from("198.51.100.2", loginBurst+1)
+
+			// assert
+			require.ErrorIs(t, other, tt.want)
+		})
 	}
 }

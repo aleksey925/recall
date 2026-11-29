@@ -38,7 +38,8 @@ type dataOptions struct {
 }
 
 type serveOptions struct {
-	Listen string `long:"listen" env:"LISTEN" default:":7575" description:"address to listen on"`
+	Listen       string `long:"listen" env:"LISTEN" default:":7575" description:"address to listen on"`
+	TrustedProxy bool   `long:"trusted-proxy" env:"TRUSTED_PROXY" description:"take the client address from X-Forwarded-For, for the limit on wrong passwords"`
 	dataOptions
 
 	Auth struct {
@@ -171,11 +172,12 @@ func run(ctx context.Context, opts *serveOptions) error {
 		}
 	}()
 	authSvc, err := auth.NewService(auth.Config{
-		Users:      opts.Auth.Users,
-		UsersFile:  opts.Auth.UsersFile,
-		SecretFile: opts.Auth.SecretFile,
-		TTL:        opts.Auth.SessionTTL,
-		Secure:     opts.Auth.Secure,
+		Users:        opts.Auth.Users,
+		UsersFile:    opts.Auth.UsersFile,
+		SecretFile:   opts.Auth.SecretFile,
+		TTL:          opts.Auth.SessionTTL,
+		Secure:       opts.Auth.Secure,
+		TrustedProxy: opts.TrustedProxy,
 	})
 	if err != nil {
 		return fmt.Errorf("setup auth: %w", err)

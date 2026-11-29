@@ -34,11 +34,12 @@ var (
 var publicPrefixes = []string{"/login", "/static", "/ping", "/sw.js", "/manifest.webmanifest"}
 
 type Config struct {
-	Users      []string
-	UsersFile  string
-	SecretFile string
-	TTL        time.Duration
-	Secure     string
+	Users        []string
+	UsersFile    string
+	SecretFile   string
+	TTL          time.Duration
+	Secure       string
+	TrustedProxy bool
 }
 
 type Service struct {
@@ -47,6 +48,7 @@ type Service struct {
 	secret  []byte
 	ttl     time.Duration
 	secure  string
+	proxied bool
 	limiter *limiter
 	now     func() time.Time
 }
@@ -83,6 +85,7 @@ func NewService(cfg Config) (*Service, error) {
 		secret:  loadSecret(cfg.SecretFile),
 		ttl:     cfg.TTL,
 		secure:  cfg.Secure,
+		proxied: cfg.TrustedProxy,
 		limiter: newLimiter(time.Now()),
 		now:     time.Now,
 	}, nil
@@ -132,7 +135,7 @@ func isPublic(path string) bool {
 
 func (s *Service) Login(w http.ResponseWriter, r *http.Request, user, password string) (time.Duration, error) {
 	now := s.now()
-	keys := limiterKeys(r, user)
+	keys := []string{"ip:" + s.clientIP(r), "user:" + user}
 	allowed := true
 	for _, key := range keys {
 		allowed = s.limiter.allow(key, now) && allowed
@@ -166,12 +169,23 @@ func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func limiterKeys(r *http.Request, user string) []string {
+func (s *Service) clientIP(r *http.Request) string {
+	if s.proxied {
+		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+		for _, part := range slices.Backward(parts) {
+			if addr := strings.TrimSpace(part); net.ParseIP(addr) != nil {
+				return addr
+			}
+		}
+		if addr := strings.TrimSpace(r.Header.Get("X-Real-IP")); net.ParseIP(addr) != nil {
+			return addr
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		host = r.RemoteAddr
+		return r.RemoteAddr
 	}
-	return []string{"ip:" + host, "user:" + user}
+	return host
 }
 
 func (s *Service) secureFor(r *http.Request) bool {

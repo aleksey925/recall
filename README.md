@@ -168,18 +168,19 @@ translation. A file can have up to 20,000 lines and 5 MB.
 
 Every setting is a command line flag and an environment variable.
 
-| Variable           | Flag                 | Default                  | Meaning                                                                                                              |
-| ------------------ | -------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `LISTEN`           | `--listen`           | `:7575`                  | address to listen on                                                                                                 |
-| `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                               |
-| `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                       |
-| `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                    |
-| `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                           |
-| `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never |
-| `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                        |
-| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of more built-in categories, see [Built-in categories](#built-in-categories)                                  |
-| `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                             |
-| `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                             |
+| Variable           | Flag                 | Default                  | Meaning                                                                                                                 |
+| ------------------ | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `LISTEN`           | `--listen`           | `:7575`                  | address to listen on                                                                                                    |
+| `TRUSTED_PROXY`    | `--trusted-proxy`    | `false`                  | take the user's address from `X-Forwarded-For`, for the limit on wrong passwords; see [Behind a proxy](#behind-a-proxy) |
+| `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                                  |
+| `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                          |
+| `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                       |
+| `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                              |
+| `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never    |
+| `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                           |
+| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of more built-in categories, see [Built-in categories](#built-in-categories)                                     |
+| `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                                |
+| `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                                |
 
 ### Users
 
@@ -191,23 +192,50 @@ printf 'my-password' | recall hash
 ```
 
 A plain password instead of a hash works too, but Recall then writes a warning
-to the log: it is visible in `docker inspect` and in the process list. In a
-Compose file write every `$` of a hash as `$$`, or keep the users in an
-`env_file` in single quotes, or in `AUTH_USERS_FILE`.
+to the log: it is visible in `docker inspect` and in the process list.
+
+Docker Compose reads every `$` as the start of a variable, and a hash is full
+of them. If Compose changes a hash, the user cannot sign in. Compose warns
+about it, such as `The " variable is not set`. Keep the hash as it is in one of
+these ways:
+
+- In an `env_file` or in `.env`, put the whole value in single quotes:
+
+  ```
+  AUTH_USERS='alice:$2a$10$...,bob:$2a$10$...'
+  ```
+
+  With no quotes or with double quotes Compose changes the hash. A value taken
+  from `.env` into the Compose file, such as `AUTH_USERS=${RECALL_USERS}`,
+  needs the single quotes in `.env` too.
+
+- In `docker-compose.yml` itself, write every `$` of a hash as `$$`.
+- Keep the users in `AUTH_USERS_FILE`: Compose does not read that file.
 
 Removing a user from the list stops them signing in at once; their words stay
 until you run `recall purge-user`.
 
 ### Behind a proxy
 
-If Recall runs behind a reverse proxy that serves HTTPS (Caddy, nginx,
-Traefik), let the proxy send `X-Forwarded-Proto: https`. With
-`AUTH_SECURE=auto` Recall then marks the sign-in cookie `Secure`. If the proxy
-cannot send that header, set `AUTH_SECURE=always`.
+Wrong passwords are limited by the user's address and by the user name: 5 tries
+at once, then one every 12 seconds, and after 10 wrong ones a pause of 15
+minutes.
 
-Wrong passwords are limited by the address of the connection and by the user
-name: 5 tries at once, then one every 12 seconds, and after 10 wrong ones a
-pause of 15 minutes.
+If Recall runs behind a reverse proxy (Caddy, nginx, Traefik), set:
+
+- `TRUSTED_PROXY=true` - Recall then takes the user's address from the last
+  address in `X-Forwarded-For` (or from `X-Real-IP`), instead of from the
+  connection. Without it, every request comes from the proxy's address, and the
+  limit counts all users together: 10 wrong passwords from anyone stop everyone
+  from signing in for 15 minutes. Set it only behind a proxy that adds the
+  user's address to `X-Forwarded-For` itself: Caddy does it with no setup,
+  nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`.
+  Otherwise anyone can put a new address there for each try and guess passwords
+  with no limit by address.
+- `AUTH_SECURE=always` - if the proxy serves HTTPS. Recall then always marks
+  the sign-in cookie `Secure`, and the browser sends it only over HTTPS. With
+  `AUTH_SECURE=auto` Recall does this only when the proxy sends
+  `X-Forwarded-Proto: https`.
 
 ### Built-in categories
 
