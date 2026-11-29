@@ -44,4 +44,5 @@ without rules of their own.
 - Words of the library are stored once per user; for a few users this is small.
 - A file renamed or removed on the server stays as a template: people keep
   their copy, and a new user still gets it.
-- Undo of an import does not clear `edited`.
+- Undo of an import gives a word back the `edited` value it had before the
+  import.
