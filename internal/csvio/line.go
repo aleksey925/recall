@@ -33,24 +33,47 @@ func (s separator) split(line string) (fields []string, broken, open bool) {
 	case s.char != 0:
 		fields, broken, open = splitQuoted(line, s.char)
 	default:
-		fields = splitToken(line, s.tokens)
+		fields, broken, open = splitToken(line, s.tokens)
 	}
 	return unwrapCurly(fields), broken, open
 }
 
 var divider = regexp.MustCompile(`^[\s|:-]*-{3,}[\s|:-]*$`)
 
-func splitToken(line string, tokens []string) []string {
+func splitToken(line string, tokens []string) (fields []string, broken, open bool) {
+	from, closed := quotedEnd(line)
+	if !closed {
+		return []string{unquote(line)}, true, true
+	}
 	at, size := -1, 0
 	for _, token := range tokens {
-		if i := strings.Index(line, token); i >= 0 && (at < 0 || i < at) {
-			at, size = i, len(token)
+		if i := strings.Index(line[from:], token); i >= 0 && (at < 0 || from+i < at) {
+			at, size = from+i, len(token)
 		}
 	}
 	if at < 0 {
-		return []string{unquote(line)}
+		return []string{unquote(line)}, false, false
 	}
-	return []string{unquote(line[:at]), unquote(line[at+size:])}
+	broken = from > 0 && strings.TrimSpace(line[from:at]) != ""
+	return []string{unquote(line[:at]), unquote(line[at+size:])}, broken, false
+}
+
+func quotedEnd(line string) (end int, closed bool) {
+	start := len(line) - len(strings.TrimLeft(line, " \t"))
+	if !strings.HasPrefix(line[start:], `"`) {
+		return 0, true
+	}
+	for i := start + 1; i < len(line); i++ {
+		if line[i] != '"' {
+			continue
+		}
+		if i+1 < len(line) && line[i+1] == '"' {
+			i++
+			continue
+		}
+		return i + 1, true
+	}
+	return len(line), false
 }
 
 func unquote(field string) string {

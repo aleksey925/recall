@@ -195,8 +195,9 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   - the separator found in the first 50 lines: `;`, tab, `|`, a dash, an en or
     em dash, or `=` with spaces around, `,`, a colon with a space after. The
     one that splits the most lines wins; on a tie, the one standing first in
-    more lines, so a tab beats `;` inside a translation; `sep=X` from Excel in
-    the first line wins over all;
+    more lines, so a tab beats `;` inside a translation; a separator inside a
+    field in straight quotes does not split it, so `"1960 - ο ΟΗΕ";"..."` is
+    read by `;`; `sep=X` from Excel in the first line wins over all;
   - a line break inside quotes, up to 20 lines;
   - fields with or without quotes, curly quotes around every field of a line,
     Excel's `="..."`;

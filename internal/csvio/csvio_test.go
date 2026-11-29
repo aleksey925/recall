@@ -101,6 +101,32 @@ func TestReadShapes(t *testing.T) {
 			format: Format{Encoding: "UTF-8", Separator: "dash"},
 		},
 		{
+			name:   "a dash list with the word in quotes",
+			input:  "\"σπίτι\" - дом\n\"νερό\" — вода\n",
+			rows:   []Row{{Line: 1, Term: "σπίτι", Translation: "дом"}, {Line: 2, Term: "νερό", Translation: "вода"}},
+			format: Format{Encoding: "UTF-8", Separator: "dash"},
+		},
+		{
+			name: "dashes inside quoted fields do not split them",
+			input: "\"1878 — η αγγλοκρατία\";\"1878 — и англократиа\";\"1878 — британское управление\";" +
+				"\"Το 1878 άρχισε η αγγλοκρατία.\";\"В 1878 году началось британское правление.\"\n" +
+				"\"2008 — η ευρωζώνη\";\"2008 — и эврозони\";\"2008 — вступление в еврозону\";" +
+				"\"Η Κύπρος μπήκε στην ευρωζώνη το 2008.\";\"Кипр вошёл в еврозону в 2008 году.\"\n",
+			rows: []Row{
+				{Line: 1, Term: "1878 — η αγγλοκρατία", Transcription: "1878 — и англократиа", Translation: "1878 — британское управление",
+					Examples: []Example{{Text: "Το 1878 άρχισε η αγγλοκρατία.", Translation: "В 1878 году началось британское правление."}}},
+				{Line: 2, Term: "2008 — η ευρωζώνη", Transcription: "2008 — и эврозони", Translation: "2008 — вступление в еврозону",
+					Examples: []Example{{Text: "Η Κύπρος μπήκε στην ευρωζώνη το 2008.", Translation: "Кипр вошёл в еврозону в 2008 году."}}},
+			},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
+			name:   "equals and colons inside quoted fields do not split them",
+			input:  "\"a = b: c\";\"\";\"а\"\n\"d = e: f\";\"\";\"д\"\n",
+			rows:   []Row{{Line: 1, Term: "a = b: c", Translation: "а"}, {Line: 2, Term: "d = e: f", Translation: "д"}},
+			format: Format{Encoding: "UTF-8", Separator: "semicolon"},
+		},
+		{
 			name:   "a line break inside quotes",
 			input:  "\"run\";\"\";\"бежать\nбегать\"\n\"go\";\"\";\"идти\"\n",
 			rows:   []Row{{Line: 1, Term: "run", Translation: "бежать бегать"}, {Line: 3, Term: "go", Translation: "идти"}},
@@ -418,6 +444,25 @@ func TestWriteThenReadGivesTheSameRows(t *testing.T) {
 	// assert
 	require.NoError(t, err)
 	assert.Equal(t, table.Rows, again.Rows)
+}
+
+func TestReadGivesBackWhatWriteWrote(t *testing.T) {
+	// arrange
+	rows := []Row{
+		{Line: 1, Term: "1960 — ο ΟΗΕ", Transcription: "1960 - о ОИЭ", Translation: "1960 – вступление в ООН",
+			Examples: []Example{{Text: "x = y", Translation: "икс: игрек"}}},
+		{Line: 2, Term: `say "hi" — hello = hi`, Translation: "a, b | c; d"},
+		{Line: 3, Term: "run: go — walk", Transcription: "rʌn", Translation: "бежать"},
+	}
+	var buf bytes.Buffer
+	require.NoError(t, Write(&buf, rows))
+
+	// act
+	table, err := Read(&buf)
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, Table{Rows: rows, Format: Format{Encoding: "UTF-8", Separator: "semicolon"}}, table)
 }
 
 func FuzzRead(f *testing.F) {
