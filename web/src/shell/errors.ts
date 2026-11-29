@@ -16,6 +16,8 @@ export function errorText(error: unknown): string {
         return 'It was deleted, maybe on another device.';
       case 'too_large':
         return 'The file is too large.';
+      case 'assist_failed':
+        return `Couldn't fill in: ${error.message}.`;
       default:
         return error.message;
     }

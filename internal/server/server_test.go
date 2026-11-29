@@ -39,7 +39,7 @@ type session struct {
 	csrf   string
 }
 
-func newTestServer(t *testing.T) *testServer {
+func newTestServer(t *testing.T, options ...func(*Web)) *testServer {
 	t.Helper()
 	dir := t.TempDir()
 	d, err := db.Open(context.Background(), filepath.Join(dir, "recall.db"))
@@ -52,6 +52,9 @@ func newTestServer(t *testing.T) *testServer {
 	require.NoError(t, err)
 	st := store.New(d)
 	wb := &Web{ListenAddr: "127.0.0.1:0", Version: "test", Auth: authSvc, Store: st}
+	for _, option := range options {
+		option(wb)
+	}
 	router, err := wb.router()
 	require.NoError(t, err)
 	return &testServer{t: t, web: wb, router: router, store: st}

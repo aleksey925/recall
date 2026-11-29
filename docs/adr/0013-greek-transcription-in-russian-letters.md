@@ -14,6 +14,10 @@ exceptions wrong.
 
 ## Decision
 
+These rules are for a Greek word with a Russian translation. A Greek word
+translated into another language, such as English, gets the usual transcription
+of dictionaries (IPA).
+
 The transcription is written in lowercase Russian letters, without stress
 marks, with the article of a noun: "то спити". A capital letter only where
 Greek has one: names, days, months and holidays ("и Зэфтэра").
@@ -33,7 +37,7 @@ Letters:
 - γγ = нг, γχ = нх, τσ = ц, τζ = дз, ξ = кс, ψ = пс;
 - σ before μ, β, γ = з: ο κόσμος = о козмос;
 - a double consonant is one letter: θάλασσα = фаласа;
-- ι that glides into the next vowel = ь: τα παιδιά = та пэдья, ο ήλιος = о
+- ι that glides into the next vowel = ь: τα παιδιά = та пэзья, ο ήλιος = о
   ильос, το μπάνιο = то баньо; a full syllable ι stays и: η ηλικία = и иликиа;
 - a stress on the first vowel of αι, ει, οι, αυ, or a diaeresis, splits the
   pair: το τσάι = то цаи, το ρολόι = то ролои.

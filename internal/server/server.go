@@ -16,6 +16,7 @@ import (
 	"github.com/go-pkgz/rest/logger"
 	"github.com/go-pkgz/routegroup"
 
+	"github.com/aleksey925/recall/internal/assist"
 	"github.com/aleksey925/recall/internal/auth"
 	"github.com/aleksey925/recall/internal/gzassets"
 	"github.com/aleksey925/recall/internal/store"
@@ -49,6 +50,7 @@ type Web struct {
 	Version    string
 	Auth       *auth.Service
 	Store      *store.Store
+	Assist     *assist.Assistant
 
 	shell        *appShell
 	plans        plans
@@ -168,6 +170,9 @@ func (wb *Web) router() (http.Handler, error) {
 	mutating.HandleFunc("POST /api/progress/reset", wb.apiResetProgress)
 	mutating.HandleFunc("POST /api/import/plan", wb.apiImportPlan)
 	mutating.HandleFunc("POST /api/import/apply", wb.apiImportApply)
+	if wb.Assist != nil {
+		mutating.HandleFunc("POST /api/assist", wb.apiAssist)
+	}
 
 	router.HandleFunc("GET /api/{path...}", func(w http.ResponseWriter, _ *http.Request) {
 		auth.WriteError(w, http.StatusNotFound, "not_found", "not found")

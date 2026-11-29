@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -14,11 +15,11 @@ import (
 )
 
 const (
-	maxTerm          = 200
-	maxTranscription = 200
-	maxTranslation   = 500
-	maxExamples      = 10
-	maxExampleText   = 500
+	MaxTerm          = 200
+	MaxTranscription = 200
+	MaxTranslation   = 500
+	MaxExamples      = 10
+	MaxExampleText   = 500
 )
 
 type Example struct {
@@ -115,13 +116,13 @@ func CleanWord(f WordFields) (WordFields, error) {
 	switch {
 	case f.Term == "":
 		return f, invalid("term", "is required")
-	case utf8.RuneCountInString(f.Term) > maxTerm:
+	case utf8.RuneCountInString(f.Term) > MaxTerm:
 		return f, invalid("term", "is longer than 200 characters")
 	case f.Translation == "":
 		return f, invalid("translation", "is required")
-	case utf8.RuneCountInString(f.Translation) > maxTranslation:
+	case utf8.RuneCountInString(f.Translation) > MaxTranslation:
 		return f, invalid("translation", "is longer than 500 characters")
-	case utf8.RuneCountInString(f.Transcription) > maxTranscription:
+	case utf8.RuneCountInString(f.Transcription) > MaxTranscription:
 		return f, invalid("transcription", "is longer than 200 characters")
 	}
 	examples := make([]Example, 0, len(f.Examples))
@@ -131,12 +132,12 @@ func CleanWord(f WordFields) (WordFields, error) {
 		if ex.Text == "" {
 			continue
 		}
-		if utf8.RuneCountInString(ex.Text) > maxExampleText || utf8.RuneCountInString(ex.Translation) > maxExampleText {
+		if utf8.RuneCountInString(ex.Text) > MaxExampleText || utf8.RuneCountInString(ex.Translation) > MaxExampleText {
 			return f, invalid("examples", "an example is longer than 500 characters")
 		}
 		examples = append(examples, ex)
 	}
-	if len(examples) > maxExamples {
+	if len(examples) > MaxExamples {
 		return f, invalid("examples", "more than 10 examples")
 	}
 	f.Examples = examples
@@ -300,4 +301,15 @@ func (tx *Tx) CopyWord(user string, id, categoryID int64) (Word, error) {
 		return Word{}, err
 	}
 	return tx.wordRow(id)
+}
+
+func (s *Store) SampleWords(ctx context.Context, user, lang string, except int64, limit int) ([]Word, error) {
+	var res []Word
+	err := s.view(ctx, func(tx *Tx) error {
+		var err error
+		res, err = tx.words("owner = ? AND id != ? AND deleted_at IS NULL "+
+			"ORDER BY lang = ? DESC, transcription != '' DESC, updated_at DESC, id DESC LIMIT ?", user, except, lang, limit)
+		return err
+	})
+	return res, err
 }

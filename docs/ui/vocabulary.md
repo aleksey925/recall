@@ -137,6 +137,49 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 - The question mark next to the switch opens a help sheet: the name of the
   switch as a 24px bold title and the text in a card of `fill` with an 8px
   radius (`HelpSheet` in `web/src/shell/Sheet.tsx`, for any help of this kind).
+- The word field has no clear button.
+- An example has only the minus that deletes it; a deleted example shows a
+  toast with Undo.
+
+## AI fill-in in the word form (10, 28)
+
+The buttons show only when the server has an AI service (`assist` in
+`/api/me`), on a new word and on an edit. Each is a 30px circle in `langChip`
+with a `langChipText` icon, in a 44px tap area. Without a network or with an
+empty word field they are inactive.
+
+- The main button, `CursorText`, sits at the right of the word field and is
+  always there. It puts the word in its dictionary form and fills in only the
+  empty fields: the transcription, the translation, and the examples when the
+  word has none with text; empty example rows give way to the new ones. When
+  the transcription, the translation and an example are all filled, the circle
+  turns `chip` with a `textFaint` icon; it still works and then only fixes the
+  word.
+- The same icon shows at the right of the transcription and the translation
+  field while the cursor is in that field. It fills an empty field and writes a
+  filled one again. A press on it keeps the keyboard open.
+- A `Quotes` button, a 47px square of `card`, stands at the right of New
+  example and adds one whole example, which takes the place of an empty row or
+  goes last. New example still adds an empty row. Both are inactive at 10
+  examples.
+- After the main button the line "Word changed · Update card" shows under the
+  word once the word differs from the one the AI wrote. Update card writes the
+  whole card again for the new word, the examples too. An edit opened without a
+  fill shows no such line, so a card filled by hand is never rewritten by
+  surprise.
+- One action at a time: while it runs its icon blinks (steady and dim with
+  reduced motion), the fields it fills are dimmed, the other AI buttons and
+  Save are inactive. The fields stay editable; a field typed into meanwhile
+  counts as filled when the answer comes.
+- Each action shows a toast with Undo, which brings back the whole card as it
+  was before it: "έπινα → πίνω" or "Fields filled", "Card updated",
+  "Transcription added" or "updated", "Translation added" or "updated",
+  "Example added". An answer that changes nothing shows "Nothing to change". An
+  error shows a toast "Couldn't fill in: …" and changes nothing.
+- The server sends the card, the category names and up to 10 of the user's
+  words to the AI service; the rules it gives the model are in
+  `internal/assist/prompt.md` and, for Greek, `internal/assist/rules/el.md`
+  ([ADR 13](../adr/0013-greek-transcription-in-russian-letters.md)).
 
 ## Word actions (32)
 

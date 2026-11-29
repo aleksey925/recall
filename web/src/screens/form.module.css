@@ -6,19 +6,110 @@
   height: 16px;
 }
 
-.withClear {
+.withButton {
   display: flex;
   align-items: center;
 }
 
-.clear {
+.assist {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--recall-textSecondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: var(--press-out);
+}
+
+.assist:not(:disabled):active,
+.changed button:active {
+  opacity: 0.5;
+  transition: var(--press-in);
+}
+
+.assist:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.assistCircle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--recall-langChip);
+  color: var(--recall-langChipText);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.assistDone {
+  background: var(--recall-chip);
+  color: var(--recall-textFaint);
+}
+
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+.dim {
+  opacity: 0.4;
+}
+
+.changed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  font-size: 13px;
+  color: var(--recall-textSecondary);
+}
+
+.changed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--recall-accentText);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--press-out);
+}
+
+.exampleActions {
+  display: flex;
+  gap: 10px;
+}
+
+.exampleActions > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.quote {
+  width: 47px;
+  height: 47px;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--recall-card);
 }
 
 .duplicates {

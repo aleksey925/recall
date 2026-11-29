@@ -18,6 +18,7 @@ import (
 	"github.com/go-pkgz/lgr"
 	"github.com/jessevdk/go-flags"
 
+	"github.com/aleksey925/recall/internal/assist"
 	"github.com/aleksey925/recall/internal/auth"
 	"github.com/aleksey925/recall/internal/library"
 	"github.com/aleksey925/recall/internal/server"
@@ -58,6 +59,14 @@ type serveOptions struct {
 		Every time.Duration `long:"every" env:"EVERY" default:"24h" description:"how often to back up the database, 0 disables it"`
 		Keep  int           `long:"keep" env:"KEEP" default:"7" description:"how many backups to keep"`
 	} `group:"backup" namespace:"backup" env-namespace:"BACKUP"`
+
+	AI struct {
+		Provider string        `long:"provider" env:"PROVIDER" description:"AI service that fills in words: openai, anthropic, qwen, deepseek, gemini, mistral, xai, groq, openrouter, together, fireworks, moonshot, zhipu, ollama, lmstudio or custom; empty turns it off"`
+		Model    string        `long:"model" env:"MODEL" description:"model of the AI service"`
+		APIKey   string        `long:"api-key" env:"API_KEY" description:"API key of the AI service"`
+		BaseURL  string        `long:"base-url" env:"BASE_URL" description:"address of the AI service API instead of the provider's own; required for custom"`
+		Timeout  time.Duration `long:"timeout" env:"TIMEOUT" default:"45s" description:"how long to wait for the AI service"`
+	} `group:"ai" namespace:"ai" env-namespace:"AI"`
 }
 
 type backupOptions struct {
@@ -143,7 +152,11 @@ func parseCommands(args []string) (*commands, string, error) {
 }
 
 func runServe(opts *serveOptions) int {
-	setupLog(userSecrets(opts.Auth.Users)...)
+	secrets := userSecrets(opts.Auth.Users)
+	if opts.AI.APIKey != "" {
+		secrets = append(secrets, opts.AI.APIKey)
+	}
+	setupLog(secrets...)
 	log.Printf("[INFO] recall %s", versionInfo())
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -176,6 +189,15 @@ func run(ctx context.Context, opts *serveOptions) error {
 	if err != nil {
 		return fmt.Errorf("setup auth: %w", err)
 	}
+	var assistant *assist.Assistant
+	if opts.AI.Provider != "" {
+		assistant, err = assist.New(assist.Config{
+			Provider: opts.AI.Provider, Model: opts.AI.Model, APIKey: opts.AI.APIKey, BaseURL: opts.AI.BaseURL, Timeout: opts.AI.Timeout,
+		})
+		if err != nil {
+			return fmt.Errorf("setup the AI service: %w", err)
+		}
+	}
 	st := store.New(database)
 	if err = st.ForceFullSnapshots(ctx); err != nil {
 		return fmt.Errorf("start a new rev: %w", err)
@@ -189,6 +211,7 @@ func run(ctx context.Context, opts *serveOptions) error {
 		Version:    versionInfo(),
 		Auth:       authSvc,
 		Store:      st,
+		Assist:     assistant,
 	}
 
 	workers, stopWorkers := context.WithCancel(ctx)

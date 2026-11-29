@@ -1,7 +1,8 @@
-import { Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Trash, X } from '@phosphor-icons/react';
-import { useEffect, useMemo, useState } from 'react';
+import { CursorText, Image as ImageIcon, MinusCircle, PencilSimple, Plus, Question, Quotes, Trash } from '@phosphor-icons/react';
+import { type FocusEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { assistCard, type AssistField } from '../api/assist';
 import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
 import { IconMark, RowMark } from '../icons/IconTile';
@@ -20,6 +21,8 @@ import { useToast } from '../shell/Toast';
 import ui from '../shell/ui.module.css';
 import { recall, remember } from '../storage';
 
+import { AssistButton } from './AssistButton';
+import { applyAnswer, type AssistAction, type Card, doneText, isFilled, maxExamples, sentCard, wanted } from './cardAssist';
 import { CategoryRow, CategorySections, useSortedCategories } from './CategoryList';
 import { CategorySheet } from './CategorySheet';
 import f from './form.module.css';
@@ -91,6 +94,12 @@ function WordForm({ word }: { word?: Word }) {
   const [newCategory, setNewCategory] = useState(false);
   const [help, setHelp] = useState(false);
   const [duplicate, setDuplicate] = useState<Word | null>(null);
+  const [assisting, setAssisting] = useState<{ action: AssistAction; want: AssistField[] } | null>(null);
+  const [filledTerm, setFilledTerm] = useState<string | null>(null);
+  const [focused, setFocused] = useState<'transcription' | 'translation' | null>(null);
+  const card: Card = { term, transcription, translation, examples };
+  const current = useRef({ card, filledTerm });
+  current.current = { card, filledTerm };
 
   const chosen = categoryIds.map((id) => state.categories.get(id)).filter((c): c is Category => c !== undefined);
   const category: Category | undefined = chosen[0];
@@ -183,6 +192,77 @@ function WordForm({ word }: { word?: Word }) {
       setBusy(false);
     }
   };
+  const setCard = (next: Card) => {
+    setTerm(next.term);
+    setTranscription(next.transcription);
+    setTranslation(next.translation);
+    setExamples(next.examples);
+  };
+  const runAssist = async (action: AssistAction) => {
+    if (assisting !== null || lang === undefined) {
+      return;
+    }
+    const want = wanted(action, card);
+    setAssisting({ action, want });
+    try {
+      const answer = await assistCard({
+        word_id: word?.id ?? 0,
+        lang,
+        categories: chosen.map((c) => c.name),
+        ...sentCard(action, card),
+        want,
+      });
+      const before = current.current;
+      const next = applyAnswer(action, before.card, answer);
+      if (JSON.stringify(next) === JSON.stringify(before.card)) {
+        toast('Nothing to change');
+        return;
+      }
+      setCard(next);
+      if (action === 'fill' || action === 'update') {
+        setFilledTerm(next.term);
+      }
+      toast(doneText(action, before.card, next), {
+        undo: () => {
+          setCard(before.card);
+          setFilledTerm(before.filledTerm);
+        },
+      });
+    } catch (err) {
+      toast(errorText(err));
+    } finally {
+      setAssisting(null);
+    }
+  };
+  const removeExample = (i: number) => {
+    const before = examples;
+    setExamples(before.filter((_, j) => j !== i));
+    toast('Example deleted', { undo: () => setExamples(before) });
+  };
+  const running = (...actions: AssistAction[]) => assisting !== null && actions.includes(assisting.action);
+  const assistOff = !online || busy || assisting !== null || term.trim() === '' || lang === undefined;
+  const inputClass = (field: AssistField) => (assisting?.want.includes(field) === true ? `${ui.input} ${f.dim}` : ui.input);
+  const fieldButton = (field: 'transcription' | 'translation') =>
+    session.assist &&
+    (focused === field || running(field)) && (
+      <AssistButton
+        icon={<CursorText size={16} weight="bold" />}
+        label={`Fill in the ${field}`}
+        onClick={() => void runAssist(field)}
+        running={running(field)}
+        disabled={assistOff && !running(field)}
+        keepFocus
+        testId={`assist-${field}`}
+      />
+    );
+  const focusOn = (field: 'transcription' | 'translation') => ({
+    onFocus: () => setFocused(field),
+    onBlur: (e: FocusEvent<HTMLDivElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) {
+        setFocused(null);
+      }
+    },
+  });
   const addDuplicate = async () => {
     if (duplicate === null || category === undefined) {
       return;
@@ -204,7 +284,7 @@ function WordForm({ word }: { word?: Word }) {
         onClose={() => void leave()}
         action="Save"
         onAction={() => void save()}
-        actionDisabled={busy || !online || category === undefined || term.trim() === '' || translation.trim() === ''}
+        actionDisabled={busy || assisting !== null || !online || category === undefined || term.trim() === '' || translation.trim() === ''}
         actionTestId="word-save"
       />
       {!online && <OfflineNote text="Adding and editing words works online." />}
@@ -222,48 +302,70 @@ function WordForm({ word }: { word?: Word }) {
       </Group>
       <div className={f.gap} />
       <div className={ui.inputs}>
-        <div className={f.withClear}>
+        <div>
+          <div className={f.withButton}>
+            <input
+              className={inputClass('term')}
+              value={term}
+              maxLength={200}
+              placeholder={`Word (${targetLang})`}
+              aria-label="Word"
+              lang={lang}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(e) => setTerm(e.target.value)}
+              data-testid="word-term-input"
+            />
+            {session.assist && (
+              <AssistButton
+                icon={<CursorText size={16} weight="bold" />}
+                label="Fill in the card"
+                onClick={() => void runAssist('fill')}
+                running={running('fill', 'update')}
+                disabled={assistOff && !running('fill', 'update')}
+                done={isFilled(card)}
+                testId="assist-fill"
+              />
+            )}
+          </div>
+          {filledTerm !== null && term.trim() !== filledTerm && !running('update') && (
+            <div className={f.changed}>
+              Word changed ·
+              <button type="button" disabled={assistOff} onClick={() => void runAssist('update')} data-testid="assist-update">
+                Update card
+              </button>
+            </div>
+          )}
+        </div>
+        <div className={f.withButton} {...focusOn('transcription')}>
           <input
-            className={ui.input}
-            value={term}
+            className={inputClass('transcription')}
+            value={transcription}
             maxLength={200}
-            placeholder={`Word (${targetLang})`}
-            aria-label="Word"
-            lang={lang}
+            placeholder="Transcription (optional)"
+            aria-label="Transcription"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            onChange={(e) => setTerm(e.target.value)}
-            data-testid="word-term-input"
+            onChange={(e) => setTranscription(e.target.value)}
+            data-testid="word-transcription-input"
           />
-          {term !== '' && (
-            <button type="button" className={f.clear} aria-label="Clear" onClick={() => setTerm('')}>
-              <X size={18} />
-            </button>
-          )}
+          {fieldButton('transcription')}
         </div>
-        <input
-          className={ui.input}
-          value={transcription}
-          maxLength={200}
-          placeholder="Transcription (optional)"
-          aria-label="Transcription"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          onChange={(e) => setTranscription(e.target.value)}
-          data-testid="word-transcription-input"
-        />
-        <input
-          className={ui.input}
-          value={translation}
-          maxLength={500}
-          placeholder="Translation"
-          aria-label="Translation"
-          autoCapitalize="none"
-          onChange={(e) => setTranslation(e.target.value)}
-          data-testid="word-translation-input"
-        />
+        <div className={f.withButton} {...focusOn('translation')}>
+          <input
+            className={inputClass('translation')}
+            value={translation}
+            maxLength={500}
+            placeholder="Translation"
+            aria-label="Translation"
+            autoCapitalize="none"
+            onChange={(e) => setTranslation(e.target.value)}
+            data-testid="word-translation-input"
+          />
+          {fieldButton('translation')}
+        </div>
       </div>
       {duplicates.length > 0 && (
         <div className={f.duplicates} data-testid="duplicates">
@@ -300,7 +402,7 @@ function WordForm({ word }: { word?: Word }) {
         </button>
       )}
       {examples.map((ex, i) => (
-        <div key={i} className={f.example}>
+        <div key={i} className={assisting?.want.includes('examples') === true ? `${f.example} ${f.dim}` : f.example}>
           <div className={f.exampleFields}>
             <input
               className={ui.input}
@@ -324,7 +426,7 @@ function WordForm({ word }: { word?: Word }) {
               data-testid="example-translation"
             />
           </div>
-          <button type="button" className={f.removeExample} aria-label="Remove example" onClick={() => setExamples(examples.filter((_, j) => j !== i))}>
+          <button type="button" className={f.removeExample} aria-label="Remove example" onClick={() => removeExample(i)}>
             <MinusCircle size={26} />
           </button>
         </div>
@@ -335,16 +437,29 @@ function WordForm({ word }: { word?: Word }) {
           <span className={ui.hintMark}>#marked part#</span>.
         </p>
       )}
-      <Group>
-        <Row
-          icon={<Plus size={24} className={ui.check} />}
-          onClick={() => setExamples([...examples, { text: '', translation: '' }])}
-          disabled={examples.length >= 10}
-          testId="add-example"
-        >
-          New example
-        </Row>
-      </Group>
+      <div className={f.exampleActions}>
+        <Group>
+          <Row
+            icon={<Plus size={24} className={ui.check} />}
+            onClick={() => setExamples([...examples, { text: '', translation: '' }])}
+            disabled={examples.length >= maxExamples}
+            testId="add-example"
+          >
+            New example
+          </Row>
+        </Group>
+        {session.assist && (
+          <AssistButton
+            icon={<Quotes size={16} weight="fill" />}
+            label="Add an example"
+            className={f.quote}
+            onClick={() => void runAssist('example')}
+            running={running('example')}
+            disabled={(assistOff && !running('example')) || examples.length >= maxExamples}
+            testId="assist-example"
+          />
+        )}
+      </div>
       {word === undefined && (
         <>
           <div className={f.gap} />

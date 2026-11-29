@@ -34,6 +34,8 @@ func TestServeDefaults(t *testing.T) {
 	assert.Empty(t, opts.Library.Dir)
 	assert.Empty(t, opts.Auth.Users)
 	assert.Empty(t, opts.Auth.UsersFile)
+	assert.Empty(t, opts.AI.Provider)
+	assert.Equal(t, 45*time.Second, opts.AI.Timeout)
 }
 
 func TestServeFromEnv(t *testing.T) {
@@ -48,6 +50,11 @@ func TestServeFromEnv(t *testing.T) {
 		"LIBRARY_DIR":      "/library",
 		"BACKUP_EVERY":     "0",
 		"BACKUP_KEEP":      "3",
+		"AI_PROVIDER":      "qwen",
+		"AI_MODEL":         "qwen-plus",
+		"AI_API_KEY":       "sk-1",
+		"AI_BASE_URL":      "http://localhost:8080/v1",
+		"AI_TIMEOUT":       "20s",
 	}
 	for key, value := range env {
 		t.Setenv(key, value)
@@ -69,6 +76,11 @@ func TestServeFromEnv(t *testing.T) {
 	assert.Equal(t, "/library", opts.Library.Dir)
 	assert.Equal(t, time.Duration(0), opts.Backup.Every)
 	assert.Equal(t, 3, opts.Backup.Keep)
+	assert.Equal(t, "qwen", opts.AI.Provider)
+	assert.Equal(t, "qwen-plus", opts.AI.Model)
+	assert.Equal(t, "sk-1", opts.AI.APIKey)
+	assert.Equal(t, "http://localhost:8080/v1", opts.AI.BaseURL)
+	assert.Equal(t, 20*time.Second, opts.AI.Timeout)
 }
 
 func TestSecretFileFlagWins(t *testing.T) {

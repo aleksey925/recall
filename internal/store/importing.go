@@ -237,7 +237,7 @@ func mergeFields(existing Word, row WordFields) WordFields {
 		next.Translation = row.Translation
 	}
 	for _, ex := range row.Examples {
-		if !slices.Contains(next.Examples, ex) && len(next.Examples) < maxExamples {
+		if !slices.Contains(next.Examples, ex) && len(next.Examples) < MaxExamples {
 			next.Examples = append(next.Examples, ex)
 		}
 	}

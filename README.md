@@ -32,6 +32,9 @@ data.
 - **Import and export** of CSV files in the ReWord format, with a preview and
   rules for words you already have
 - **Pictures and examples** for words, with `#highlighted#` parts
+- **Fill in a word with AI**: one button puts the word in its dictionary form
+  and writes the transcription, the translation and examples; works with
+  OpenAI, Claude, Qwen, DeepSeek, Gemini, a local Ollama and other services
 - **Pronunciation** with the voices of your device
 - **Works like a mobile app**: installable to the home screen, light and dark
   themes
@@ -182,19 +185,24 @@ translation. A file can have up to 20,000 lines and 5 MB.
 
 Every setting is a command line flag and an environment variable.
 
-| Variable           | Flag                 | Default                  | Meaning                                                                                                                 |
-| ------------------ | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `LISTEN`           | `--listen`           | `:7575`                  | address to listen on                                                                                                    |
-| `TRUSTED_PROXY`    | `--trusted-proxy`    | `false`                  | take the user's address from `X-Forwarded-For`, for the limit on wrong passwords; see [Behind a proxy](#behind-a-proxy) |
-| `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                                  |
-| `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                          |
-| `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                       |
-| `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                              |
-| `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never    |
-| `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                           |
-| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of more built-in categories, see [Built-in categories](#built-in-categories)                                     |
-| `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                                |
-| `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                                |
+| Variable           | Flag                 | Default                  | Meaning                                                                                                                                                                                                                                                                                  |
+| ------------------ | -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LISTEN`           | `--listen`           | `:7575`                  | address to listen on                                                                                                                                                                                                                                                                     |
+| `TRUSTED_PROXY`    | `--trusted-proxy`    | `false`                  | take the user's address from `X-Forwarded-For`, for the limit on wrong passwords; see [Behind a proxy](#behind-a-proxy)                                                                                                                                                                  |
+| `DATA_DIR`         | `--data-dir`         | `/data`                  | folder of `recall.db`, the session key and the backups                                                                                                                                                                                                                                   |
+| `AUTH_USERS`       | `--auth.users`       | -                        | users as `name:hash`, separated by commas; see [Users](#users)                                                                                                                                                                                                                           |
+| `AUTH_USERS_FILE`  | `--auth.users-file`  | -                        | the same in a file, one `name:hash` per line; lines starting with `#` are skipped                                                                                                                                                                                                        |
+| `AUTH_SECRET_FILE` | `--auth.secret-file` | `<data dir>/session.key` | key that signs the sign-in cookies; made on the first start with mode 0600                                                                                                                                                                                                               |
+| `AUTH_SECURE`      | `--auth.secure`      | `auto`                   | `Secure` flag of the sign-in cookie: `auto` sets it when the request came over HTTPS, `always` always, `never` never                                                                                                                                                                     |
+| `AUTH_SESSION_TTL` | `--auth.session-ttl` | `720h`                   | how long a sign-in lasts; it is renewed while you use the app                                                                                                                                                                                                                            |
+| `LIBRARY_DIR`      | `--library.dir`      | -                        | folder of more built-in categories, see [Built-in categories](#built-in-categories)                                                                                                                                                                                                      |
+| `BACKUP_EVERY`     | `--backup.every`     | `24h`                    | how often to copy the database to `<data dir>/backups`; `0` turns it off                                                                                                                                                                                                                 |
+| `BACKUP_KEEP`      | `--backup.keep`      | `7`                      | how many backups to keep                                                                                                                                                                                                                                                                 |
+| `AI_PROVIDER`      | `--ai.provider`      | -                        | AI service for the fill-in buttons of the word form: `openai`, `anthropic`, `qwen`, `deepseek`, `gemini`, `mistral`, `xai`, `groq`, `openrouter`, `together`, `fireworks`, `moonshot`, `zhipu`, `ollama`, `lmstudio` or `custom`; empty hides the buttons; see [AI fill-in](#ai-fill-in) |
+| `AI_MODEL`         | `--ai.model`         | -                        | model of the service, such as `qwen-plus` or `claude-haiku-5-5`; required with `AI_PROVIDER`                                                                                                                                                                                             |
+| `AI_API_KEY`       | `--ai.api-key`       | -                        | API key of the service; not needed for `ollama` and `lmstudio`                                                                                                                                                                                                                           |
+| `AI_BASE_URL`      | `--ai.base-url`      | the provider's own       | address of the service's API, up to `/v1`; required for `custom`, any server with the OpenAI chat API                                                                                                                                                                                    |
+| `AI_TIMEOUT`       | `--ai.timeout`       | `45s`                    | how long to wait for an answer of the service                                                                                                                                                                                                                                            |
 
 ### Users
 
@@ -285,6 +293,48 @@ category: people who have it keep it, and a new user still gets the old one.
 Recall picks the icon of a built-in category by the English words of its name:
 `Animals.csv` gets an elephant, `Cafe & Restaurant.csv` a cup of coffee. A
 category whose name has no known word shows its first letters instead.
+
+### AI fill-in
+
+If you want the word form to fill in a card for you, set `AI_PROVIDER`,
+`AI_MODEL` and, for a cloud service, `AI_API_KEY`:
+
+```
+AI_PROVIDER=qwen
+AI_MODEL=qwen-plus
+AI_API_KEY=sk-...
+```
+
+The word form then gets buttons that send the card to this service through the
+Recall server. The main button in the word field puts the word in its
+dictionary form (`έπινα` becomes `πίνω`, `σπίτι` becomes `το σπίτι`) and fills
+in the empty fields: the transcription, the translation and two or three
+examples. A button in the transcription and the translation field writes that
+field again, and the button next to New example adds one example. The key stays
+on the server; the browser never sees it.
+
+Each request sends the service the card, the names of its categories and up to
+10 of your words, words of the same language first, so the translation comes in
+the language of your translations. A Greek word with Russian translations gets
+the transcription of the built-in library, in Russian letters; other words get
+the transcription their dictionaries usually give, such as IPA for English.
+
+`anthropic` uses the Claude API; every other provider uses the OpenAI chat API,
+so any server that speaks it works with `AI_PROVIDER=custom` and its address in
+`AI_BASE_URL`. A local Ollama needs no key:
+
+```
+AI_PROVIDER=ollama
+AI_MODEL=qwen3
+```
+
+When Recall runs in Docker, `localhost` is the container itself: set
+`AI_BASE_URL` to the address of Ollama as the container sees it, such as
+`http://host.docker.internal:11434/v1`.
+
+If the service fails, the word form shows `Couldn't fill in:` and the reason,
+such as `the AI service answered 401: invalid api key`, and the card stays as
+it was.
 
 ## Backups
 

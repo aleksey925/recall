@@ -18,6 +18,7 @@ internal/csvio/          CSV parsing and writing, import plan and merge
 internal/library/        built-in categories, data/<language>/*.csv embedded,
                          copied to every user at start
 internal/icons/          category icons and their keywords, read by Go and web
+internal/assist/         AI fill-in of a word: prompt, rules per language, providers
 internal/auth/           users, sessions, CSRF, rate limit
 internal/theme/themes/   the light and dark themes, the only source of colors
 internal/server/         HTTP: routes, handlers, CSP, serving the frontend and /sw.js
@@ -51,8 +52,10 @@ the link names.
   and `testdata/actions.json`. If you changed a rule in one language, change it
   in the other and regenerate the fixtures (`go test ./internal/srs -update`).
   [ADR 2](docs/adr/0002-review-steps.md)
-- A Greek transcription is Russian letters by fixed rules (θ = ф, δ = з),
-  written by hand, never by a script.
+- A Greek word with a Russian translation has its transcription in Russian
+  letters by fixed rules (θ = ф, δ = з); with another translation language it
+  is the usual one (IPA). In the library it is written by hand, never by a
+  script; the AI prompt holds the same rules in `internal/assist/rules/el.md`.
   [ADR 13](docs/adr/0013-greek-transcription-in-russian-letters.md)
 - Colors only from the themes in `internal/theme/themes/` (`--recall-*`
   variables), hover only inside `@media (hover: hover)`. One column 430 px wide
@@ -83,7 +86,7 @@ Before changing a part, read its doc:
 - the list of screens and routes, the screen top, the tab titles, icons, the
   study screen: [screens](docs/ui/screens.md)
 - the vocabulary, category, category sheet and category icons, Choose
-  categories, category and word actions, word form screens:
+  categories, category and word actions, word form screens, AI fill-in:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
   history, the study card motion, toasts, the pressed state:

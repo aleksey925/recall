@@ -8,12 +8,13 @@ import (
 )
 
 type meResponse struct {
-	User string `json:"user"`
-	CSRF string `json:"csrf"`
+	User   string `json:"user"`
+	CSRF   string `json:"csrf"`
+	Assist bool   `json:"assist"`
 }
 
 func (wb *Web) apiMe(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, meResponse{User: currentUser(r), CSRF: wb.Auth.CSRFToken(r)})
+	writeJSON(w, meResponse{User: currentUser(r), CSRF: wb.Auth.CSRFToken(r), Assist: wb.Assist != nil})
 }
 
 func (wb *Web) apiSnapshot(w http.ResponseWriter, r *http.Request) {

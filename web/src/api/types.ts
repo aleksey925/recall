@@ -83,6 +83,7 @@ export interface Snapshot {
 export interface Me {
   user: string;
   csrf: string;
+  assist: boolean;
 }
 
 export type ActionKind = 'got' | 'missed' | 'known' | 'reset' | 'start' | 'pause' | 'later' | 'study_add' | 'study_remove' | 'undo';

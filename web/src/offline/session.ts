@@ -14,6 +14,7 @@ export interface Session {
   db: CopyDB;
   copy: LocalCopy;
   sync: Sync;
+  assist: boolean;
 }
 
 export function goToLogin(): void {
@@ -45,7 +46,7 @@ async function open(user: string): Promise<Session> {
   if (typeof csrf === 'string') {
     setCsrf(csrf);
   }
-  return { user, db, copy, sync: new Sync(user, db, copy) };
+  return { user, db, copy, sync: new Sync(user, db, copy), assist: false };
 }
 
 async function checkUser(session: Session): Promise<boolean> {
@@ -57,6 +58,7 @@ async function checkUser(session: Session): Promise<boolean> {
       return false;
     }
     setCsrf(me.csrf);
+    session.assist = me.assist;
     await setMeta(session.db, 'csrf', me.csrf);
     return true;
   } catch (error) {
@@ -96,6 +98,7 @@ export async function startSession(onLoading: () => void): Promise<Session | nul
   remember(userKey, me.user);
   setCsrf(me.csrf);
   const session = await open(me.user);
+  session.assist = me.assist;
   await setMeta(session.db, 'csrf', me.csrf);
   await applySnapshot(session.db, snap);
   session.copy.applySnapshot(snap);

@@ -1,8 +1,10 @@
 package store
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -302,4 +304,33 @@ func TestWordExists(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestSampleWordsPutTheLanguageAndTranscriptionsFirst(t *testing.T) {
+	// arrange
+	s, clock := newStore(t)
+	greek := mkCategory(t, s, alice, "Numbers", "el")
+	english := mkCategory(t, s, alice, "Numbers", "en")
+	mk := func(user string, categoryID int64, term, transcription string) Word {
+		clock.now = clock.now.Add(time.Hour)
+		return inTx(t, s, func(tx *Tx) (Word, error) {
+			return tx.CreateWord(user, []int64{categoryID}, WordFields{Term: term, Transcription: transcription, Translation: "x"}, false)
+		})
+	}
+	one := mk(alice, greek.ID, "ένα", "")
+	two := mk(alice, greek.ID, "δύο", "зио")
+	edited := mk(alice, greek.ID, "τρία", "триа")
+	en := mk(alice, english.ID, "one", "wʌn")
+	mk(bob, mkCategory(t, s, bob, "Numbers", "el").ID, "τέσσερα", "тэсэра")
+
+	// act
+	words, err := s.SampleWords(context.Background(), alice, "el", edited.ID, 10)
+
+	// assert
+	require.NoError(t, err)
+	terms := make([]string, 0, len(words))
+	for _, w := range words {
+		terms = append(terms, w.Term)
+	}
+	assert.Equal(t, []string{two.Term, one.Term, en.Term}, terms)
 }
