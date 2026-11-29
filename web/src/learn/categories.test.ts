@@ -64,15 +64,21 @@ describe('categoriesOf', () => {
 });
 
 describe('compareCategories', () => {
-  it('orders by language, then by name', () => {
+  it('orders by language, then own before built-in, then by name', () => {
     // arrange
-    const list = [category(1, { lang: 'el', name: 'Pets' }), category(2, { lang: 'en', name: 'Animals' }), category(3, { lang: 'el', name: 'Animals' })];
+    const list = [
+      category(1, { lang: 'el', name: 'Pets' }),
+      category(2, { lang: 'en', name: 'Animals' }),
+      category(3, { lang: 'el', name: 'Animals' }),
+      category(4, { lang: 'el', name: 'Zeta', library: false }),
+      category(5, { lang: 'el', name: 'Birds', library: true }),
+    ];
 
     // act
     const got = [...list].sort(compareCategories);
 
     // assert
-    expect(got).toEqual([list[2], list[0], list[1]]);
+    expect(got).toEqual([list[2], list[0], list[3], list[4], list[1]]);
   });
 });
 

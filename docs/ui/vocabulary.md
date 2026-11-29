@@ -29,7 +29,7 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a
   language has Select all, or Deselect all when all its categories are chosen;
-  a checkbox stands after the progress.
+  it covers both cards of the language. A checkbox stands after the progress.
 - A long press on a category opens its actions (31); a tap opens it.
 - The list ends 96px lower, so "+ Word" covers no row.
 - Without a network Import, Add category and "+ Word" are inactive, and there
