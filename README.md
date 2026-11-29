@@ -83,14 +83,15 @@ Open http://127.0.0.1:7575 and sign in as `alice` with the password `alice`.
 
 ```
 mkdir data
-printf 'alice:%s\n' "$(printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
+echo "alice:$(docker run --rm -i ghcr.io/aleksey925/recall hash)" >> data/users
 sudo chown -R 1001:1001 data
 docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   -e AUTH_USERS_FILE=/data/users ghcr.io/aleksey925/recall
 ```
 
-- The second line adds `alice` with the password `my-password` to `data/users`,
-  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person.
+- The second line asks for alice's password: type it after `Password:` and
+  press Enter. It adds `alice` to `data/users` with a bcrypt hash of the
+  password: `alice:$2a$10$...`. Repeat it for each person.
 - `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
   Recall runs as uid 1001, so on Linux the third line gives the folder to that
   user. Without it Recall stops at start with
@@ -100,7 +101,7 @@ docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
   Recall, which reads `data/users` at start:
 
   ```
-  printf 'bob:%s\n' "$(printf 'bob-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" | sudo tee -a data/users
+  echo "bob:$(docker run --rm -i ghcr.io/aleksey925/recall hash)" | sudo tee -a data/users
   docker restart recall
   ```
 
@@ -199,8 +200,11 @@ People are listed in the configuration, not in the database. Each line is
 `name:hash`, where the hash comes from `recall hash`:
 
 ```
-printf 'my-password' | recall hash
+docker run --rm -i ghcr.io/aleksey925/recall hash
 ```
+
+Type the password after `Password:` and press Enter, and the hash is printed.
+The password goes to Recall as you typed it, with any characters in it.
 
 A plain password instead of a hash works too, but Recall then writes a warning
 to the log: it is visible in `docker inspect` and in the process list.
@@ -298,7 +302,7 @@ device shows something wrong, sign out and sign in on it.
 
 ```
 recall serve                 run the server (the default command of the image)
-recall hash [password]       print a bcrypt hash; reads the password from stdin when none is given
+recall hash                  print a bcrypt hash of the password typed after Password:
 recall backup --to=<file>    copy the database while the server runs
 recall purge-user <name>     erase the words, categories and answers of a user
 recall --version             print the version

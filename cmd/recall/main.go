@@ -111,7 +111,7 @@ func runCommand(args []string, in io.Reader, out, errOut io.Writer) int {
 	case serveCommand:
 		return runServe(&cmds.Serve)
 	case hashCommand:
-		hash, hashErr := genHash(cmds.Hash.Args.Password, in)
+		hash, hashErr := genHash(cmds.Hash.Args.Password, in, errOut)
 		if hashErr != nil {
 			_, _ = fmt.Fprintf(errOut, "recall %s: %v\n", name, hashErr)
 			return 1

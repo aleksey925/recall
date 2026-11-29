@@ -3,8 +3,8 @@
 # Next to this file create recall.env, one line with every user, in single
 # quotes so that Compose keeps the dollars of a hash as they are:
 #   AUTH_USERS='alice:<hash>,bob:<hash>'
-# A hash comes from `printf 'password' | docker run --rm -i
-# ghcr.io/aleksey925/recall:latest hash`.
+# A hash comes from `docker run --rm -i ghcr.io/aleksey925/recall:latest hash`:
+# type the password after Password: and press Enter.
 services:
   recall:
     image: ghcr.io/aleksey925/recall:latest

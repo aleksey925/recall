@@ -97,6 +97,7 @@ func TestHashFromStdin(t *testing.T) {
 
 	// assert
 	require.Equal(t, 0, code, errOut.String())
+	assert.Equal(t, "Password: ", errOut.String())
 	hash := strings.TrimSpace(out.String())
 	assert.NoError(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte("secret")))
 }
@@ -110,7 +111,7 @@ func TestHashRefusesEmptyStdin(t *testing.T) {
 
 	// assert
 	assert.Equal(t, 1, code)
-	assert.Contains(t, errOut.String(), "no password on stdin")
+	assert.Contains(t, errOut.String(), "no password given")
 }
 
 func TestBackupNeedsTo(t *testing.T) {
