@@ -4,10 +4,11 @@ Status: accepted.
 
 ## Context
 
-The design draws Choose categories, the word form and import as iOS sheets: a
-card 14px below the top with a grabber, over the screen it was opened from. A
-full screen in its own layout replaces the screen under it: it cannot be pulled
-down, and Study loses its deck when a word is edited from a card.
+Choose categories, the word form and import are iOS sheets: a card 14px below
+the top with a grabber, over the screen it was opened from. This looks clean
+and in harmony with the rest of the app. A full screen in its own layout
+replaces the screen under it: it cannot be pulled down, and Study loses its
+deck when a word is edited from a card.
 
 ## Decision
 
