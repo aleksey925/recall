@@ -111,6 +111,13 @@ body {
   border-top: 1px solid var(--recall-loginSeparator);
 }
 
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--recall-loginText);
+  caret-color: var(--recall-loginText);
+  box-shadow: 0 0 0 100px var(--recall-loginField) inset;
+}
+
 .login-input::placeholder {
   color: var(--recall-loginPlaceholder);
 }

@@ -45,7 +45,9 @@ screens by these numbers.
 - The sign-in screen (24) is black in both themes, as the app icon. Its colors
   are the `login*` tokens, the same in the light and the dark theme. The four
   lines of "Recall" on top are text in Inter 800 from the app font files, not a
-  picture; only the last line is read by a screen reader.
+  picture; only the last line is read by a screen reader. A field filled in by
+  the browser or a password manager keeps `loginField` and `loginText`, not the
+  browser's own autofill color.
 - The main screen has a logo instead of a large title: the bars mark 20px and
   "Recall" in Inter 800 22px, 9px apart, in the middle of the tab header. The
   colors are the tokens `logo` and `logoBar1` to `logoBar3`. The logo is not a
