@@ -21,11 +21,13 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   them, the same as any category made by hand.
 - Categories inside a card are in alphabetical order (the same as on screen
   02).
-- A row: the category icon in a 36px tile (`iconTile`), or the first 1-3
-  characters of the first word of the name when there is no icon; "N words";
-  the progress on the right for every category, `textFaint` at 0%, `accentText`
-  at 100%. The progress is the share of words taken into learning (Learning,
-  Review, Mastered, Known), as in ReWord, not only of the learned ones.
+- A row, 57px high as in ReWord: the category icon, the 22px mark in the 24px
+  column of row icons, so the name starts where "Add category" does, or the
+  first 1-2 characters of the first word of the name in a small `iconTile` when
+  there is no icon; "N words"; the progress on the right for every category,
+  `textFaint` at 0%, `accentText` at 100%. The progress is the share of words
+  taken into learning (Learning, Review, Mastered, Known), as in ReWord, not
+  only of the learned ones.
 - Choose categories (02) shows the same sections, language cards and rows
   (`web/src/screens/CategoryList.tsx`) and the same language pill at the right,
   its choice kept apart (`recall.choose.lang`). In place of "N categories" a
@@ -126,7 +128,8 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   Clear, Delete category) is deleted, so Delete word is in the form only for a
   word in one category, and it sends that category to the server.
 - An image is uploaded right after it is chosen, already compressed (WebP,
-  otherwise JPEG; up to 1024 px and 512 KB).
+  otherwise JPEG; up to 1024 px and 512 KB). The picture box is half the width
+  of the form and 116px high.
 - A new word has the "Start learning this word" switch: on, the word is created
   as Learning; off, it is New. It is off at first and keeps its last place
   (`recall.startLearning`). The edit screen has no learning switch: the word

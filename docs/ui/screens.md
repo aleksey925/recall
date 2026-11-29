@@ -82,7 +82,9 @@ screens by these numbers.
   a row is at least 47px high with 16px text and its icon in the accent color,
   a value under a row (Newest first, a setting) is 16px in the accent color,
   other text under a row is 14px, a section label is 14px. A row with one line
-  is 47px, with two lines of 16px 68px, with 3px between the lines.
+  is 47px, with two lines of 16px 68px, with 3px between the lines. A sheet
+  that is a screen keeps 20px at the sides, and the blocks of a form stand 16px
+  apart.
 - The rows of the main screen stand looser, as in the reference app: one line
   51px, two lines 72px, the text 18px from the icon, the separators 20px from
   both sides of the card (variables `--row-*` in

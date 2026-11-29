@@ -321,7 +321,7 @@ button.row:not(:disabled):active {
   flex-direction: column;
   background: var(--recall-bg);
   border-radius: 14px 14px 0 0;
-  padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px);
+  padding: 8px 20px calc(env(safe-area-inset-bottom) + 12px);
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;

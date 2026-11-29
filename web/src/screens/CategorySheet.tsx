@@ -129,7 +129,7 @@ export function CategorySheet({ open, onClose, onSaved, category, hasWords = fal
           onClick={() => picker.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           data-testid="category-icon"
         >
-          <IconTile icon={icon} name={name} large />
+          <IconTile icon={icon} name={name} />
         </button>
         <div className={`${ui.inputs} ${c.titleBox}`}>
           <input

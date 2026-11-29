@@ -402,6 +402,20 @@ test('the category row of the word form is as high as its other rows', async ({p
     expect(category.height).toBe(example.height);
 });
 
+test('a category name in Vocabulary starts where Add category does', async ({page}) => {
+    // arrange
+    await signIn(page, 'bob');
+
+    // act
+    await page.goto('/vocabulary');
+
+    // assert
+    const textStart = (row) => row.evaluate((el) => el.children[1].getBoundingClientRect().x);
+    const category = await textStart(page.getByTestId('category-row').first());
+    const add = await textStart(page.getByTestId('add-category'));
+    expect(category).toBe(add);
+});
+
 test('a new word with no last category starts in the first of My categories', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');

@@ -2,7 +2,7 @@ import { CaretDown, Check, Globe } from '@phosphor-icons/react';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import type { Category } from '../api/types';
-import { IconTile } from '../icons/IconTile';
+import { RowMark } from '../icons/IconTile';
 import { byLang, categoryWords, compareCategories, ownFirst, wordCount } from '../learn/categories';
 import { categoryProgress } from '../learn/status';
 import { langName } from '../langs';
@@ -42,7 +42,7 @@ export function CategorySections({ list, aside, row }: CategorySectionsProps) {
       <section key={library ? 'library' : 'own'} data-testid={library ? 'library-section' : 'own-section'}>
         <h2 className={s.kind}>{library ? 'Built-in' : 'My categories'}</h2>
         {byLang(part).map(([code, cats]) => (
-          <div key={code} data-testid="lang-section">
+          <div key={code} className={s.langSection} data-testid="lang-section">
             <Group label={langName(code)} aside={aside?.(cats)}>
               {cats.map(row)}
             </Group>
@@ -80,7 +80,7 @@ export function CategoryRow({ category, after, to, onClick, onMenu, testId }: Ro
   const percent = categoryProgress(words, state.cards, state.settings);
   return (
     <Row
-      icon={<IconTile icon={category.icon} name={category.name} />}
+      icon={<RowMark icon={category.icon} name={category.name} />}
       hint={wordCount(words.length)}
       end={
         <>

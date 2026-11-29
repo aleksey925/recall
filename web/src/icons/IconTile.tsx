@@ -1,10 +1,10 @@
 import { iconUrl, initials } from './icons';
 import s from './icons.module.css';
 
-export function IconTile({ icon, name, large = false }: { icon: string | null; name: string; large?: boolean }) {
+export function IconTile({ icon, name }: { icon: string | null; name: string }) {
   const url = iconUrl(icon);
   return (
-    <span className={large ? `${s.tile} ${s.large}` : s.tile} aria-hidden="true">
+    <span className={s.tile} aria-hidden="true">
       {url === undefined ? <span className={s.letters}>{initials(name)}</span> : <img className={s.image} src={url} alt="" />}
     </span>
   );
@@ -18,5 +18,13 @@ export function IconMark({ icon, name }: { icon: string | null; name: string }) 
     </span>
   ) : (
     <img className={s.mark} src={url} alt="" />
+  );
+}
+
+export function RowMark({ icon, name }: { icon: string | null; name: string }) {
+  return (
+    <span className={s.rowMark}>
+      <IconMark icon={icon} name={name} />
+    </span>
   );
 }

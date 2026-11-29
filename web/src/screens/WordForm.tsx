@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Category, Example, Word } from '../api/types';
-import { IconMark } from '../icons/IconTile';
+import { IconMark, RowMark } from '../icons/IconTile';
 import { categoriesOf, categoryNames, compareCategories } from '../learn/categories';
 import { langName } from '../langs';
 import { compressImage } from '../media/image';
@@ -217,7 +217,7 @@ function WordForm({ word }: { word?: Word }) {
             Create a category first
           </Row>
         ) : (
-          <Row icon={<span className={f.categoryMark}><IconMark icon={category.icon} name={category.name} /></span>} onClick={() => setPicker(true)} chevron testId="word-category">
+          <Row icon={<RowMark icon={category.icon} name={category.name} />} onClick={() => setPicker(true)} chevron testId="word-category">
             {chosen.map((c) => c.name).join(', ')}
           </Row>
         )}
