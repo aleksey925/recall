@@ -309,8 +309,8 @@ test('a new word shows New until its first answer, then Learning, and stays Lear
 test('a press on an answer fills the button, but not while the next card grows in', async ({page}, info) => {
     // arrange
     await signIn(page);
-    const terms = ['πάνω', 'κάτω', 'μέσα'].map((term) => `${term} ${info.project.name}`);
-    const id = await seedCategory(page, `Moving ${info.project.name}`, terms.map((term) => [term, 'где']));
+    const terms = ['πάνω', 'κάτω', 'μέσα'].map((base) => `${base} ${info.project.name}`);
+    const id = await seedCategory(page, `Moving ${info.project.name}`, terms.map((t) => [t, 'где']));
     await startWords(page, terms);
     await page.reload();
     await openLearn(page);
@@ -331,7 +331,10 @@ test('a press on an answer fills the button, but not while the next card grows i
 
     // act
     const still = await press();
-    await expect(page.getByTestId('card')).toContainText(terms[1]);
+    await page.waitForFunction((term) => {
+        const card = document.querySelector('[data-testid=card]');
+        return card?.textContent.includes(term) && card.dataset.moving === 'true';
+    }, terms[1], {polling: 'raf'});
     const moving = await press();
 
     // assert

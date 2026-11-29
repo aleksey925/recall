@@ -550,33 +550,21 @@
   background: var(--recall-danger);
 }
 
-.answer:active::before,
+.card:not([data-moving]) .answer:active::before,
 .answer.filled::before {
   opacity: 1;
   transition: none;
 }
 
-.answer:active,
+.card:not([data-moving]) .answer:active,
 .answer.filled {
   color: var(--recall-onAccent);
   opacity: 1;
   transition: none;
 }
 
-.answer:active .answerHint,
+.card:not([data-moving]) .answer:active .answerHint,
 .answer.filled .answerHint {
   color: inherit;
   transition: none;
-}
-
-.card[data-moving] .answer:active::before {
-  opacity: 0;
-}
-
-.card[data-moving] .answer:active {
-  color: var(--recall-text);
-}
-
-.card[data-moving] .answer:active .answerHint {
-  color: var(--recall-textSecondary);
 }

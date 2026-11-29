@@ -319,8 +319,10 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     busy.current = true;
     node.dataset.moving = 'true';
     const release = () => {
-      busy.current = false;
       delete node.dataset.moving;
+      if (cardNode.current === node) {
+        busy.current = false;
+      }
     };
     void enterCard(node).finished.then(release, release);
   }, [serial]);
@@ -368,6 +370,9 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
       return;
     }
     busy.current = true;
+    if (cardNode.current !== null) {
+      cardNode.current.dataset.moving = 'true';
+    }
     setPressed(good);
     const side: Side = good ? 'left' : 'right';
     pending.current = () => answer(good);
