@@ -90,14 +90,19 @@ docker run -d --name recall -p 7575:7575 -v "$PWD/data:/data" \
 ```
 
 - The second line adds `alice` with the password `my-password` to `data/users`,
-  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person before the
-  third line; after it the file belongs to uid 1001, and adding to it needs
-  `sudo`.
+  as a bcrypt hash: `alice:$2a$10$...`. Repeat it for each person.
 - `data/` keeps `recall.db`, the key of sign-in sessions and the daily backups.
-  Recall runs as uid 1001, so the third line gives the folder to that user.
-  Without it Recall stops at start with
+  Recall runs as uid 1001, so on Linux the third line gives the folder to that
+  user. Without it Recall stops at start with
   `open the database: open /data/recall.db: unable to open database file (14)`.
   The same goes for any folder from the host you mount at `/data`.
+- Once the folder belongs to uid 1001, add a person with `sudo tee` and restart
+  Recall, which reads `data/users` at start:
+
+  ```
+  printf 'bob:%s\n' "$(printf 'bob-password' | docker run --rm -i ghcr.io/aleksey925/recall hash)" | sudo tee -a data/users
+  docker restart recall
+  ```
 
 [`examples/docker-compose.yml`](examples/docker-compose.yml) runs Recall on a
 server: Caddy serves it over HTTPS at your domain, and the users are in
@@ -283,10 +288,11 @@ docker exec recall /opt/app/recall backup --to=/data/now.db
 
 To restore, stop Recall, put the copy in place of `recall.db` in the data
 folder and delete `recall.db-wal` and `recall.db-shm` next to it if they are
-there. After the start every device loads its words and progress from the
-server again by itself. An answer a device kept offline for a word added after
-the backup can still land on another word. If a device shows something wrong,
-sign out and sign in on it.
+there. The copy must belong to uid 1001, as the folder does:
+`sudo chown 1001:1001 data/recall.db`. After the start every device loads its
+words and progress from the server again by itself. An answer a device kept
+offline for a word added after the backup can still land on another word. If a
+device shows something wrong, sign out and sign in on it.
 
 ## Command line
 
