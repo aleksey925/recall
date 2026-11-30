@@ -224,7 +224,7 @@ func TestSyncFollowsOnlyWordsWithoutChanges(t *testing.T) {
 		}
 		_, _, err := tx.Import("alice", store.ImportTarget{CategoryID: snap.Categories[0].ID}, []store.ImportRow{
 			{Line: 1, Rule: store.RuleUpdate, Fields: store.WordFields{Term: morning.Term, Translation: "утро доброе"}},
-		}, false)
+		}, store.ImportOptions{})
 		return err
 	})
 	writeFile(t, dir, "el/ru/Greetings.csv", "\"καλημέρα\";\"\";\"утро\"\n\"ευχαριστώ\";\"\";\"благодарю\"\n")

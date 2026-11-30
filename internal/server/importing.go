@@ -268,6 +268,7 @@ type applyRequest struct {
 	Lines         []int             `json:"lines"`
 	Rule          string            `json:"rule"`
 	Overrides     map[string]string `json:"overrides"`
+	Study         bool              `json:"study"`
 	StartLearning bool              `json:"start_learning"`
 }
 
@@ -315,7 +316,7 @@ func (wb *Web) apiImportApply(w http.ResponseWriter, r *http.Request) {
 	target := store.ImportTarget{CategoryID: plan.Target.CategoryID, Name: plan.Target.Name, Lang: plan.Target.Lang,
 		Icon: plan.Target.Icon}
 	wb.write(w, r, func(tx *store.Tx, user string) (result, error) {
-		summary, undoID, err := tx.Import(user, target, rows, req.StartLearning)
+		summary, undoID, err := tx.Import(user, target, rows, store.ImportOptions{Study: req.Study, StartLearning: req.StartLearning})
 		return result{"undo_id": undoID, "summary": summary}, err
 	})
 }

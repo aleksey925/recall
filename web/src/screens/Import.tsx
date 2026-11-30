@@ -32,6 +32,8 @@ type Source = 'file' | 'text';
 
 const pastedName = 'Pasted text';
 const lastCategoryKey = 'recall.import.category';
+const studyKey = 'recall.import.study';
+const learnKey = 'recall.import.learn';
 const sources: readonly { value: Source; label: string }[] = [
   { value: 'file', label: 'File' },
   { value: 'text', label: 'Text' },
@@ -121,9 +123,13 @@ export function Import() {
   const [overrides, setOverrides] = useState<Record<string, Rule>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [filter, setFilter] = useState<Filter>('all');
-  const [startLearning, setStartLearning] = useState(true);
+  const [study, setStudy] = useState(() => recall(studyKey, '1') === '1');
+  const [startLearning, setStartLearning] = useState(() => recall(learnKey, '0') === '1');
 
   const category = categoryId === undefined ? undefined : state.categories.get(categoryId);
+  const planTarget = plan?.target.category_id;
+  const alreadyStudied = planTarget !== undefined && state.study.has(planTarget);
+  const studyOn = alreadyStudied || study;
   const close = useBack('/vocabulary');
   const step: Step = plan === null ? 'pick' : entryStep;
   const stepBack = () => void go(-1);
@@ -260,10 +266,17 @@ export function Import() {
         lines: [...selected],
         rule,
         overrides,
-        start_learning: startLearning,
+        study: studyOn,
+        start_learning: studyOn && startLearning,
       });
       const { added, used, updated } = res.summary;
       remember(lastCategoryKey, String(res.summary.category_id));
+      if (!alreadyStudied) {
+        remember(studyKey, study ? '1' : '0');
+      }
+      if (studyOn) {
+        remember(learnKey, startLearning ? '1' : '0');
+      }
       await leave(res.summary.category_id);
       toast(`Imported ${added} new${used > 0 ? `, ${used} existing` : ''}${updated > 0 ? `, updated ${updated}` : ''}`, {
         undo: undoOf(session, res.undo_id),
@@ -452,8 +465,21 @@ export function Import() {
         </div>
         <Group>
           <div className={s.toggleRow}>
-            <span>Start learning right away</span>
-            <Switch checked={startLearning} onChange={setStartLearning} label="Start learning right away" />
+            <span className={s.toggleLabel}>
+              Study this category
+              {alreadyStudied && <span className={s.toggleHint}>Already in study</span>}
+            </span>
+            <Switch checked={studyOn} onChange={setStudy} disabled={alreadyStudied} label="Study this category" testId="import-study" />
+          </div>
+          <div className={s.toggleRow}>
+            <span className={s.toggleLabel}>Start learning these words</span>
+            <Switch
+              checked={studyOn && startLearning}
+              onChange={setStartLearning}
+              disabled={!studyOn}
+              label="Start learning these words"
+              testId="import-learn"
+            />
           </div>
         </Group>
         <button type="button" className={s.submit} disabled={busy || !online || importing === 0} onClick={() => void apply()} data-testid="import-apply">

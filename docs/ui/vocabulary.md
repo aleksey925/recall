@@ -292,3 +292,13 @@ inactive.
   refused.
 - The preview says how the text was read when it is not the base format, for
   example "Read as: separated by tabs · header row skipped".
+- Under the preview are two switches. Study this category adds the category to
+  Choose categories (02); it is on and inactive, with "Already in study" under
+  its name, when the category is chosen there already. Start learning these
+  words makes the words Learning, like Start learning in the word actions: the
+  new words and the duplicates put into the category, but not a word that is
+  already Learning or has reviews. It is inactive while Study this category is
+  off. Study this category is on at first and Start learning these words off;
+  each keeps its last place after an import where it could be changed
+  (`recall.import.study`, `recall.import.learn`). Undo of the import puts the
+  cards back as they were. Neither switch looks at the daily goal.

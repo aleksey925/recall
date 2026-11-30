@@ -189,8 +189,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 60px;
   font-size: 16px;
+}
+
+.toggleRow + .toggleRow {
+  border-top: 1px solid var(--recall-separator);
+}
+
+.toggleLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggleHint {
+  font-size: 13px;
+  color: var(--recall-textSecondary);
 }
 
 .submit {

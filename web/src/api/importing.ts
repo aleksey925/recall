@@ -81,6 +81,7 @@ export interface ApplyInput {
   lines: number[];
   rule: Rule;
   overrides: Record<string, Rule>;
+  study: boolean;
   start_learning: boolean;
 }
 

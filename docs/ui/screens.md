@@ -161,9 +161,9 @@ screens by these numbers.
   from the pile; a missed word stays in the rest of the bar until it is got.
 - Learning is the set of words being learned. A new word gets in by Show again
   (the queue action `start`, sent only when the word is not Learning yet), by
-  Start learning in the word actions, or by the switch on a new word. It stays
-  Learning between sessions until Got it, which makes it learned. Got it on a
-  New word learns it at once.
+  Start learning in the word actions, by the switch on a new word, or by Start
+  learning these words on import. It stays Learning between sessions until Got
+  it, which makes it learned. Got it on a New word learns it at once.
 - Learn new shows the Learning words first, then New words while the words
   learned today and the Learning words are fewer than the daily goal (with the
   added words) plus 5. The 5 extra words keep other cards between the repeats

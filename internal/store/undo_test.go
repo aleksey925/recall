@@ -220,7 +220,7 @@ func TestUndoImportOfALibraryWord(t *testing.T) {
 			}
 			rows := []ImportRow{{Line: 1, Fields: WordFields{Term: "νερό", Translation: "водичка"}, Rule: RuleUpdate}}
 			_, undoID := inTx2(t, s, func(tx *Tx) (ImportSummary, string, error) {
-				return tx.Import(alice, ImportTarget{CategoryID: own.ID}, rows, false)
+				return tx.Import(alice, ImportTarget{CategoryID: own.ID}, rows, ImportOptions{})
 			})
 			if tt.editAfter {
 				inTx(t, s, func(tx *Tx) (Word, error) {

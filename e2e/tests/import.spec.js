@@ -111,6 +111,36 @@ test('a new category for the import shows the chosen icon in the form and the pr
     await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', /cat\.svg$/);
 });
 
+test('Start learning these words makes the words Learning and keeps its place, Study this category is locked once studied', async ({page}, info) => {
+    // arrange
+    const name = `Learn now ${info.project.name}`;
+    await signIn(page, 'bob');
+    const id = await seedCategory(page, name, []);
+    await page.goto('/vocabulary');
+    await expect(page.getByTestId('own-section')).toContainText(name);
+    await page.goto(`/import?category=${id}`);
+    await page.getByTestId('import-file').setInputFiles({name: 'now.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`now ${info.project.name}`))});
+    await expect(page.getByTestId('import-study')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('import-learn')).toHaveAttribute('aria-checked', 'false');
+
+    // act
+    await page.getByTestId('import-learn').click();
+    await page.getByTestId('import-apply').click();
+
+    // assert
+    await expect(page.getByTestId('word-row')).toHaveCount(2);
+    for (const row of await page.getByTestId('word-row').all()) {
+        await expect(row).toContainText('Learning');
+    }
+    await page.goto(`/import?category=${id}`);
+    await page.getByTestId('import-file').setInputFiles({name: 'again.csv', mimeType: 'text/csv', buffer: Buffer.from(csvFor(`again now ${info.project.name}`))});
+    await expect(page.getByTestId('import-study')).toBeDisabled();
+    await expect(page.getByTestId('import-study')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('import-preview')).toContainText('Already in study');
+    await expect(page.getByTestId('import-learn')).toHaveAttribute('aria-checked', 'true');
+    await removeCategory(page, id);
+});
+
 test('the same file can be picked again after it was refused', async ({page}, info) => {
     // arrange
     await signIn(page, 'bob');

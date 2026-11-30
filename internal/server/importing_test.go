@@ -226,7 +226,7 @@ func TestImportApplyTwiceAndExpired(t *testing.T) {
 	p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
 	old := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Other", "lang": "el"}))
 	ts.web.plans.items[old.ID].created = time.Now().Add(-planTTL - time.Minute)
-	body := `{"plan_id":"` + p.ID + `","lines":[1,2,3],"rule":"skip","start_learning":true}`
+	body := `{"plan_id":"` + p.ID + `","lines":[1,2,3],"rule":"skip","study":true}`
 
 	// act
 	first := ts.call(s, http.MethodPost, "/api/import/apply", body)
@@ -242,6 +242,39 @@ func TestImportApplyTwiceAndExpired(t *testing.T) {
 	assert.Len(t, changes["categories"], 1)
 	assert.Len(t, changes["words"], 3)
 	assert.Len(t, changes["study_set"], 1)
+}
+
+func TestImportApplyStudyAndStartLearning(t *testing.T) {
+	tests := []struct {
+		name      string
+		body      string
+		wantStudy int
+		wantCards int
+	}{
+		{name: "neither", body: `"study":false,"start_learning":false`},
+		{name: "study only", body: `"study":true`, wantStudy: 1},
+		{name: "start learning only", body: `"start_learning":true`, wantCards: 3},
+		{name: "both", body: `"study":true,"start_learning":true`, wantStudy: 1, wantCards: 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			ts := newTestServer(t)
+			s := ts.login(alice)
+			p := decode[importPlan](t, ts.plan(s, importFile, map[string]string{"name": "Fresh", "lang": "el"}))
+
+			// act
+			rec := ts.call(s, http.MethodPost, "/api/import/apply", `{"plan_id":"`+p.ID+`","lines":[1,2,3],`+tt.body+`}`)
+
+			// assert
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			changes := decode[writeResponse](t, rec).Changes
+			study, _ := changes["study_set"].([]any)
+			cards, _ := changes["cards"].([]any)
+			assert.Len(t, study, tt.wantStudy)
+			assert.Len(t, cards, tt.wantCards)
+		})
+	}
 }
 
 func TestImportUndo(t *testing.T) {

@@ -3,10 +3,12 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/aleksey925/recall/internal/search"
+	"github.com/aleksey925/recall/internal/srs"
 )
 
 const (
@@ -34,6 +36,11 @@ type ImportTarget struct {
 	Icon       string
 }
 
+type ImportOptions struct {
+	Study         bool
+	StartLearning bool
+}
+
 type ImportSummary struct {
 	CategoryID int64 `json:"category_id"`
 	Added      int   `json:"added"`
@@ -50,6 +57,12 @@ type importUndo struct {
 	Created     []int64        `json:"created,omitempty"`
 	Linked      []int64        `json:"linked,omitempty"`
 	Previous    []previousWord `json:"previous,omitempty"`
+	Started     []startedCard  `json:"started,omitempty"`
+}
+
+type startedCard struct {
+	WordID   int64 `json:"word_id"`
+	Previous *Card `json:"previous"`
 }
 
 type previousWord struct {
@@ -129,7 +142,7 @@ func closestDuplicate(dups []Word, fields WordFields) Word {
 	return dups[0]
 }
 
-func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLearning bool) (ImportSummary, string, error) {
+func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, opts ImportOptions) (ImportSummary, string, error) {
 	undo := importUndo{Rev: tx.rev}
 	var category Category
 	var err error
@@ -144,15 +157,21 @@ func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLe
 	undo.CategoryID = category.ID
 	sum := ImportSummary{CategoryID: category.ID}
 	for _, row := range rows {
-		if err = tx.importRow(user, category, row, &undo, &sum); err != nil {
-			return ImportSummary{}, "", fmt.Errorf("line %d: %w", row.Line, err)
+		id, rowErr := tx.importRow(user, category, row, &undo, &sum)
+		if rowErr != nil {
+			return ImportSummary{}, "", fmt.Errorf("line %d: %w", row.Line, rowErr)
+		}
+		if opts.StartLearning && id != 0 {
+			if startErr := tx.startImported(user, id, &undo); startErr != nil {
+				return ImportSummary{}, "", startErr
+			}
 		}
 	}
 	_, active, err := tx.StudyEntry(user, category.ID)
 	if err != nil {
 		return ImportSummary{}, "", err
 	}
-	if startLearning && !active {
+	if opts.Study && !active {
 		if addErr := tx.StudyAdd(user, category.ID, tx.now); addErr != nil {
 			return ImportSummary{}, "", addErr
 		}
@@ -162,27 +181,55 @@ func (tx *Tx) Import(user string, target ImportTarget, rows []ImportRow, startLe
 	return sum, undoID, err
 }
 
-func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *importUndo, sum *ImportSummary) error {
+func (tx *Tx) importRow(user string, category Category, row ImportRow, undo *importUndo, sum *ImportSummary) (int64, error) {
 	fields, err := CleanWord(row.Fields)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	dups, err := tx.ownDuplicates(user, category.Lang, fields.Term)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if len(dups) > 0 && row.Rule != RuleAdd {
-		return tx.importDuplicate(closestDuplicate(dups, fields), category, fields, row.Rule, undo, sum)
+		existing := closestDuplicate(dups, fields)
+		if err = tx.importDuplicate(existing, category, fields, row.Rule, undo, sum); err != nil || row.Rule == RuleSkip {
+			return 0, err
+		}
+		return existing.ID, nil
 	}
 	id, err := tx.insertWord(&user, category.Lang, fields)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if _, err = tx.insertLink(id, category.ID); err != nil {
-		return err
+		return 0, err
 	}
 	undo.Created = append(undo.Created, id)
 	sum.Added++
+	return id, nil
+}
+
+func (tx *Tx) startImported(user string, wordID int64, undo *importUndo) error {
+	c, err := tx.Card(user, wordID, srs.Forward)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	var prev *Card
+	if err == nil && c.DeletedAt == nil {
+		if c.State != srs.StateQueued && c.State != srs.StatePaused || c.State == srs.StateQueued && c.Priority > 0 {
+			return nil
+		}
+		prev = &c
+	}
+	next := Card{WordID: wordID, Direction: srs.Forward, Ease: srs.EaseStart}
+	if prev != nil {
+		next = *prev
+	}
+	next.State, next.Priority = srs.StateQueued, tx.now
+	if putErr := tx.PutCard(user, next); putErr != nil {
+		return putErr
+	}
+	undo.Started = append(undo.Started, startedCard{WordID: wordID, Previous: prev})
 	return nil
 }
 
@@ -249,6 +296,9 @@ func (tx *Tx) undoImport(user string, payload json.RawMessage) error {
 	if err := json.Unmarshal(payload, &undo); err != nil {
 		return fmt.Errorf("decode import undo: %w", err)
 	}
+	if err := tx.undoStarted(user, undo); err != nil {
+		return err
+	}
 	for _, prev := range slices.Backward(undo.Previous) {
 		if _, err := tx.exec(`UPDATE words SET transcription = ?, translation = ?, examples = ?, edited = ?, updated_at = ?,
 			rev = ? WHERE id = ? AND deleted_at IS NULL AND rev IN (?, ?)`, prev.Transcription, prev.Translation,
@@ -292,4 +342,28 @@ func (s *Store) Category(ctx context.Context, user string, id int64) (Category, 
 		return err
 	})
 	return c, err
+}
+
+func (tx *Tx) undoStarted(user string, undo importUndo) error {
+	for _, started := range undo.Started {
+		c, err := tx.Card(user, started.WordID, srs.Forward)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if c.DeletedAt != nil || c.Rev != undo.Rev {
+			continue
+		}
+		if started.Previous == nil {
+			err = tx.DeleteCard(user, started.WordID, srs.Forward)
+		} else {
+			err = tx.PutCard(user, *started.Previous)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
