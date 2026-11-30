@@ -459,7 +459,7 @@ test('words added past the daily goal stay after a reload', async ({page}, info)
     await removeCategory(page, id);
 });
 
-test('the count of reviewed words stays after leaving the review screen', async ({page}, info) => {
+test('the count of reviewed words follows Undo and stays after leaving the review screen', async ({page}, info) => {
     // arrange
     await signIn(page, 'erin');
     const terms = ['πρωί', 'βράδυ'].map((term) => `${term} ${info.project.name}`);
@@ -481,15 +481,19 @@ test('the count of reviewed words stays after leaving the review screen', async 
     await expect(page.getByTestId('card')).toBeVisible();
     const count = async () => Number(/(\d+) words? reviewed/.exec(await page.getByTestId('study-count').innerText())?.[1]);
     const before = await count();
+
+    // act & assert
     await page.getByTestId('card-reveal').click();
     await page.getByTestId('answer-got').click();
-    await expect(page.getByTestId('study-count')).toContainText(`${before + 1} `);
-
-    // act
+    await expect(page.getByTestId('study-count')).toHaveText(new RegExp(`^${before + 1} words? reviewed$`));
+    await settled(page);
+    await page.getByTestId('study-undo').click();
+    await expect(page.getByTestId('study-count')).toHaveText(new RegExp(`^${before} words? reviewed$`));
+    await page.getByTestId('card-reveal').click();
+    await page.getByTestId('answer-got').click();
+    await expect(page.getByTestId('study-count')).toHaveText(new RegExp(`^${before + 1} words? reviewed$`));
     await page.getByTestId('study-back').click();
     await page.getByTestId('main-review').click();
-
-    // assert
     await expect(page.getByTestId('card')).toBeVisible();
     expect(await count()).toBe(before + 1);
     await removeCategory(page, id);
