@@ -191,9 +191,10 @@ screens by these numbers.
 - Daily goal reached: 🎯, "Nice job!", "Today you've learned N new words"; Add
   more new words and Review words. Add more new words opens a sheet with a
   stepper (5 at the start, at least 1), Cancel and Continue. Continue lets that
-  many more new words in, in Learn new and in Mixed mode, while the study
-  screen is open. The bar over the card then has a step for each of them too:
-  10 learned plus 4 added is 14 steps, 10 of them filled.
+  many more new words in, in Learn new and in Mixed mode, until the day ends at
+  4:00; the device keeps the raised goal (`recall.study.added`), so it stays
+  after the app is closed. The bar over the card then has a step for each of
+  them too: 10 learned plus 4 added is 14 steps, 10 of them filled.
 - The bar of new words has one step per word of the goal and the added words. A
   step is a dash while a word gets at least 9px of the bar, a 4px dot while it
   gets at least 6px, and below that the steps turn into one line filled by

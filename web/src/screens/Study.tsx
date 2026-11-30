@@ -24,6 +24,7 @@ import { useNavigate, useParams } from 'react-router';
 import { imageURL, mutate, undoOf, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
+import { addedLimit, saveAddedLimit } from '../learn/added';
 import { newAction, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
 import { allowedNewWords, dueCards, dueWordCount, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, whenText } from '../learn/queue';
@@ -97,7 +98,7 @@ export class Deck {
   shown = 0;
   reviewed = 0;
   sinceNew = 0;
-  limit = 0;
+  limit = addedLimit();
   answered = new Set<string>();
   later = new Set<number>();
   again: { item: Item; at: number }[] = [];
@@ -605,6 +606,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
         onClose={() => setAddMore(false)}
         onContinue={(count) => {
           deck.limit = learned + count;
+          saveAddedLimit(deck.limit);
           setAddMore(false);
           advance();
         }}

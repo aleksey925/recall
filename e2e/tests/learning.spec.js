@@ -429,3 +429,32 @@ test('auto-pronounce speaks a word once per card, the first card too', async ({p
     await page.getByTestId('study-pronounce').click();
     await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('words added past the daily goal stay after a reload', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'erin');
+    const words = Array.from({length: 7}, (_, i) => [`στόχος${i} ${info.project.name}`, `цель${i}`]);
+    const id = await seedCategory(page, `Goal ${info.project.name}`, words);
+    await patchSettings(page, {daily_goal: 5});
+    await page.reload();
+    await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
+    await page.getByTestId('main-learn').click();
+    await expect(page.getByTestId('card').or(page.getByTestId('add-more'))).toBeVisible();
+    while (await page.getByTestId('card').isVisible()) {
+        const step = await page.getByTestId('card').getAttribute('data-step');
+        await page.getByTestId('answer-got').click();
+        await expect(page.locator(`[data-testid=card][data-step="${step}"]`)).toHaveCount(0);
+        await expect(page.getByTestId('card').or(page.getByTestId('add-more'))).toBeVisible();
+    }
+    await addMoreWords(page);
+    await expect(page.getByTestId('card')).toBeVisible();
+
+    // act
+    await page.reload();
+
+    // assert
+    await expect(page.getByTestId('card')).toBeVisible();
+    await expect(page.getByTestId('add-more')).toHaveCount(0);
+    await patchSettings(page, {daily_goal: 10});
+    await removeCategory(page, id);
+});
