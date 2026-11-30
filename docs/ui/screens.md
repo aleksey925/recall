@@ -137,11 +137,11 @@ screens by these numbers.
 - Settings of the device change at once, also without a network, and reach the
   server later: Show new words first in, Daily goal, Show transcription, Speech
   rate and the speaker on the study screen
-  ([ADR 16](../adr/0016-settings-of-the-device-change-without-a-network.md)). I
-  speak, Review mode and Interval to become "Mastered" change how the server
-  works, so they need a network: without one they are inactive, and the screen
-  shows "I speak, Review mode and Interval to become “Mastered” need a
-  network." The theme stays on the device only.
+  ([ADR 3](../adr/0003-offline-first-client.md)). I speak, Review mode and
+  Interval to become "Mastered" change how the server works, so they need a
+  network: without one they are inactive, and the screen shows "I speak, Review
+  mode and Interval to become “Mastered” need a network." The theme stays on
+  the device only.
 
 ## Study (03-07, 25, 26)
 

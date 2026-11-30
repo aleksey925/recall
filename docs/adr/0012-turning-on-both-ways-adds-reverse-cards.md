@@ -19,9 +19,10 @@ that is weeks away. The person turned the mode on and expects to see it work.
   or was just missed, and that answer comes within the day.
 - `mastered` and `known` words get no reverse card: a learned word stays
   learned, whatever direction it was learned in.
-- The rules in `internal/srs` and `web/src/srs` do not change. Settings are
-  saved only online, and the device gets the new cards with the changes of the
-  save.
+- The rules in `internal/srs` and `web/src/srs` do not change.
+  `review_both_ways` is saved only online
+  ([ADR 3](0003-offline-first-client.md)), and the device gets the new cards
+  with the changes of the save.
 
 ## Rejected options
 
