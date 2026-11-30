@@ -1,4 +1,4 @@
-import type { Action, Card, Category, LocalSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
+import type { Action, Card, Category, DeviceSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { cardKey, isDeleted } from '../api/types';
 
 import type { Change, Progress } from '../srs/apply';
@@ -36,7 +36,7 @@ export class LocalCopy {
   private baseCards = new Map<string, Card>();
   private baseStudy = new Map<number, StudyEntry>();
   private serverSettings: Settings = defaultSettings;
-  private unsent: Partial<LocalSettings> = {};
+  private unsent: Partial<DeviceSettings> = {};
   private listeners = new Set<Listener>();
   private readonly history = new Map<string, Change>();
   private current: LocalState;
@@ -68,7 +68,7 @@ export class LocalCopy {
 
   getState = (): LocalState => this.current;
 
-  get unsentSettings(): Partial<LocalSettings> {
+  get unsentSettings(): Partial<DeviceSettings> {
     return this.unsent;
   }
 
@@ -122,14 +122,14 @@ export class LocalCopy {
     this.changed();
   }
 
-  changeSettings(patch: Partial<LocalSettings>): void {
+  changeSettings(patch: Partial<DeviceSettings>): void {
     this.unsent = { ...this.unsent, ...patch };
     this.mergeSettings();
     this.changed();
   }
 
-  settingsSent(sent: Partial<LocalSettings>): void {
-    this.unsent = Object.fromEntries(Object.entries(this.unsent).filter(([key, v]) => sent[key as keyof LocalSettings] !== v));
+  settingsSent(sent: Partial<DeviceSettings>): void {
+    this.unsent = Object.fromEntries(Object.entries(this.unsent).filter(([key, v]) => sent[key as keyof DeviceSettings] !== v));
     this.mergeSettings();
     this.changed();
   }

@@ -14,7 +14,7 @@ export interface Settings {
   rev: number;
 }
 
-export type LocalSettings = Pick<Settings, 'new_side_first' | 'daily_goal' | 'show_transcription' | 'auto_pronounce' | 'speech_rate'>;
+export type DeviceSettings = Pick<Settings, 'new_side_first' | 'daily_goal' | 'show_transcription' | 'auto_pronounce' | 'speech_rate'>;
 
 export interface Category {
   id: number;

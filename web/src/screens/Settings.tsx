@@ -1,7 +1,7 @@
 import { Check } from '@phosphor-icons/react';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 
-import type { LocalSettings, Settings as SettingsData } from '../api/types';
+import type { DeviceSettings, Settings as SettingsData } from '../api/types';
 import { mutate } from '../api/vocab';
 import { langName } from '../langs';
 import { useLocal, useOnline, useSession, useSettings } from '../offline/hooks';
@@ -72,7 +72,7 @@ export function Settings() {
       toast(errorText(err));
     }
   };
-  const saveLocal = (patch: Partial<LocalSettings>) => {
+  const saveLocal = (patch: Partial<DeviceSettings>) => {
     setOpen(null);
     void session.sync.changeSettings(patch);
   };

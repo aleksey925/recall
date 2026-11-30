@@ -131,6 +131,9 @@ screens by these numbers.
   pairs; the categories of the old one stay.
 - Users who existed before the setting got Russian
   ([ADR 15](../adr/0015-the-users-language-picks-the-built-in-categories.md)).
+
+## Settings (13)
+
 - Settings of the device change at once, also without a network, and reach the
   server later: Show new words first in, Daily goal, Show transcription, Speech
   rate and the speaker on the study screen

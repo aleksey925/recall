@@ -87,6 +87,7 @@ test('settings of the device change without a network and reach the server when 
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(page.getByTestId('settings-native')).toBeDisabled();
+    await expect(page.getByTestId('settings-theme')).toBeEnabled();
 
     // act
     await page.getByTestId('settings-goal').click();
@@ -98,7 +99,6 @@ test('settings of the device change without a network and reach the server when 
     // assert
     await expect.poll(async () => (await serverSettings(page)).daily_goal, {timeout: 15_000}).toBe(15);
     await expect(page.getByTestId('settings-native')).toBeEnabled();
-    await expect(page.getByTestId('settings-theme')).toBeEnabled();
     await patchSettings(page, {daily_goal: 10});
 });
 

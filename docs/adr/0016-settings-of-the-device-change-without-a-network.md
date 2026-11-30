@@ -50,3 +50,5 @@ and `mastered_days` are rules of the server scheduler.
 - When two devices change one setting, the one that sends last wins, not the
   one that changed it last.
 - A new layout of the local copy drops `meta`, and with it unsent settings.
+- Signing out deletes the copy with unsent settings and asks only about unsent
+  answers: a lost setting is easy to set again.

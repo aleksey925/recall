@@ -94,8 +94,8 @@ One kind of knowledge per place:
 Before changing a part, read its doc:
 
 - the list of screens and routes, the screen top, the tab titles, icons, your
-  language at the first start and in Settings, the study screen:
-  [screens](docs/ui/screens.md)
+  language at the first start and in Settings, which settings work offline, the
+  study screen: [screens](docs/ui/screens.md)
 - the vocabulary, category, category sheet, language sheet and category icons,
   Choose categories, category and word actions, word form screens, AI fill-in:
   [vocabulary](docs/ui/vocabulary.md)

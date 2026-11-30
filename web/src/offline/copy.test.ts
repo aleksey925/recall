@@ -153,6 +153,19 @@ describe('LocalCopy', () => {
     expect(copy.state.settings).toEqual({ ...pulled, auto_pronounce: true });
   });
 
+  test('unsent settings read from the device stay on top of the stored server settings', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    const unsent = { daily_goal: 15 };
+
+    // act
+    copy.load({ rev: 1, settings, unsentSettings: unsent, categories: [], words: [], study: [], cards: [], queue: [] });
+
+    // assert
+    expect(copy.state.settings).toEqual({ ...settings, ...unsent });
+    expect(copy.unsentSettings).toEqual(unsent);
+  });
+
   test('a sent setting leaves the unsent ones, a change made while it was on its way stays', () => {
     // arrange
     const copy = new LocalCopy(bumpReps);

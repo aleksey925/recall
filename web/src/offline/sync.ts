@@ -1,5 +1,5 @@
 import { ApiError, getSnapshot, NetworkError, requestJSON, withFreshCsrf } from '../api/client';
-import type { Action, LocalSettings, Snapshot } from '../api/types';
+import type { Action, DeviceSettings, Snapshot } from '../api/types';
 
 import type { LocalCopy } from './copy';
 import { addToQueue, applySnapshot, type CopyDB, readAll, removeFromQueue, saveUnsentSettings } from './db';
@@ -104,7 +104,7 @@ export class Sync {
     this.sendTimer = setTimeout(() => void this.run(), sendDelay);
   }
 
-  async changeSettings(patch: Partial<LocalSettings>): Promise<void> {
+  async changeSettings(patch: Partial<DeviceSettings>): Promise<void> {
     this.copy.changeSettings(patch);
     await saveUnsentSettings(this.db, this.copy.unsentSettings);
     this.announce();

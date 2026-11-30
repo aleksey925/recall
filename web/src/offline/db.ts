@@ -1,6 +1,6 @@
 import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openDB, type StoreNames } from 'idb';
 
-import type { Action, Card, Category, LocalSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
+import type { Action, Card, Category, DeviceSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { isDeleted } from '../api/types';
 
 const schemaVersion = 3;
@@ -25,7 +25,7 @@ type CardStore = IDBPObjectStore<CopySchema, ArrayLike<StoreNames<CopySchema>>, 
 export interface StoredRows {
   rev: number | null;
   settings: Settings | null;
-  unsentSettings: Partial<LocalSettings>;
+  unsentSettings: Partial<DeviceSettings>;
   categories: Category[];
   words: Word[];
   study: StudyEntry[];
@@ -82,7 +82,7 @@ export async function readAll(db: CopyDB): Promise<StoredRows> {
   return {
     rev: typeof rev === 'number' ? rev : null,
     settings: settings ?? null,
-    unsentSettings: (unsent ?? {}) as Partial<LocalSettings>,
+    unsentSettings: (unsent ?? {}) as Partial<DeviceSettings>,
     categories,
     words,
     study,
@@ -165,7 +165,7 @@ export async function removeFromQueue(db: CopyDB, ids: readonly string[]): Promi
   await tx.done;
 }
 
-export async function saveUnsentSettings(db: CopyDB, unsent: Partial<LocalSettings>): Promise<void> {
+export async function saveUnsentSettings(db: CopyDB, unsent: Partial<DeviceSettings>): Promise<void> {
   await setMeta(db, unsentSettingsKey, unsent);
 }
 

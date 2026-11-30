@@ -150,14 +150,16 @@ with or without a network. The copy is made the first time you sign in.
 - With no network you can learn, review, search and look through the
   vocabulary. Answers wait on the device and go to the server when the network
   is back; the main screen shows how many are waiting.
-- Adding, changing or deleting words and categories, import, export, settings
-  (except the theme) and signing in or out need a network. Those buttons stay
-  visible but do not work offline.
+- Most settings and the speaker on the study screen change at once, also with
+  no network, and go to the server when the network is back.
+- Adding, changing or deleting words and categories, import, export, the
+  settings I speak, Review mode and Interval to become "Mastered", and signing
+  in or out need a network. Those buttons stay visible but do not work offline.
 - Offline needs HTTPS, or `localhost` / `127.0.0.1` on your computer: browsers
   run the code that keeps the app on the device only there. Over plain http
   from another address Recall works only with a network, and Menu says so.
 - Signing out deletes the copy. If answers are still waiting, Recall asks
-  first.
+  first; settings that are still waiting are lost without a question.
 
 ## Import and export
 
