@@ -60,18 +60,20 @@ and the keyboard. The code is in `web/src/shell/`.
 - On a touch screen a screen opened slides in from the right and fades in, and
   one gone back to slides in from the left, 300 ms. Tabs, a replaced address
   and a sheet opening or closing move nothing. A back the browser takes moves
-  nothing outside an app from the home screen: Safari draws its own swipe.
+  nothing outside an app from the home screen: Safari draws its own swipe
+  ([quirks](../quirks.md#ios-and-safari)).
 - A pushed screen starts at the top; a screen gone back to gets its scroll
   back.
 - The kind of a move comes from the router (`router.state.historyAction`), not
-  from `useNavigationType`: inside a `<Routes>` given a location, as the
-  screens are, it always says POP, and every move in an app from the home
-  screen went back.
+  from `useNavigationType`, which always says POP inside a `<Routes>` given a
+  location, as the screens are ([quirks](../quirks.md#react-router)): every
+  move in an app from the home screen went back.
 
 ## Swipe back
 
 - Only in an app opened from an iPhone's home screen: Safari in a tab and
-  Android have their own back gesture, and both would go back.
+  Android have their own back gesture ([quirks](../quirks.md#ios-and-safari)),
+  and both would go back.
 - A finger from the left 24 px drags the screen. The direction is decided in
   the first 6 px: up or down is the page scroll. Let go past 35% of the width
   or with a flick, it goes back; otherwise it slides back into place.
@@ -88,10 +90,10 @@ and the keyboard. The code is in `web/src/shell/`.
   place, so a tab screen is always first: a browser's or Android's back from it
   has nowhere to go inside the app. A tap on the current tab scrolls it to the
   top.
-- Inside a nested `<Routes>` `useNavigate` returns once the URL is set, not
-  when the history has moved, so two quick `navigate(-1)` lost one in WebKit.
-  Steps through the history that must follow each other use `go` from
-  `shell/nav.ts`, which waits.
+- Inside a nested `<Routes>` `useNavigate` does not wait for the history to
+  move, so two quick `navigate(-1)` lost one in WebKit
+  ([quirks](../quirks.md#react-router)). Steps through the history that must
+  follow each other use `go` from `shell/nav.ts`, which waits.
 
 ## Study card
 
@@ -100,14 +102,15 @@ and the keyboard. The code is in `web/src/shell/`.
   ([screens](screens.md#study-03-07-25-26)).
 - A button fills green (Got it) or red (Missed it / Show again) as soon as it
   is touched. The fill goes out 120 ms after the finger lifts: iOS drops
-  `:active` before the tap arrives, and the answer keeps the fill on from the
-  tap, so the button does not blink. From an answer until the next card has
-  grown in, a touched button does not fill, as the tap is ignored then. 80 ms
-  after the tap the card flies toward the side of the button (Got it left,
-  Missed it right), speeding up and turning 12° around its bottom center, in
-  160 ms. When it is gone, the next card grows from 0.83 around its center and
-  fades in, in 370 ms. The answer is recorded and the counter changes when the
-  next card appears; leaving the screen during the flight still records it.
+  `:active` before the tap arrives ([quirks](../quirks.md#ios-and-safari)), and
+  the answer keeps the fill on from the tap, so the button does not blink. From
+  an answer until the next card has grown in, a touched button does not fill,
+  as the tap is ignored then. 80 ms after the tap the card flies toward the
+  side of the button (Got it left, Missed it right), speeding up and turning
+  12° around its bottom center, in 160 ms. When it is gone, the next card grows
+  from 0.83 around its center and fades in, in 370 ms. The answer is recorded
+  and the counter changes when the next card appears; leaving the screen during
+  the flight still records it.
 - Undo takes the current card away at once, and the previous one comes in as a
   next card does.
 - The flying card is a copy of the card (`web/src/screens/cardMotion.ts`), as
@@ -127,8 +130,9 @@ and the keyboard. The code is in `web/src/shell/`.
 
 - A pressed row fills with `pressed` across the whole row, and a tab or a
   button dims. The press shows 60 ms after the finger lands, so a finger that
-  only starts a scroll leaves no flash. iOS draws `:active` only when the
-  document has a `touchstart` listener, so `main.tsx` adds an empty one.
+  only starts a scroll leaves no flash. iOS draws `:active` only with a
+  `touchstart` listener ([quirks](../quirks.md#ios-and-safari)), so `main.tsx`
+  adds an empty one.
 - A long press on a link or a button shows no Safari menu and selects no text;
   the text of words and examples can still be selected. A word row selects no
   text either. Neither a double tap nor a pinch zooms
@@ -150,13 +154,13 @@ and the keyboard. The code is in `web/src/shell/`.
   Search fields show a Search key, and a language code takes no capital letter.
 - A tap that opens a field to type in leaves the focus in it, with the keyboard
   open. iOS opens the keyboard only for a focus made inside the tap, and drops
-  it when the focused field leaves the page; a hidden field focused from the
-  tap did not open it in the app from the home screen either. So Vocabulary and
-  Search share one search field (`VocabularyLayout`): a tap on it opens the
-  keyboard, then the screen under it turns into the search with no screen move,
-  and the field keeps the focus. Typing into it opens the search too; the close
-  button goes back with no screen move either, empties the field and takes the
-  focus away.
+  it when the field leaves the page; a hidden field focused from the tap does
+  not help ([quirks](../quirks.md#ios-and-safari)). So Vocabulary and Search
+  share one search field (`VocabularyLayout`): a tap on it opens the keyboard,
+  then the screen under it turns into the search with no screen move, and the
+  field keeps the focus. Typing into it opens the search too; the close button
+  goes back with no screen move either, empties the field and takes the focus
+  away.
 - A sheet stands on the on-screen keyboard instead of under it.
   `shell/keyboard.ts` follows `visualViewport` and sets `--keyboard`, the
   height the keyboard covers, and `--keyboard-top`, how far the browser

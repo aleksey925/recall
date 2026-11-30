@@ -54,7 +54,7 @@ label of a field and was dropped.
 
 - A change of language adds categories and never removes any: the old copies
   stay, as a deleted file's copies stay
-  ([ADR 9](0009-built-in-categories-are-copied-to-everyone.md)).
+  ([ADR 9](0009-each-user-gets-an-own-copy-of-the-built-in-categories.md)).
 - `LIBRARY_DIR` files at the old depth (`<language>/<name>.csv`) are skipped.
 - A user who speaks a language with no built-in pairs starts with an empty
   vocabulary.

@@ -30,7 +30,8 @@ web/                     React + Mantine; web/src/srs/ - the same rules in TS
 e2e/                     Playwright against the built binary
 skills/recall-import/    agent skill (Agent Skills format) that writes a Recall import file
 docs/ui/                 how each screen looks and behaves
-docs/adr/                decisions, with the options turned down
+docs/adr/                decisions, with the rejected options
+docs/quirks.md           facts about iOS, Safari and libraries, found by hitting them
 ```
 
 ## Rules
@@ -87,9 +88,11 @@ One kind of knowledge per place:
 
 - `docs/ui/` - how a screen looks and behaves. Kept current: a change in
   behavior updates its doc in the same change.
-- `docs/adr/` - one decision per file, with the options turned down. An ADR is
-  not rewritten: a new decision is a new file, and the old one's status names
-  the file that replaced it.
+- `docs/adr/` - one decision per file, with the rejected options. An ADR always
+  states the current decision: a change edits it in place, and the old decision
+  goes to the rejected options. Git keeps the history.
+- `docs/quirks.md` - facts about iOS, Safari and libraries, found by hitting
+  them.
 
 Before changing a part, read its doc:
 
@@ -103,6 +106,8 @@ Before changing a part, read its doc:
   history, the study card motion, toasts, the pressed state:
   [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)
+- a strange iOS, Safari or React Router behavior:
+  [`docs/quirks.md`](docs/quirks.md)
 - how to install and configure the server: [README](README.md)
 
 ## Commands

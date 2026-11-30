@@ -20,7 +20,7 @@ None of it is needed to learn words.
   one.
 - The snapshot and its delta carry only the user's own rows.
 - Ready categories for everyone come from the library, as own copies
-  ([ADR 9](0009-built-in-categories-are-copied-to-everyone.md)).
+  ([ADR 9](0009-each-user-gets-an-own-copy-of-the-built-in-categories.md)).
 
 ## Rejected options
 

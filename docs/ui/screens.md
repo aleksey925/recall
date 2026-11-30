@@ -70,9 +70,9 @@ screens by these numbers.
   stands at the top edge of the safe area, and a sheet that reaches the top
   turned it gray. The content starts below the strip. In an app from the home
   screen the safe area on top is 0, and WebKit skips a fixed box 10px high or
-  less when it picks that color, so the strip box is 8px taller with that part
-  unpainted (`background-clip: content-box`) and lets taps through. Checked on
-  an iPhone.
+  less when it picks that color ([quirks](../quirks.md#ios-and-safari)), so the
+  strip box is 8px taller with that part unpainted
+  (`background-clip: content-box`) and lets taps through.
 - The tab bar is 55px high plus the bottom safe area (at least 6px, so the
   labels are not cut where there is no safe area; `--tab-bar` in
   `web/src/global.css`, also used by the toast, the floating button and the
