@@ -22,8 +22,10 @@ deck when a word is edited from a card.
 
 ## Rejected options
 
-- Full screens that slide up: the screen under is gone, so a pull down shows
-  nothing under the sheet, and Study still loses its deck.
+- Full screens in their own layout (tried): they replaced the screen under
+  them, so they could not be pulled down, and Study lost its deck when a word
+  was edited from a card. Sliding them up would not help: the screen under is
+  gone, so a pull down shows nothing under the sheet.
 - A sheet as a state of the screen that opens it, with no address: the browser
   back would leave the screen instead of closing the sheet, and a sheet opened
   from two places would be built twice.

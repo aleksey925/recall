@@ -16,6 +16,8 @@ here.
 - iOS drops `:active` before the tap arrives. [Touch](ui/touch.md#study-card)
 - iOS draws `:active` only when the document has a `touchstart` listener.
   [Touch](ui/touch.md#pressed-state)
+- iOS starts speech only inside a gesture, and counts a `click` as one.
+  [Screens](ui/screens.md#study-03-07-25-26)
 - iOS opens the keyboard only for a focus made inside the tap, and drops it
   when the focused field leaves the page; a hidden field focused from the tap
   did not open it in the app from the home screen either.

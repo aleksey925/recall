@@ -8,9 +8,9 @@ Recall knew only the language of a word, set on its category. The language of
 the translations was known to nobody: the built-in categories were Greek with
 Russian translations and went to everyone, and the AI guessed the translation
 language from the user's words, so the Greek rules in Russian letters
-([ADR 13](0013-greek-transcription-in-russian-letters.md)) worked only when the
-model guessed right. An earlier "native language" setting changed only the
-label of a field and was dropped.
+([ADR 13](0013-greek-transcription.md)) worked only when the model guessed
+right. An earlier "native language" setting changed only the label of a field
+and was dropped.
 
 ## Decision
 
@@ -42,8 +42,11 @@ label of a field and was dropped.
   through English): two languages on every category, pairs instead of languages
   in Vocabulary and Choose categories, duplicates searched by pair. It can be
   added later on top of this one, with the user's language as the default.
-- Keep guessing the language from the user's words: the library cannot be
-  picked by pair, and the pair rules of the AI depend on a guess.
+- Keep guessing the language from the user's words (tried): the Greek rules
+  worked only when the model guessed right, the library cannot be picked by
+  pair, and the pair rules of the AI depend on a guess.
+- The same built-in categories for everyone (tried): they were Greek with
+  Russian translations and went to people of any language.
 - Our own list of language names: hundreds of names to keep, or a short list
   that leaves people out.
 - Rules files named `el-ru.md`: a code such as `pt-BR` has a hyphen of its own.
@@ -53,8 +56,7 @@ label of a field and was dropped.
 ## Consequences
 
 - A change of language adds categories and never removes any: the old copies
-  stay, as a deleted file's copies stay
-  ([ADR 9](0009-each-user-gets-an-own-copy-of-the-built-in-categories.md)).
+  stay, as a deleted file's copies stay ([ADR 9](0009-built-in-categories.md)).
 - `LIBRARY_DIR` files at the old depth (`<language>/<name>.csv`) are skipped.
 - A user who speaks a language with no built-in pairs starts with an empty
   vocabulary.

@@ -17,8 +17,7 @@ without rules of their own.
   an own copy of each template category given to them and its words, linked to
   the template (`categories.template_id`, `words.template_id`). Which templates
   a user is given is decided by their language, and the copies are also made
-  right when the language is saved
-  ([ADR 15](0015-the-users-language-picks-the-built-in-categories.md)). The
+  right when the language is saved ([ADR 15](0015-the-users-language.md)). The
   copy is an ordinary own category.
 - `library_given` records each template category and word given to a user, so a
   word or a category the user deleted or moved is never given again; deleted
@@ -34,6 +33,9 @@ without rules of their own.
 
 ## Rejected options
 
+- One shared copy of each built-in category, read-only for everyone (tried): to
+  add a word to Animals a person made a copy of the category, and then had two
+  "Animals" in the list, with different rules for each.
 - Copy a category on its first change: every write needs a "copy first" step,
   the word ids change under queued answers, and the category changes its kind
   on its own.
@@ -47,5 +49,7 @@ without rules of their own.
 - Words of the library are stored once per user; for a few users this is small.
 - A file renamed or removed on the server stays as a template: people keep
   their copy, and a new user of its translation language still gets it.
+- A CSV row finds its word by `Norm(term)`: a term spelled so that its `Norm`
+  changes is a new word, and the old one stays.
 - Undo of an import gives a word back the `edited` value it had before the
   import.

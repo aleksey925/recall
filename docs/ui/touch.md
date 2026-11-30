@@ -46,10 +46,11 @@ and the keyboard. The code is in `web/src/shell/`.
 ## Screens that are sheets
 
 - Choose categories (02), the word form (10, 14, 28) and import (20, 21, 23)
-  are sheets over the screen they were opened from. They keep their own
-  address. The screen under them stays mounted with its state and scroll: Study
-  keeps its deck while a word is edited. Opened by its address, such a sheet
-  lies over `/` (Choose) or `/vocabulary` (the rest).
+  are sheets over the screen they were opened from
+  ([ADR 5](../adr/0005-form-screens.md)). They keep their own address. The
+  screen under them stays mounted with its state and scroll: Study keeps its
+  deck while a word is edited. Opened by its address, such a sheet lies over
+  `/` (Choose) or `/vocabulary` (the rest).
 - Closing it (✕, a pull down, Escape, the browser back) slides it down, and the
   screen under it is already there.
 - A pull down or Escape calls the screen's own close: the word form asks
@@ -80,9 +81,24 @@ and the keyboard. The code is in `web/src/shell/`.
 - The swipe does what the screen's back button does (`useSwipeAction`). A
   screen with no back button, such as a tab screen, has no swipe. It never
   starts over a sheet or a dialog.
-- The screen leaves as a copy of itself, laid over the screen gone back to,
-  which slides in from the left on the copy's clock, as iOS moves both. See
-  [ADR 4](../adr/0004-a-swiped-screen-leaves-as-a-copy.md).
+- The screen leaves as a copy of itself. A phone's own back moves both screens
+  at once: the one on top slides off while the one under it slides in from the
+  left. The router puts the screen gone back to into the same `main`, so the
+  screen that was dragged is gone the moment the address changes.
+- A swipe let go makes a copy of `main`, lays it on a layer as large as the
+  screen with the page's ground, above the page and under the tab bar, and
+  slides the layer off. The copy takes no touch and carries no test id.
+- One frame later the app goes back. The screen gone back to starts where it
+  would stand under the copy and moves on the copy's clock and curve, so both
+  end together.
+- The real `main` is hidden until the next screen enters, three seconds at
+  most.
+- Not View Transitions: the pictures are drawn above every fixed bar, so the
+  tab bar would slide off with the page, and not every browser has them. Not
+  sliding the dragged screen off first and going back after: the screen is
+  empty while the next one is drawn, and then it snaps in. Not keeping the
+  previous screen mounted under every screen: twice the work on every screen
+  for one gesture.
 
 ## Tabs and history
 
@@ -113,10 +129,9 @@ and the keyboard. The code is in `web/src/shell/`.
   the flight still records it.
 - Undo takes the current card away at once, and the previous one comes in as a
   next card does.
-- The flying card is a copy of the card (`web/src/screens/cardMotion.ts`), as
-  in [ADR 4](../adr/0004-a-swiped-screen-leaves-as-a-copy.md), so the next card
-  can take its place while it flies. Answers and Undo are ignored while a card
-  moves.
+- The flying card is a copy of the card (`web/src/screens/cardMotion.ts`), as a
+  swiped screen is ([swipe back](#swipe-back)), so the next card can take its
+  place while it flies. Answers and Undo are ignored while a card moves.
 - The review bar grows to its new length in 300 ms. With reduced motion every
   move of the card is a 150 ms cross-fade.
 

@@ -47,6 +47,8 @@ that look wrong; each fix is made by hand.
 
 ## Rejected options
 
+- A script that turns Greek letters into Russian ones (tried): it got
+  diphthongs and exceptions wrong.
 - θ = т, δ = д, as in Russian names: these are other sounds.
 - Latin "th" for θ and δ: Latin letters inside Russian text, and θ and δ look
   the same.

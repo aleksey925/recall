@@ -29,6 +29,7 @@ testdata/                shared Go and TS fixtures: srs.json, actions.json,
 web/                     React + Mantine; web/src/srs/ - the same rules in TS
 e2e/                     Playwright against the built binary
 skills/recall-import/    agent skill (Agent Skills format) that writes a Recall import file
+docs/design/             how each part works and the rules it keeps
 docs/ui/                 how each screen looks and behaves
 docs/adr/                decisions, with the rejected options
 docs/quirks.md           facts about iOS, Safari and libraries, found by hitting them
@@ -46,69 +47,95 @@ the link names.
   `assert` markers in tests. A reason that must survive goes into the doc it
   belongs to.
 - All database queries go through `store`. SQL in handlers is forbidden.
+  [storage](docs/design/storage.md)
 - The user name comes only from the session and is passed as the first argument
   to every `store` method. Someone else's object answers 404, like a missing
-  one.
+  one. [ADR 10](docs/adr/0010-sharing-categories.md)
 - Reviews are scheduled the same way in Go (`internal/srs`) and TS
   (`web/src/srs`); both sides are checked with the fixtures `testdata/srs.json`
   and `testdata/actions.json`. If you changed a rule in one language, change it
   in the other and regenerate the fixtures (`go test ./internal/srs -update`).
-  [ADR 2](docs/adr/0002-review-steps.md)
+  [ADR 2](docs/adr/0002-review-schedule.md)
 - A Greek word with a Russian translation has its transcription in Russian
   letters by fixed rules (θ = ф, δ = з); with another translation language it
   is the usual one (IPA). In the library it is written by hand, never by a
   script; the AI prompt holds the same rules in
   `internal/assist/rules/el/ru.md`, and the import skill a copy of that file in
   `skills/recall-import/references/greek-russian.md`, checked by a test.
-  [ADR 13](docs/adr/0013-greek-transcription-in-russian-letters.md)
+  [ADR 13](docs/adr/0013-greek-transcription.md)
 - The import skill (`skills/recall-import`) writes a word the way the AI prompt
   (`internal/assist/prompt.md`) does, in the format `internal/csvio` exports. A
   change to either goes into the skill too.
 - The user's language (`native_lang`, "I speak") is the translation language:
   it picks the built-in categories, the AI translation and the pair rules of
   the AI. A language is any BCP 47 code; names come from the browser.
-  [ADR 15](docs/adr/0015-the-users-language-picks-the-built-in-categories.md)
+  [ADR 15](docs/adr/0015-the-users-language.md)
 - Colors only from the themes in `internal/theme/themes/` (`--recall-*`
   variables), hover only inside `@media (hover: hover)`. One column 430 px wide
-  on any screen, no breakpoints.
+  on any screen, no breakpoints. [frontend](docs/design/frontend.md#themes)
 - The person does not wait for the network: an answer on a card shows the next
   card at once, the request goes in the background. The server is the source of
-  truth. [ADR 3](docs/adr/0003-offline-first-client.md)
+  truth. [ADR 3](docs/adr/0003-offline-mode.md)
 - The built frontend is committed: a change in `web/` - then `make ui` and a
   commit of the result. Nothing is loaded from a CDN.
+  [frontend](docs/design/frontend.md#build)
 - Mantine is used only for the confirm dialog: `web/src/main.tsx` loads only
   the CSS of the parts a modal needs, so a new Mantine component needs its CSS
   imported there. An icon weight is a `weight="..."` literal in a `.tsx` file:
   `web/vite.icons.ts` drops every other Phosphor weight from the build.
+  [frontend](docs/design/frontend.md#build)
 - All docs and CLAUDE.md are written in English, plain and simple.
 
 ## Docs
 
 One kind of knowledge per place:
 
-- `docs/ui/` - how a screen looks and behaves. Kept current: a change in
-  behavior updates its doc in the same change.
-- `docs/adr/` - one decision per file, with the rejected options. An ADR always
-  states the current decision: a change edits it in place, and the old decision
-  goes to the rejected options. Git keeps the history.
+- `docs/design/` - how a part works and the rules it keeps, with the reasons.
+  Kept current: a change in behavior updates its doc in the same change.
+- `docs/ui/` - how a screen looks and behaves. Kept current the same way.
+- `docs/adr/` - one question per file: its current decision and the rejected
+  options. Write one only for a decision that is costly to reverse or shapes
+  more than one part; a smaller choice stays in the doc of its part, with what
+  was tried. First look for an ADR on the same question and edit it in place:
+  the old decision goes to the rejected options with the reason it was dropped.
+  So does any option that was built or tested, marked `(tried)`, with what the
+  trial showed. The file name names the question and never changes, and the
+  rule the ADR backs links to it. When the question is gone, delete the file.
+  Git keeps the history.
 - `docs/quirks.md` - facts about iOS, Safari and libraries, found by hitting
   them.
 
 Before changing a part, read its doc:
 
+- the build, themes, the startup, the local copy in IndexedDB, the action queue
+  and sync, unsent settings, the service worker, sign out, updates, the browser
+  tests: [frontend](docs/design/frontend.md)
+- routes, CSP, CSRF, the session cookie, login, API error codes, images, write
+  responses, `recall hash`: [server](docs/design/server.md)
+- SQLite pools, migrations, backups, `rev`, `Store.Tx`, deletion, undo,
+  cleanup, `min_rev`, the snapshot and its delta:
+  [storage](docs/design/storage.md)
+- the actions and when they are skipped, `/api/actions`, undo in a session:
+  [learning](docs/design/learning.md)
+- the search index, `Norm`, ranks, typos: [search](docs/design/search.md)
+- the import plan and apply, duplicates at write time, export:
+  [import](docs/design/import.md)
 - the list of screens and routes, the screen top, the tab titles, icons, your
   language at the first start and in Settings, which settings work offline, the
   study screen: [screens](docs/ui/screens.md)
 - the vocabulary, category, category sheet, language sheet and category icons,
-  Choose categories, category and word actions, word form screens, AI fill-in:
+  Choose categories, category and word actions, word form screens, AI fill-in,
+  the search screen, import and the shapes of a list it reads:
   [vocabulary](docs/ui/vocabulary.md)
 - sheets, the screens that are sheets, screen moves, swipe back, the tabs and
-  history, the study card motion, toasts, the pressed state:
+  history, the study card motion, toasts, the pressed state, the keyboard:
   [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)
 - a strange iOS, Safari or React Router behavior:
   [`docs/quirks.md`](docs/quirks.md)
-- how to install and configure the server: [README](README.md)
+- how to install and configure the server, the settings, built-in categories
+  and `LIBRARY_DIR`, the AI service, backups, the command line:
+  [README](README.md)
 
 ## Commands
 

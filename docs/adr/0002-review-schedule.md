@@ -46,9 +46,15 @@ seconds.
 
 ## Rejected options
 
-- FSRS with the default weights: a new word comes back in 2 to 4 days and a
-  forgotten one in a day, and its libraries in Go and TypeScript round
-  differently, so a device and the server would get different dates.
+- FSRS-5 with the default weights, in an own copy in Go and TypeScript (tried):
+  a new word came back in 2 to 4 days and a forgotten one in a day. The
+  libraries `go-fsrs` 3.3.1 and `ts-fsrs` 4.7.1 were checked first on 2171
+  answers: 953 intervals did not match, since they count the elapsed days
+  differently when a gap is not whole days and `ts-fsrs` rounds stability and
+  difficulty at every step, so a device and the server would get different
+  dates. A wrapper that aligns time to whole days still leaves a rounding
+  difference of 1.3e-4, and any library update can silently change the
+  intervals.
 - 5 days after Missed it, as the late steps: a forgotten word must come back
   the same day.
 - Steps and ease changes as settings: no one has asked to change them.

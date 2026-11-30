@@ -26,6 +26,10 @@ should be learned once: one progress, and an edit shows in both categories.
 
 ## Rejected options
 
+- One category per word, and a copy of the word for each other category
+  (tried): the two copies had their own progress. Learned in one category, the
+  word was New in the other, and with both categories chosen it was learned
+  twice. A copy also moved the progress away from the original.
 - One category per word, and progress shared by spelling: "bank" as a river
   bank and as money would share one progress, and the card key would change in
   the actions, the queue and the srs fixtures.

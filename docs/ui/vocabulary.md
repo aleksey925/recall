@@ -1,6 +1,6 @@
 # Vocabulary
 
-Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
+Screens 02, 08-11, 14-17, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 
 ## Vocabulary (08, 30)
 
@@ -16,9 +16,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   card per language, with the language name and "N categories" above it, also
   when there is one language.
 - A person sees only own categories; categories are not shared between people
-  ([ADR 10](../adr/0010-categories-are-not-shared.md)). The categories of the
-  library (README, Built-in categories) are own ones: each person has a copy of
-  them, the same as any category made by hand.
+  ([ADR 10](../adr/0010-sharing-categories.md)). The categories of the library
+  (README, Built-in categories) are own ones: each person has a copy of them,
+  the same as any category made by hand
+  ([ADR 9](../adr/0009-built-in-categories.md)).
 - Categories inside a card are in alphabetical order (the same as on screen
   02).
 - A row, 57px high: the category icon, the 22px mark in the 24px column of row
@@ -52,11 +53,13 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
   typed (a word of 4 letters or more also matches the start of a keyword), and
   the icons in groups, 6 in a row. A new category starts with `notebook`.
 - The icons are Twemoji (CC-BY 4.0, `web/src/icons/LICENSE`; the credit is in
-  Menu > About), the files in `web/src/icons/svg/`. The list with groups and
-  keywords is `internal/icons/icons.json`, read by Go and the frontend. The
-  server checks that an icon is known, and gives a category of the library the
-  icon whose keyword matches the earliest word of its name (Animals -
-  elephant), or none.
+  Menu > About), the files in `web/src/icons/svg/`. They replaced Fluent Emoji
+  Flat, as simpler and flatter. A yellow notebook, a bandage, a student and a
+  running shoe stand in place of icons that did not read on the dark tile. The
+  list with groups and keywords is `internal/icons/icons.json`, read by Go and
+  the frontend. The server checks that an icon is known, and gives a category
+  of the library the icon whose keyword matches the earliest word of its name
+  (Animals - elephant), or none.
 
 ## Language sheet
 
@@ -165,9 +168,10 @@ Screens 02, 08-11, 14, 15, 20, 21, 23, 28, 30-32 from [screens](screens.md).
 ## AI fill-in in the word form (10, 28)
 
 The buttons show only when the server has an AI service (`assist` in
-`/api/me`), on a new word and on an edit. Each is a 30px circle in `langChip`
-with a `langChipText` icon, in a 44px tap area. Without a network they are
-inactive.
+`/api/me`), on a new word and on an edit. The browser asks the server, and the
+server asks the model ([ADR 14](../adr/0014-ai-fill-in.md)). Each is a 30px
+circle in `langChip` with a `langChipText` icon, in a 44px tap area. Without a
+network they are inactive.
 
 - The main button, `CursorText`, sits at the right of the word field and is
   always there; it is inactive while both the word and the translation are
@@ -209,7 +213,7 @@ inactive.
   words to the AI service; the rules it gives the model are in
   `internal/assist/prompt.md` and, for a Greek word with a Russian translation,
   `internal/assist/rules/el/ru.md`; files in `AI_PROMPT_DIR` replace them
-  ([ADR 13](../adr/0013-greek-transcription-in-russian-letters.md)).
+  ([ADR 13](../adr/0013-greek-transcription.md)).
 
 ## Word actions (32)
 
@@ -222,7 +226,8 @@ inactive.
   Delete word. Edit, Copy, Remove and Delete need a network.
 - Copy to category… lists the categories of the word's language that do not
   hold it yet, with the sections and rows of Vocabulary; a tap copies at once,
-  the word goes there as the same word.
+  the word goes there as the same word
+  ([ADR 8](../adr/0008-words-and-categories.md)).
 - For a word in several categories the last item is Remove from that category,
   and only on the screen of a category: the word stays in its other categories.
   From Search such a word has neither item. A word in one category has Delete
@@ -231,6 +236,16 @@ inactive.
   progress are queue actions and work without a network; Known and Reset show a
   toast with Undo, Start learning and Don't learn this word only change the
   status, to Learning or Paused.
+
+## Search (16, 17)
+
+- Search runs over the words on the device, so it works without a network. How
+  a word is found and ranked is in [search](../design/search.md).
+- The query waits 150 ms after the last key and is kept in the address (`?q=`).
+- "Best match" shows ranks 1-2, "Close matches · ranked by similarity" ranks
+  3-5.
+- Nothing found (17): "Add … as a word" opens the word form with the term
+  filled in; it needs a connection.
 
 ## Import (20, 21, 23)
 
@@ -262,6 +277,10 @@ inactive.
   and its translation. When most rows have two filled columns, the two are the
   word and its translation; a row with more is an "extra columns" error, but in
   a comma list the extra parts join the translation, as an unquoted comma.
+- Word lists come from spreadsheets (tabs when copied), other apps (Anki,
+  Quizlet), notes written by hand ("word - translation") and old Windows tools
+  (cp1251). Import first took only the base format: each such list had to be
+  reworked by hand before import, and one broken quote failed the whole file.
 - Reading takes more than that (`internal/csvio`):
   - UTF-8 with or without a BOM, UTF-16, Windows-1251 and Windows-1252 (picked
     by whether the letters above ASCII stand inside Latin words);
@@ -291,7 +310,11 @@ inactive.
   the other rows are still imported. A text with no line of two fields is
   refused.
 - The preview says how the text was read when it is not the base format, for
-  example "Read as: separated by tabs · header row skipped".
+  example "Read as: separated by tabs · header row skipped", so a wrong guess
+  is seen before import. There is no choice of separator and columns: more
+  steps for the case that a guess and the preview already cover. The order of
+  the languages is not guessed from the letters: a wrong guess silently swaps
+  columns, and a header row covers the other order.
 - Under the preview are two switches. Study this category adds the category to
   Choose categories (02); it is on and inactive, with "Already in study" under
   its name, when the category is chosen there already. Start learning these

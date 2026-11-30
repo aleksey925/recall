@@ -5,14 +5,13 @@ Status: accepted.
 ## Context
 
 The client updates its local copy with a delta by `rev` (see
-[ADR 3](0003-offline-first-client.md)). The server sends a full snapshot only
-when `since` is below `min_rev` or above `rev`. When the database file is
-replaced (a new empty database, or a backup put back as the README says), its
-`rev` goes back. If it grows past the `rev` a device saw before that device
-syncs again, the device gets a delta: the rows it got from the old file stay on
-it forever. In development this showed every category twice on a phone, and the
-chosen categories reset, since the server skips actions on ids the user does
-not own.
+[ADR 3](0003-offline-mode.md)). The server sends a full snapshot only when
+`since` is below `min_rev` or above `rev`. When the database file is replaced
+(a new empty database, or a backup put back as the README says), its `rev` goes
+back. If it grows past the `rev` a device saw before that device syncs again,
+the device gets a delta: the rows it got from the old file stay on it forever.
+In development this showed every category twice on a phone, and the chosen
+categories reset, since the server skips actions on ids the user does not own.
 
 ## Decision
 
@@ -23,8 +22,9 @@ not own.
 
 ## Rejected options
 
-- Do nothing and sign out on every device after a restore: easy to forget, and
-  the result is hard to explain.
+- Do nothing (tried): in development a phone showed every category twice.
+  Signing out on every device after a restore fixes it, but is easy to forget,
+  and the result is hard to explain.
 - A random id of the database in the snapshot, a new id in each backup, and a
   device that sees another id drops its queue and its cached images: covers
   more, but needs changes in the backup, the API and the client for cases that

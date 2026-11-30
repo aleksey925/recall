@@ -4,9 +4,9 @@ Status: accepted.
 
 ## Context
 
-By [ADR 2](0002-review-steps.md) a reverse card is created on a Got it on the
-forward card in review, when `review_both_ways` is on. A person who learned in
-one direction and then turned both directions on saw no reverse cards: they
+By [ADR 2](0002-review-schedule.md) a reverse card is created on a Got it on
+the forward card in review, when `review_both_ways` is on. A person who learned
+in one direction and then turned both directions on saw no reverse cards: they
 came only after the next Got it on each word, and for a word with a long step
 that is weeks away. The person turned the mode on and expects to see it work.
 
@@ -20,12 +20,14 @@ that is weeks away. The person turned the mode on and expects to see it work.
 - `mastered` and `known` words get no reverse card: a learned word stays
   learned, whatever direction it was learned in.
 - The rules in `internal/srs` and `web/src/srs` do not change.
-  `review_both_ways` is saved only online
-  ([ADR 3](0003-offline-first-client.md)), and the device gets the new cards
-  with the changes of the save.
+  `review_both_ways` is saved only online ([ADR 3](0003-offline-mode.md)), and
+  the device gets the new cards with the changes of the save.
 
 ## Rejected options
 
+- Create a reverse card only on the next Got it on the forward card, as by ADR
+  2 alone (tried): the person saw no reverse cards, and for a word with a long
+  step they were weeks away.
 - Spread the new cards over several days: the person turned the mode on to
   study the reverse side now, and can stop a review at any time.
 - Due the next day, as after a Got it: the person would again see no change

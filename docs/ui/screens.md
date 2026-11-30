@@ -48,6 +48,9 @@ screens by these numbers.
   picture; only the last line is read by a screen reader. A field filled in by
   the browser or a password manager keeps `loginField` and `loginText`, not the
   browser's own autofill color.
+- Offline, the main screen shows "Offline", with "· N answers will sync later"
+  when answers wait. Online it shows nothing about the answers being sent: a
+  "Syncing…" line after each answer moved the whole screen down for a second.
 - The main screen has a logo instead of a large title: the bars mark 20px and
   "Recall" in Inter 800 22px, 9px apart, in the middle of the tab header. The
   colors are the tokens `logo` and `logoBar1` to `logoBar3`. The logo is not a
@@ -130,18 +133,20 @@ screens by these numbers.
   the same language sheet. A new language adds the built-in categories of its
   pairs; the categories of the old one stay.
 - Users who existed before the setting got Russian
-  ([ADR 15](../adr/0015-the-users-language-picks-the-built-in-categories.md)).
+  ([ADR 15](../adr/0015-the-users-language.md)).
 
 ## Settings (13)
 
 - Settings of the device change at once, also without a network, and reach the
   server later: Show new words first in, Daily goal, Show transcription, Speech
   rate and the speaker on the study screen
-  ([ADR 3](../adr/0003-offline-first-client.md)). I speak, Review mode and
-  Interval to become "Mastered" change how the server works, so they need a
-  network: without one they are inactive, and the screen shows "I speak, Review
-  mode and Interval to become “Mastered” need a network." The theme stays on
-  the device only.
+  ([ADR 3](../adr/0003-offline-mode.md)). I speak, Review mode and Interval to
+  become "Mastered" change how the server works, so they need a network
+  (turning Review mode to both directions adds at once the reverse cards of the
+  words already in review,
+  [ADR 12](../adr/0012-turning-on-both-directions.md)): without one they are
+  inactive, and the screen shows "I speak, Review mode and Interval to become
+  “Mastered” need a network." The theme stays on the device only.
 
 ## Study (03-07, 25, 26)
 
@@ -182,7 +187,13 @@ screens by these numbers.
 - Learn new shows the Learning words first, then New words while the words
   learned today and the Learning words are fewer than the daily goal (with the
   added words) plus 5. The 5 extra words keep other cards between the repeats
-  of a Show again word.
+  of a Show again word. New words come by the categories in the order they were
+  added to Choose categories, and inside a category in the order the words were
+  added.
+- Review shows the cards of the most overdue day first, and inside a day in a
+  random order that stays for the session. Two cards of one word do not follow
+  each other while another card is left. A reverse card is in Review only while
+  Review mode is both directions.
 - The top line of a card shows its status. A new word is New in `textFaint`, or
   Learning in `learning`. A review card shows "2nd review" in `review`, with no
   languages.
@@ -194,6 +205,8 @@ screens by these numbers.
   after the reveal on a card that starts with your language. Turning it on
   speaks the word on screen, if its side shows. Settings have no such switch.
   The button is a setting of the device, so it works without a network too.
+  Speech wakes up on the first `click` on the page, which iOS counts as a
+  gesture ([quirks](../quirks.md#ios-and-safari)).
 - The right side keeps one line: the centers of Undo and the card actions
   button are 24px from the right edge of the card, and the right edge of Listen
   is on the right edge of the card actions button.
@@ -212,7 +225,8 @@ screens by these numbers.
 - The bar of new words has one step per word of the goal and the added words. A
   step is a dash while a word gets at least 9px of the bar, a 4px dot while it
   gets at least 6px, and below that the steps turn into one line filled by
-  learned / total.
+  learned / total. A limit of 20 steps made the filled steps fewer than the
+  words learned.
 - No new words left: 📚; Choose categories and Review words.
 - Nothing to review: ⏰ (the `clock` category icon), "Words for review will
   show up in 26 minutes" (or "No words to review yet"), and how reviews work;
