@@ -458,3 +458,39 @@ test('words added past the daily goal stay after a reload', async ({page}, info)
     await patchSettings(page, {daily_goal: 10});
     await removeCategory(page, id);
 });
+
+test('the count of reviewed words stays after leaving the review screen', async ({page}, info) => {
+    // arrange
+    await signIn(page, 'erin');
+    const terms = ['πρωί', 'βράδυ'].map((term) => `${term} ${info.project.name}`);
+    const id = await seedCategory(page, `Reviewed ${info.project.name}`, terms.map((term) => [term, 'время']));
+    await page.evaluate(async (terms) => {
+        const me = await (await fetch('/api/me')).json();
+        const snap = await (await fetch('/api/offline/snapshot')).json();
+        const at = Math.floor(Date.now() / 1000) - 3600;
+        const actions = terms.map((term) => ({
+            id: crypto.randomUUID(), action: 'got', word_id: snap.words.find((w) => w.term === term).id, direction: 'fwd', at,
+        }));
+        await fetch('/api/actions', {
+            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf}, body: JSON.stringify({actions}),
+        });
+    }, terms);
+    await page.reload();
+    await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
+    await page.getByTestId('main-review').click();
+    await expect(page.getByTestId('card')).toBeVisible();
+    const count = async () => Number(/(\d+) words? reviewed/.exec(await page.getByTestId('study-count').innerText())?.[1]);
+    const before = await count();
+    await page.getByTestId('card-reveal').click();
+    await page.getByTestId('answer-got').click();
+    await expect(page.getByTestId('study-count')).toContainText(`${before + 1} `);
+
+    // act
+    await page.getByTestId('study-back').click();
+    await page.getByTestId('main-review').click();
+
+    // assert
+    await expect(page.getByTestId('card')).toBeVisible();
+    expect(await count()).toBe(before + 1);
+    await removeCategory(page, id);
+});

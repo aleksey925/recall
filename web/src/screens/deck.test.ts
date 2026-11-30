@@ -142,29 +142,22 @@ describe('Deck', () => {
     expect(deck.next('review', copy.state)).toBe('no-review');
   });
 
-  test('only Got it counts a review, and a missed card stays in the rest of the bar until it is got', () => {
+  test('a missed card stays in the rest of the bar until it is got', () => {
     // arrange
     const copy = copyWith([card(1), card(2)]);
     const deck = new Deck();
-    const seen: [number, number][] = [];
+    const seen: number[] = [];
 
     // act
     deck.answer(deck.next('review', copy.state) as Item, false, copy.state);
-    seen.push([deck.reviewed, deck.progress(1)]);
+    seen.push(deck.progress(0, 1));
     deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
-    seen.push([deck.reviewed, deck.progress(0)]);
+    seen.push(deck.progress(1, 0));
     deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
-    seen.push([deck.reviewed, deck.progress(0)]);
-    deck.undo();
-    seen.push([deck.reviewed, deck.progress(0)]);
+    seen.push(deck.progress(1, 0));
 
     // assert
-    expect(seen).toEqual([
-      [0, 0],
-      [1, 0.5],
-      [2, 1],
-      [1, 0.5],
-    ]);
+    expect(seen).toEqual([0, 0.5, 1]);
   });
 
   test('undo of Got it on a missed card puts it back in the pile', () => {

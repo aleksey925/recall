@@ -157,8 +157,12 @@ screens by these numbers.
   answer, which sets its next review; its repeats in the pile send nothing. No
   new words left and Nothing to review wait until the pile is empty. Daily goal
   reached does not: the words of the pile stay Learning and come first next
-  time. "N words reviewed" and the review bar count only Got it, also on a word
-  from the pile; a missed word stays in the rest of the bar until it is got.
+  time. "N words reviewed" counts the cards whose last answer since 4:00 was
+  Got it, from the local data, so it stays after leaving the screen and works
+  without a network. Got it on a word of the pile sends nothing, so such a word
+  is not counted until its next review. The review bar is these cards out of
+  them plus the due cards and the missed words of the pile, which stay in the
+  rest of the bar until they are got.
 - Learning is the set of words being learned. A new word gets in by Show again
   (the queue action `start`, sent only when the word is not Learning yet), by
   Start learning in the word actions, by the switch on a new word, or by Start

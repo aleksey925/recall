@@ -70,6 +70,17 @@ export function learnedToday(state: LocalState, now: Date = new Date()): number 
   return n;
 }
 
+export function reviewedToday(state: LocalState, now: Date = new Date()): number {
+  const start = dayStart(now).getTime() / 1000;
+  let n = 0;
+  for (const card of state.cards.values()) {
+    if (card.reps > 0 && card.last_review !== null && card.last_review >= start) {
+      n++;
+    }
+  }
+  return n;
+}
+
 function inStudy(state: LocalState, card: Card): boolean {
   return wordInStudy(state, card.word_id) && (card.direction === 'fwd' || state.settings.review_both_ways);
 }

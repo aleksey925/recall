@@ -7,7 +7,7 @@ import { card, category, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
 
 import { dayStart } from './day';
-import { allowedNewWords, dueCards, dueWordCount, learnedToday, newWords, nextReview, orderReview, whenText } from './queue';
+import { allowedNewWords, dueCards, dueWordCount, learnedToday, newWords, nextReview, orderReview, reviewedToday, whenText } from './queue';
 
 function copyWith(patch: Parameters<typeof snapshot>[0]) {
   const copy = new LocalCopy(applyAction);
@@ -154,6 +154,27 @@ describe('learnedToday', () => {
 
     // act & assert
     expect(learnedToday(state, now)).toBe(2);
+  });
+});
+
+describe('reviewedToday', () => {
+  test('counts cards whose last answer since 04:00 was Got it', () => {
+    // arrange
+    const start = dayStart(now).getTime() / 1000;
+    const state = copyWith({
+      categories: [category(1)],
+      words: [word(1, 1), word(2, 1), word(3, 1), word(4, 1)],
+      cards: [
+        card(1, { reps: 1, last_review: start + 10 }),
+        card(1, { direction: 'rev', state: 'mastered', reps: 3, last_review: start + 20 }),
+        card(2, { reps: 0, lapses: 1, last_review: start + 10 }),
+        card(3, { reps: 2, last_review: start - 10 }),
+        card(4, { reps: 0, learned_at: start + 10, last_review: start + 10 }),
+      ],
+    });
+
+    // act & assert
+    expect(reviewedToday(state, now)).toBe(2);
   });
 });
 

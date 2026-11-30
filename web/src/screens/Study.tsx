@@ -27,7 +27,7 @@ import { cardKey } from '../api/types';
 import { addedLimit, saveAddedLimit } from '../learn/added';
 import { newAction, undoAction } from '../learn/act';
 import { categoriesOf, categoryNames } from '../learn/categories';
-import { allowedNewWords, dueCards, dueWordCount, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, whenText } from '../learn/queue';
+import { allowedNewWords, dueCards, dueWordCount, isLearning, learnedToday, mixedReviewsPerNew, nextReview, orderReview, reviewedToday, whenText } from '../learn/queue';
 import { wordStatus } from '../learn/status';
 import { useDueTick } from '../learn/useDueTick';
 import targetIcon from '../icons/emoji/target.svg';
@@ -96,7 +96,6 @@ export function Study() {
 export class Deck {
   readonly seed = Math.floor(Math.random() * 2 ** 31);
   shown = 0;
-  reviewed = 0;
   sinceNew = 0;
   limit = addedLimit();
   answered = new Set<string>();
@@ -155,9 +154,6 @@ export class Deck {
       this.history.push({ item, action: start, outcome: 'again' });
       return start;
     }
-    if (item.kind === 'review' && good) {
-      this.reviewed++;
-    }
     if (item.retrain === true) {
       this.history.push({ item, action: null, outcome: 'skipped' });
       return null;
@@ -193,15 +189,12 @@ export class Deck {
     } else {
       this.answered.delete(key);
     }
-    if (entry.item.kind === 'review' && (entry.outcome === 'answered' || entry.outcome === 'skipped')) {
-      this.reviewed = Math.max(0, this.reviewed - 1);
-    }
     return entry;
   }
 
-  progress(due: number): number {
+  progress(reviewed: number, due: number): number {
     const missed = this.again.filter((a) => a.item.retrain === true).length;
-    return this.reviewed / Math.max(1, this.reviewed + due + missed);
+    return reviewed / Math.max(1, reviewed + due + missed);
   }
 
   private fresh(state: LocalState): number[] {
@@ -452,6 +445,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const reviewTotal = useMemo(() => dueCards(state).length, [state, tick]);
   const dueWords = useMemo(() => dueWordCount(state), [state, tick]);
   const learned = useMemo(() => learnedToday(state), [state, tick]);
+  const reviewed = useMemo(() => reviewedToday(state), [state, tick]);
   const activeKind = item?.kind ?? (current === 'no-review' || (current === null && mode === 'review') ? 'review' : 'new');
 
   return (
@@ -486,7 +480,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             <span data-testid="study-count">
               {activeKind === 'new'
                 ? `${learned} new ${learned === 1 ? 'word' : 'words'} learned`
-                : `${deck.reviewed} ${deck.reviewed === 1 ? 'word' : 'words'} reviewed`}
+                : `${reviewed} ${reviewed === 1 ? 'word' : 'words'} reviewed`}
             </span>
             <div className={st.progressTools}>
               <button
@@ -516,7 +510,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
             <GoalBar learned={learned} target={deck.target(state)} />
           ) : (
             <div className={st.reviewBar}>
-              <span style={{ transform: `scaleX(${deck.progress(reviewTotal)})` }} />
+              <span style={{ transform: `scaleX(${deck.progress(reviewed, reviewTotal)})` }} />
             </div>
           )}
         </>
