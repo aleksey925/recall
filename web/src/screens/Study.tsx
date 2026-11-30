@@ -112,7 +112,7 @@ export class Deck {
       return 'goal';
     }
     const pile = goal ? this.again.filter((a) => a.item.kind !== 'new') : this.again;
-    const dueAgain = pile.find((a) => a.at <= this.shown);
+    const dueAgain = pile.find((a) => a.at <= this.shown && a.item.wordId !== this.lastWord());
     if (dueAgain !== undefined) {
       return dueAgain.item;
     }
@@ -203,10 +203,17 @@ export class Deck {
   }
 
   private reviews(state: LocalState): Card[] {
-    return orderReview(
-      dueCards(state).filter((c) => !this.answered.has(cardKey(c.word_id, c.direction))),
-      this.seed,
-    );
+    const list = orderReview(dueCards(state), this.seed);
+    const other = list.findIndex((c) => c.word_id !== this.lastWord());
+    if (other <= 0) {
+      return list;
+    }
+    const [moved] = list.splice(other, 1) as [Card];
+    return [moved, ...list];
+  }
+
+  private lastWord(): number | undefined {
+    return this.history.at(-1)?.item.wordId;
   }
 }
 

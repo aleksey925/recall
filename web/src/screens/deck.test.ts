@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { LocalCopy } from '../offline/copy';
-import type { Card } from '../api/types';
+import type { Action, Card } from '../api/types';
+import { cardKey } from '../api/types';
 import { mixedReviewsPerNew } from '../learn/queue';
 import { card, category, settings, snapshot, study, word } from '../offline/testdata';
 import { applyAction } from '../srs/actions';
@@ -26,7 +27,19 @@ function copyWith(cards: Card[], goal = 10): LocalCopy {
   return copy;
 }
 
+function answerIn(deck: Deck, copy: LocalCopy, item: Item, good: boolean): Action | null {
+  const action = deck.answer(item, good, copy.state);
+  if (action !== null) {
+    copy.enqueue(action);
+  }
+  return action;
+}
+
 describe('Deck', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('learn mode shows new words until the goal', () => {
     // arrange
     const copy = new LocalCopy(applyAction);
@@ -124,16 +137,16 @@ describe('Deck', () => {
     const copy = copyWith([card(1), card(2), card(3), card(4), card(5)]);
     const deck = new Deck();
     const missed = deck.next('review', copy.state) as Item;
-    const kinds = [deck.answer(missed, false, copy.state)?.action];
+    const kinds = [answerIn(deck, copy, missed, false)?.action];
 
     // act
     for (let i = 0; i < 4; i++) {
-      kinds.push(deck.answer(deck.next('review', copy.state) as Item, true, copy.state)?.action);
+      kinds.push(answerIn(deck, copy, deck.next('review', copy.state) as Item, true)?.action);
     }
     const back = deck.next('review', copy.state);
-    kinds.push(deck.answer(back as Item, false, copy.state)?.action);
+    kinds.push(answerIn(deck, copy, back as Item, false)?.action);
     const again = deck.next('review', copy.state);
-    kinds.push(deck.answer(again as Item, true, copy.state)?.action);
+    kinds.push(answerIn(deck, copy, again as Item, true)?.action);
 
     // assert
     expect(back).toEqual({ ...missed, retrain: true });
@@ -149,15 +162,77 @@ describe('Deck', () => {
     const seen: number[] = [];
 
     // act
-    deck.answer(deck.next('review', copy.state) as Item, false, copy.state);
+    answerIn(deck, copy, deck.next('review', copy.state) as Item, false);
     seen.push(deck.progress(0, 1));
-    deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
+    answerIn(deck, copy, deck.next('review', copy.state) as Item, true);
     seen.push(deck.progress(1, 0));
-    deck.answer(deck.next('review', copy.state) as Item, true, copy.state);
+    answerIn(deck, copy, deck.next('review', copy.state) as Item, true);
     seen.push(deck.progress(1, 0));
 
     // assert
     expect(seen).toEqual([0, 0.5, 1]);
+  });
+
+  test('the other card of the word just answered does not come next while another word is due', () => {
+    // arrange
+    const sessions = Array.from({ length: 50 }, () => ({
+      deck: new Deck(),
+      copy: copyWith([card(1), card(1, { direction: 'rev' }), card(2), card(2, { direction: 'rev' })]),
+    }));
+    const firsts = sessions.map(({ deck, copy }) => deck.next('review', copy.state) as Item);
+    sessions.forEach(({ deck, copy }, i) => answerIn(deck, copy, firsts[i] as Item, true));
+
+    // act
+    const seconds = sessions.map(({ deck, copy }) => deck.next('review', copy.state) as Item);
+
+    // assert
+    expect(seconds.map((item, i) => item.wordId === (firsts[i] as Item).wordId)).toEqual(sessions.map(() => false));
+  });
+
+  test('the other card of the word just answered comes next when no other word is due', () => {
+    // arrange
+    const copy = copyWith([card(1), card(1, { direction: 'rev' })]);
+    const deck = new Deck();
+    const first = deck.next('review', copy.state) as Item;
+    answerIn(deck, copy, first, true);
+
+    // act
+    const next = deck.next('review', copy.state);
+
+    // assert
+    expect(next).toEqual({ ...first, direction: first.direction === 'fwd' ? 'rev' : 'fwd' });
+  });
+
+  test('a missed card does not come back right after the other card of its word', () => {
+    // arrange
+    const copy = copyWith([card(1, { direction: 'rev' }), card(2)]);
+    const deck = new Deck();
+    deck.again.push({ item: { kind: 'review', wordId: 1, direction: 'fwd', retrain: true }, at: 1 });
+    answerIn(deck, copy, { kind: 'review', wordId: 1, direction: 'rev' }, true);
+
+    // act
+    const next = deck.next('review', copy.state);
+
+    // assert
+    expect(next).toEqual({ kind: 'review', wordId: 2, direction: 'fwd' });
+  });
+
+  test('a card answered in the session comes back when it is due again', () => {
+    // arrange
+    vi.useFakeTimers();
+    const copy = copyWith([card(1)]);
+    const deck = new Deck();
+    const first = deck.next('review', copy.state) as Item;
+    answerIn(deck, copy, first, false);
+    answerIn(deck, copy, deck.next('review', copy.state) as Item, true);
+    const dueAt = copy.state.cards.get(cardKey(first.wordId, first.direction))?.due_at ?? 0;
+    vi.setSystemTime((dueAt + 1) * 1000);
+
+    // act
+    const next = deck.next('review', copy.state);
+
+    // assert
+    expect(next).toEqual(first);
   });
 
   test('undo of Got it on a missed card puts it back in the pile', () => {
