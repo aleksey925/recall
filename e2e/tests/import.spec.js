@@ -111,6 +111,26 @@ test('a new category for the import shows the chosen icon in the form and the pr
     await expect(page.getByTestId('import-summary').locator('img')).toHaveAttribute('src', /cat\.svg$/);
 });
 
+test('the category from the address wins over the category of the last import', async ({page}, info) => {
+    // arrange
+    const last = `Remembered ${info.project.name}`;
+    const wanted = `Addressed ${info.project.name}`;
+    await signIn(page, 'bob');
+    const lastId = await seedCategory(page, last, []);
+    const wantedId = await seedCategory(page, wanted, []);
+    await page.evaluate((id) => localStorage.setItem('recall.import.category', String(id)), lastId);
+    await page.goto('/vocabulary');
+    await expect(page.getByTestId('own-section')).toContainText(wanted);
+
+    // act
+    await page.goto(`/import?category=${wantedId}`);
+
+    // assert
+    await expect(page.getByTestId('import-existing')).toContainText(`${wanted} · Greek`);
+    await removeCategory(page, lastId);
+    await removeCategory(page, wantedId);
+});
+
 test('Start learning these words makes the words Learning and keeps its place, Study this category is locked once studied', async ({page}, info) => {
     // arrange
     const name = `Learn now ${info.project.name}`;

@@ -214,16 +214,14 @@ func (tx *Tx) startImported(user string, wordID int64, undo *importUndo) error {
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return err
 	}
+	next := Card{WordID: wordID, Direction: srs.Forward, Ease: srs.EaseStart}
 	var prev *Card
 	if err == nil && c.DeletedAt == nil {
-		if c.State != srs.StateQueued && c.State != srs.StatePaused || c.State == srs.StateQueued && c.Priority > 0 {
+		startable := c.State == srs.StatePaused || c.State == srs.StateQueued && c.Priority <= 0
+		if !startable {
 			return nil
 		}
-		prev = &c
-	}
-	next := Card{WordID: wordID, Direction: srs.Forward, Ease: srs.EaseStart}
-	if prev != nil {
-		next = *prev
+		prev, next = &c, c
 	}
 	next.State, next.Priority = srs.StateQueued, tx.now
 	if putErr := tx.PutCard(user, next); putErr != nil {

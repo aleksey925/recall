@@ -38,11 +38,15 @@ func seedQueue(t *testing.T, s *Store, categoryID int64) map[string]int64 {
 }
 
 func importRows() []ImportRow {
-	var rows []ImportRow
-	for i, term := range []string{"fresh", "paused", "later", "learning", "known", "added"} {
-		rows = append(rows, ImportRow{Line: i + 1, Fields: WordFields{Term: term, Translation: "tr"}, Rule: RuleUse})
+	rules := []struct{ term, rule string }{
+		{"fresh", RuleUse}, {"paused", RuleMerge}, {"later", RuleUpdate}, {"learning", RuleUse}, {"known", RuleUse},
+		{"added", RuleUse}, {"skipped", RuleSkip},
 	}
-	return append(rows, ImportRow{Line: 7, Fields: WordFields{Term: "skipped", Translation: "tr"}, Rule: RuleSkip})
+	var rows []ImportRow
+	for i, entry := range rules {
+		rows = append(rows, ImportRow{Line: i + 1, Fields: WordFields{Term: entry.term, Translation: "tr"}, Rule: entry.rule})
+	}
+	return rows
 }
 
 func queueStates(t *testing.T, s *Store, ids map[string]int64) map[string]queueState {
@@ -81,7 +85,7 @@ func TestImportStartLearningMakesPlacedWordsLearning(t *testing.T) {
 		"known":    {State: srs.StateReview},
 		"added":    {State: srs.StateQueued, Priority: now},
 	}, queueStates(t, s, ids))
-	assert.Equal(t, ImportSummary{CategoryID: c.ID, Added: 1, Used: 5, Skipped: 1}, sum)
+	assert.Equal(t, ImportSummary{CategoryID: c.ID, Added: 1, Used: 3, Updated: 2, Skipped: 1}, sum)
 }
 
 func TestImportWithoutStartLearningLeavesCards(t *testing.T) {
@@ -117,4 +121,24 @@ func TestUndoImportPutsStartedCardsBack(t *testing.T) {
 	// assert
 	assert.Equal(t, before, queueStates(t, s, ids))
 	assert.ElementsMatch(t, slices.Collect(maps.Values(ids)), wordsIn(t, s, c.ID))
+}
+
+func TestUndoImportKeepsACardChangedAfterIt(t *testing.T) {
+	// arrange
+	s, _ := newStore(t)
+	c := mkCategory(t, s, alice, "Verbs", "el")
+	ids := seedQueue(t, s, c.ID)
+	_, undoID := inTx2(t, s, func(tx *Tx) (ImportSummary, string, error) {
+		return tx.Import(alice, ImportTarget{CategoryID: c.ID}, importRows(), ImportOptions{StartLearning: true})
+	})
+	putCard(t, s, alice, ids["paused"], srs.Forward)
+	want := queueStates(t, s, ids)
+	want["later"] = queueState{State: srs.StateQueued, Priority: -5}
+	delete(want, "fresh")
+
+	// act
+	require.NoError(t, txErr(s, func(tx *Tx) error { return tx.Undo(alice, undoID) }))
+
+	// assert
+	assert.Equal(t, want, queueStates(t, s, ids))
 }

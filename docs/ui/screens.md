@@ -221,4 +221,5 @@ screens by these numbers.
   after the Show again words and leaves their queue; Undo shows the word again,
   but does not put it back in that queue.
 - Don't learn this word is the queue action `pause`: the word becomes Paused,
-  and Learn new does not show it until Start learning in the word actions.
+  and Learn new does not show it until Start learning in the word actions or
+  Start learning these words on import.
