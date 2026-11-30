@@ -2,12 +2,12 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Action, Snapshot } from '../api/types';
+import type { Action, Settings, Snapshot } from '../api/types';
 
 import { LocalCopy } from './copy';
 import { type CopyDB, openCopy, readAll, removeCopy } from './db';
 import { Sync } from './sync';
-import { snapshot } from './testdata';
+import { settings, snapshot } from './testdata';
 
 const answer: Action = { id: 'a1', action: 'got', word_id: 10, direction: 'fwd', at: 5 };
 
@@ -46,6 +46,24 @@ function serverAnswers(actionsStatus: number, pulled: Snapshot): void {
       ),
     ),
   );
+}
+
+function settingsServer(patchStatus: number): { stored: Settings } {
+  const server = { stored: { ...settings } };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init?: RequestInit) => {
+      if (path !== '/api/settings') {
+        return Promise.resolve(new Response(JSON.stringify(snapshot({ rev: 8, settings: server.stored }))));
+      }
+      if (patchStatus !== 200) {
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: 'validation', message: 'bad value' } }), { status: patchStatus }));
+      }
+      server.stored = { ...server.stored, ...(JSON.parse(String(init?.body)) as Partial<Settings>), rev: 8 };
+      return Promise.resolve(new Response(JSON.stringify({ changes: snapshot({ rev: 8, settings: server.stored }) })));
+    }),
+  );
+  return server;
 }
 
 describe('Sync', () => {
@@ -154,5 +172,47 @@ describe('Sync', () => {
     expect(dropped).toBe(true);
     expect(vi.mocked(fetch).mock.calls.map(([path]) => path)).not.toContain('/api/actions');
     expect(await queued()).toEqual([]);
+  });
+
+  test('a setting changed without a network applies at once and stays on the device', async () => {
+    // arrange
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('connection lost')));
+
+    // act
+    await sync.changeSettings({ auto_pronounce: true });
+    await sync.run();
+
+    // assert
+    expect(copy.state.settings.auto_pronounce).toBe(true);
+    expect((await readAll(db)).unsentSettings).toEqual({ auto_pronounce: true });
+  });
+
+  test('an unsent setting goes to the server and leaves the device once the server takes it', async () => {
+    // arrange
+    const server = settingsServer(200);
+    await sync.changeSettings({ auto_pronounce: true });
+
+    // act
+    await sync.run();
+
+    // assert
+    expect(server.stored.auto_pronounce).toBe(true);
+    expect(copy.state.settings).toEqual(server.stored);
+    expect(copy.unsentSettings).toEqual({});
+    expect((await readAll(db)).unsentSettings).toEqual({});
+  });
+
+  test('a setting the server rejects leaves the device and the server value comes back', async () => {
+    // arrange
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const server = settingsServer(400);
+    await sync.changeSettings({ daily_goal: 7 });
+
+    // act
+    await sync.run();
+
+    // assert
+    expect(copy.state.settings).toEqual(server.stored);
+    expect((await readAll(db)).unsentSettings).toEqual({});
   });
 });

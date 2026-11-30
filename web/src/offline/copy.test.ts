@@ -6,7 +6,7 @@ import { cardKey } from '../api/types';
 import type { Change, Progress } from '../srs/apply';
 
 import { LocalCopy } from './copy';
-import { card, category, snapshot, word } from './testdata';
+import { card, category, settings, snapshot, word } from './testdata';
 
 function bumpReps(progress: Progress, action: Action): Change | null {
   if (action.word_id === undefined) {
@@ -137,5 +137,33 @@ describe('LocalCopy', () => {
     // assert
     expect([...categories.keys()]).toEqual([1]);
     expect([...copy.state.categories.keys()]).toEqual([1, 2]);
+  });
+
+  test('an unsent setting stays on top of the settings the server sends', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    copy.applySnapshot(snapshot({ rev: 1, full: true }));
+    copy.changeSettings({ auto_pronounce: true });
+    const pulled = { ...settings, auto_pronounce: false, daily_goal: 25, rev: 2 };
+
+    // act
+    copy.applySnapshot(snapshot({ rev: 2, settings: pulled }));
+
+    // assert
+    expect(copy.state.settings).toEqual({ ...pulled, auto_pronounce: true });
+  });
+
+  test('a sent setting leaves the unsent ones, a change made while it was on its way stays', () => {
+    // arrange
+    const copy = new LocalCopy(bumpReps);
+    copy.changeSettings({ auto_pronounce: true, daily_goal: 20 });
+    const sent = copy.unsentSettings;
+    copy.changeSettings({ daily_goal: 25 });
+
+    // act
+    copy.settingsSent(sent);
+
+    // assert
+    expect(copy.unsentSettings).toEqual({ daily_goal: 25 });
   });
 });

@@ -1,6 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
-const {localCards, patchSettings, pendingCount, removeCategory, seedCategory} = require('../support/api');
+const {localCards, patchSettings, pendingCount, removeCategory, seedCategory, serverSettings} = require('../support/api');
 const {signIn} = require('../support/session');
 const {waitForWorker} = require('../support/worker');
 
@@ -378,6 +378,7 @@ test('the speaker on the study screen turns auto-pronounce on and off, and Setti
     // act & assert
     await speaker.click();
     await expect(speaker).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await serverSettings(page)).auto_pronounce).toBe(true);
     await page.reload();
     await expect(page.getByTestId('study-pronounce')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('study-pronounce').click();

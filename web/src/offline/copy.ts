@@ -1,4 +1,4 @@
-import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
+import type { Action, Card, Category, LocalSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { cardKey, isDeleted } from '../api/types';
 
 import type { Change, Progress } from '../srs/apply';
@@ -35,6 +35,8 @@ type Listener = () => void;
 export class LocalCopy {
   private baseCards = new Map<string, Card>();
   private baseStudy = new Map<number, StudyEntry>();
+  private serverSettings: Settings = defaultSettings;
+  private unsent: Partial<LocalSettings> = {};
   private listeners = new Set<Listener>();
   private readonly history = new Map<string, Change>();
   private current: LocalState;
@@ -66,10 +68,16 @@ export class LocalCopy {
 
   getState = (): LocalState => this.current;
 
+  get unsentSettings(): Partial<LocalSettings> {
+    return this.unsent;
+  }
+
   load(rows: StoredRows): void {
     const s = this.current;
     s.rev = rows.rev;
-    s.settings = rows.settings ?? defaultSettings;
+    this.serverSettings = rows.settings ?? defaultSettings;
+    this.unsent = rows.unsentSettings;
+    this.mergeSettings();
     s.categories = new Map(rows.categories.map((c) => [c.id, c]));
     s.words = new Map(rows.words.map((w) => [w.id, w]));
     this.baseCards = new Map(rows.cards.map((c) => [cardKey(c.word_id, c.direction), c]));
@@ -86,7 +94,8 @@ export class LocalCopy {
       this.baseCards = new Map();
       this.baseStudy = new Map();
     }
-    s.settings = snap.settings;
+    this.serverSettings = snap.settings;
+    this.mergeSettings();
     this.mergeRows(snap);
     s.rev = snap.rev;
     this.rebuild();
@@ -94,7 +103,8 @@ export class LocalCopy {
 
   applyChanges(snap: Snapshot, acked: readonly string[] = []): void {
     this.mergeRows(snap);
-    this.current.settings = snap.settings;
+    this.serverSettings = snap.settings;
+    this.mergeSettings();
     if (acked.length > 0) {
       const done = new Set(acked);
       this.current.queue = this.current.queue.filter((a) => !done.has(a.id));
@@ -112,10 +122,26 @@ export class LocalCopy {
     this.changed();
   }
 
+  changeSettings(patch: Partial<LocalSettings>): void {
+    this.unsent = { ...this.unsent, ...patch };
+    this.mergeSettings();
+    this.changed();
+  }
+
+  settingsSent(sent: Partial<LocalSettings>): void {
+    this.unsent = Object.fromEntries(Object.entries(this.unsent).filter(([key, v]) => sent[key as keyof LocalSettings] !== v));
+    this.mergeSettings();
+    this.changed();
+  }
+
   dropQueued(ids: readonly string[]): void {
     const done = new Set(ids);
     this.current.queue = this.current.queue.filter((a) => !done.has(a.id));
     this.rebuild();
+  }
+
+  private mergeSettings(): void {
+    this.current.settings = { ...this.serverSettings, ...this.unsent };
   }
 
   private mergeRows(snap: Snapshot): void {

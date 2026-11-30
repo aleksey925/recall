@@ -131,6 +131,14 @@ screens by these numbers.
   pairs; the categories of the old one stay.
 - Users who existed before the setting got Russian
   ([ADR 15](../adr/0015-the-users-language-picks-the-built-in-categories.md)).
+- Settings of the device change at once, also without a network, and reach the
+  server later: Show new words first in, Daily goal, Show transcription, Speech
+  rate and the speaker on the study screen
+  ([ADR 16](../adr/0016-settings-of-the-device-change-without-a-network.md)). I
+  speak, Review mode and Interval to become "Mastered" change how the server
+  works, so they need a network: without one they are inactive, and the screen
+  shows "I speak, Review mode and Interval to become “Mastered” need a
+  network." The theme stays on the device only.
 
 ## Study (03-07, 25, 26)
 
@@ -181,9 +189,8 @@ screens by these numbers.
   `textFaint` when off. When on, a word is spoken once per card, when its side
   in the word's language first shows: at once on a card that starts with it,
   after the reveal on a card that starts with your language. Turning it on
-  speaks the word on screen, if its side shows. The button changes at once and
-  takes no new press until the server answers. Settings have no such switch.
-  Without a network the button is inactive, like the settings.
+  speaks the word on screen, if its side shows. Settings have no such switch.
+  The button is a setting of the device, so it works without a network too.
 - The right side keeps one line: the centers of Undo and the card actions
   button are 24px from the right edge of the card, and the right edge of Listen
   is on the right edge of the card actions button.

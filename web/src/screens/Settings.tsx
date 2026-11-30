@@ -1,7 +1,7 @@
 import { Check } from '@phosphor-icons/react';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 
-import type { Settings as SettingsData } from '../api/types';
+import type { LocalSettings, Settings as SettingsData } from '../api/types';
 import { mutate } from '../api/vocab';
 import { langName } from '../langs';
 import { useLocal, useOnline, useSession, useSettings } from '../offline/hooks';
@@ -72,6 +72,10 @@ export function Settings() {
       toast(errorText(err));
     }
   };
+  const saveLocal = (patch: Partial<LocalSettings>) => {
+    setOpen(null);
+    void session.sync.changeSettings(patch);
+  };
 
   const picker = <T,>(key: Open, options: Choice<T>[], value: T, onPick: (v: T) => void, testId: string): ReactNode => (
     <Sheet open={open === key} onClose={() => setOpen(null)} testId={`${testId}-sheet`}>
@@ -94,7 +98,7 @@ export function Settings() {
   return (
     <>
       <BackHeader title={<span>{t.screens.settings}</span>} fallback="/menu" />
-      {!online && <OfflineNote text="Settings other than the theme are saved online." />}
+      {!online && <OfflineNote text="I speak, Review mode and Interval to become “Mastered” need a network." />}
       <Group label="Languages">
         <Row
           hint={value(settings.native_lang === '' ? 'Not set' : langName(settings.native_lang))}
@@ -111,20 +115,20 @@ export function Settings() {
         </Row>
       </Group>
       <Group label="Learning">
-        <Row hint={value(sideOptions.find((o) => o.value === settings.new_side_first)?.label ?? '')} onClick={() => setOpen('side')} disabled={!online}>
+        <Row hint={value(sideOptions.find((o) => o.value === settings.new_side_first)?.label ?? '')} onClick={() => setOpen('side')}>
           Show new words first in
         </Row>
         <Row hint={value(reviewOptions.find((o) => o.value === settings.review_both_ways)?.label ?? '')} onClick={() => setOpen('review')} disabled={!online}>
           Review mode
         </Row>
-        <Row hint={value(String(settings.daily_goal))} onClick={() => setOpen('goal')} disabled={!online} testId="settings-goal">
+        <Row hint={value(String(settings.daily_goal))} onClick={() => setOpen('goal')} testId="settings-goal">
           Daily goal (new words)
         </Row>
         <Row hint={value(`${settings.mastered_days} days`)} onClick={() => setOpen('mastered')} disabled={!online}>
           Interval to become “Mastered”
         </Row>
         <Row
-          end={<Switch checked={settings.show_transcription} onChange={(v) => void save({ show_transcription: v })} disabled={!online} label="Show transcription" />}
+          end={<Switch checked={settings.show_transcription} onChange={(v) => saveLocal({ show_transcription: v })} label="Show transcription" />}
         >
           Show transcription
         </Row>
@@ -141,12 +145,11 @@ export function Settings() {
             max={1.5}
             step={0.1}
             value={rate}
-            disabled={!online}
             className={s.slider}
             aria-label="Speech rate"
             onChange={(e) => setRate(Number(e.target.value))}
-            onPointerUp={() => rate !== settings.speech_rate && void save({ speech_rate: Math.round(rate * 10) / 10 })}
-            onKeyUp={() => rate !== settings.speech_rate && void save({ speech_rate: Math.round(rate * 10) / 10 })}
+            onPointerUp={() => rate !== settings.speech_rate && saveLocal({ speech_rate: Math.round(rate * 10) / 10 })}
+            onKeyUp={() => rate !== settings.speech_rate && saveLocal({ speech_rate: Math.round(rate * 10) / 10 })}
           />
         </div>
       </Group>
@@ -167,9 +170,9 @@ export function Settings() {
         setThemeChoice(v);
         setOpen(null);
       }, 'theme')}
-      {picker('side', sideOptions, settings.new_side_first, (v) => void save({ new_side_first: v }), 'side')}
+      {picker('side', sideOptions, settings.new_side_first, (v) => saveLocal({ new_side_first: v }), 'side')}
       {picker('review', reviewOptions, settings.review_both_ways, (v) => void save({ review_both_ways: v }), 'review')}
-      {picker('goal', goalOptions, settings.daily_goal, (v) => void save({ daily_goal: v }), 'goal')}
+      {picker('goal', goalOptions, settings.daily_goal, (v) => saveLocal({ daily_goal: v }), 'goal')}
       {picker('mastered', masteredOptions, settings.mastered_days, (v) => void save({ mastered_days: v }), 'mastered')}
     </>
   );

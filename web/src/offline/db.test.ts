@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { openDB } from 'idb';
 
-import { addToQueue, applySnapshot, type CopyDB, dbName, openCopy, readAll, removeCopy, removeFromQueue } from './db';
+import { addToQueue, applySnapshot, type CopyDB, dbName, openCopy, readAll, removeCopy, removeFromQueue, saveUnsentSettings } from './db';
 import { card, category, snapshot, study, word } from './testdata';
 
 let db: CopyDB | undefined;
@@ -41,6 +41,7 @@ describe('applySnapshot', () => {
     expect(await readAll(copy)).toEqual({
       rev: 5,
       settings: snap.settings,
+      unsentSettings: {},
       categories: snap.categories,
       words: snap.words,
       study: snap.study_set,
@@ -111,6 +112,20 @@ describe('applySnapshot', () => {
     expect(rows.categories).toEqual([category(2)]);
     expect(rows.words).toEqual([]);
     expect(rows.queue.map((a) => a.id)).toEqual(['a1']);
+  });
+
+  test('a full snapshot keeps the unsent settings', async () => {
+    // arrange
+    const copy = await fresh();
+    const unsent = { auto_pronounce: true, daily_goal: 20 };
+    await applySnapshot(copy, snapshot({ rev: 5, full: true }));
+    await saveUnsentSettings(copy, unsent);
+
+    // act
+    await applySnapshot(copy, snapshot({ rev: 9, full: true }));
+
+    // assert
+    expect((await readAll(copy)).unsentSettings).toEqual(unsent);
   });
 
   test('changes of a write keep the rev of the copy', async () => {

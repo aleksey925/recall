@@ -1,9 +1,10 @@
 import { type DBSchema, deleteDB, type IDBPDatabase, type IDBPObjectStore, openDB, type StoreNames } from 'idb';
 
-import type { Action, Card, Category, Settings, Snapshot, StudyEntry, Word } from '../api/types';
+import type { Action, Card, Category, LocalSettings, Settings, Snapshot, StudyEntry, Word } from '../api/types';
 import { isDeleted } from '../api/types';
 
 const schemaVersion = 3;
+const unsentSettingsKey = 'unsent_settings';
 
 type QueuedAction = Action & { seq?: number };
 
@@ -24,6 +25,7 @@ type CardStore = IDBPObjectStore<CopySchema, ArrayLike<StoreNames<CopySchema>>, 
 export interface StoredRows {
   rev: number | null;
   settings: Settings | null;
+  unsentSettings: Partial<LocalSettings>;
   categories: Category[];
   words: Word[];
   study: StudyEntry[];
@@ -66,9 +68,10 @@ export async function removeCopy(user: string): Promise<void> {
 
 export async function readAll(db: CopyDB): Promise<StoredRows> {
   const tx = db.transaction(['meta', ...dataStores, 'queue'] as const, 'readonly');
-  const [rev, settings, categories, words, study, cards, queue] = await Promise.all([
+  const [rev, settings, unsent, categories, words, study, cards, queue] = await Promise.all([
     tx.objectStore('meta').get('rev'),
     tx.objectStore('settings').get('settings'),
+    tx.objectStore('meta').get(unsentSettingsKey),
     tx.objectStore('categories').getAll(),
     tx.objectStore('words').getAll(),
     tx.objectStore('study_set').getAll(),
@@ -79,6 +82,7 @@ export async function readAll(db: CopyDB): Promise<StoredRows> {
   return {
     rev: typeof rev === 'number' ? rev : null,
     settings: settings ?? null,
+    unsentSettings: (unsent ?? {}) as Partial<LocalSettings>,
     categories,
     words,
     study,
@@ -159,6 +163,10 @@ export async function removeFromQueue(db: CopyDB, ids: readonly string[]): Promi
     }
   }
   await tx.done;
+}
+
+export async function saveUnsentSettings(db: CopyDB, unsent: Partial<LocalSettings>): Promise<void> {
+  await setMeta(db, unsentSettingsKey, unsent);
 }
 
 export async function setMeta(db: CopyDB, key: string, value: unknown): Promise<void> {

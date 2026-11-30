@@ -64,4 +64,8 @@ async function patchSettings(page, patch) {
     }, patch);
 }
 
-module.exports = {seedCategory, removeCategory, localCards, pendingCount, patchSettings};
+async function serverSettings(page) {
+    return page.evaluate(async () => (await (await fetch('/api/offline/snapshot')).json()).settings);
+}
+
+module.exports = {seedCategory, removeCategory, localCards, pendingCount, patchSettings, serverSettings};

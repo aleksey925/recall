@@ -21,7 +21,7 @@ import {
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-import { imageURL, mutate, undoOf, vocab } from '../api/vocab';
+import { imageURL, undoOf, vocab } from '../api/vocab';
 import type { Action, Card, Category, Direction, Word } from '../api/types';
 import { cardKey } from '../api/types';
 import { addedLimit, saveAddedLimit } from '../learn/added';
@@ -268,7 +268,6 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
   const [copyOf, setCopyOf] = useState<number | null>(null);
   const [serial, setSerial] = useState(0);
   const [pressed, setPressed] = useState<boolean | null>(null);
-  const [sending, setSending] = useState<boolean | null>(null);
   const cardNode = useRef<HTMLDivElement>(null);
   const animateIn = useRef(false);
   const busy = useRef(false);
@@ -375,20 +374,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
     after(holdMs, () => after(cardNode.current === null ? 0 : flyOut(cardNode.current, side), commit));
   };
 
-  const pronounce = sending ?? state.settings.auto_pronounce;
-  const togglePronounce = async () => {
-    if (sending !== null) {
-      return;
-    }
-    setSending(!pronounce);
-    try {
-      await mutate(session, 'PATCH', '/api/settings', { auto_pronounce: !pronounce });
-    } catch (err) {
-      toast(errorText(err));
-    } finally {
-      setSending(null);
-    }
-  };
+  const pronounce = state.settings.auto_pronounce;
   const undo = async () => {
     if (busy.current) {
       return;
@@ -488,8 +474,7 @@ function Session({ mode, deck }: { mode: Mode; deck: Deck }) {
                 className={pronounce ? st.undo : `${st.undo} ${st.soundOff}`}
                 aria-label="Auto-pronounce words"
                 aria-pressed={pronounce}
-                disabled={!online}
-                onClick={() => void togglePronounce()}
+                onClick={() => void session.sync.changeSettings({ auto_pronounce: !pronounce })}
                 data-testid="study-pronounce"
               >
                 {pronounce ? <SpeakerHigh size={24} /> : <SpeakerSlash size={24} />}

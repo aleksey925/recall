@@ -1,8 +1,8 @@
 import { ApiError, getSnapshot, NetworkError, requestJSON, withFreshCsrf } from '../api/client';
-import type { Action, Snapshot } from '../api/types';
+import type { Action, LocalSettings, Snapshot } from '../api/types';
 
 import type { LocalCopy } from './copy';
-import { addToQueue, applySnapshot, type CopyDB, readAll, removeFromQueue } from './db';
+import { addToQueue, applySnapshot, type CopyDB, readAll, removeFromQueue, saveUnsentSettings } from './db';
 import { channelName } from './keys';
 import { ping } from './net';
 
@@ -96,8 +96,19 @@ export class Sync {
     await addToQueue(this.db, action);
     this.set({ pending: this.copy.state.queue.length });
     this.announce();
+    this.sendSoon();
+  }
+
+  private sendSoon(): void {
     clearTimeout(this.sendTimer);
     this.sendTimer = setTimeout(() => void this.run(), sendDelay);
+  }
+
+  async changeSettings(patch: Partial<LocalSettings>): Promise<void> {
+    this.copy.changeSettings(patch);
+    await saveUnsentSettings(this.db, this.copy.unsentSettings);
+    this.announce();
+    this.sendSoon();
   }
 
   async flush(): Promise<void> {
@@ -128,6 +139,7 @@ export class Sync {
   private async round(): Promise<void> {
     try {
       await this.send();
+      await this.sendSettings();
       await this.pull();
       this.failures = 0;
       this.set({ online: true, status: 'idle' });
@@ -136,6 +148,25 @@ export class Sync {
     } catch (error) {
       this.failed(error);
     }
+  }
+
+  private async sendSettings(): Promise<void> {
+    const sent = this.copy.unsentSettings;
+    if (Object.keys(sent).length === 0) {
+      return;
+    }
+    try {
+      const res = await withFreshCsrf(() => requestJSON<{ changes: Snapshot }>('PATCH', '/api/settings', sent));
+      await this.applyChanges(res.changes);
+    } catch (error) {
+      if (!rejected(error)) {
+        throw error;
+      }
+      console.error('the server rejected settings', error);
+    }
+    this.copy.settingsSent(sent);
+    await saveUnsentSettings(this.db, this.copy.unsentSettings);
+    this.announce();
   }
 
   private async send(): Promise<void> {

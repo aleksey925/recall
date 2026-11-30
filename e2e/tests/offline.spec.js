@@ -1,6 +1,6 @@
 const {expect, test} = require('@playwright/test');
 
-const {pendingCount, seedCategory} = require('../support/api');
+const {patchSettings, pendingCount, seedCategory, serverSettings} = require('../support/api');
 const {signIn} = require('../support/session');
 const {waitForWorker} = require('../support/worker');
 
@@ -80,23 +80,47 @@ test('two tabs change at the same time and both see the result', async ({page, c
     }
 });
 
-test('settings are saved on the server and need a network', async ({page, context}) => {
+test('settings of the device change without a network and reach the server when it is back', async ({page, context}) => {
+    // arrange
     await signIn(page);
     await page.goto('/settings');
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await expect(page.getByTestId('settings-native')).toBeDisabled();
 
+    // act
     await page.getByTestId('settings-goal').click();
     await page.getByTestId('goal-15').click();
     await expect(page.getByTestId('settings-goal')).toContainText('15');
-    const snap = await page.evaluate(() => fetch('/api/offline/snapshot').then((r) => r.json()));
-    expect(snap.settings.daily_goal).toBe(15);
-
-    await context.setOffline(true);
-    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-    await expect(page.getByTestId('settings-goal')).toBeDisabled();
-    await expect(page.getByTestId('settings-theme')).toBeEnabled();
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    await page.getByTestId('settings-goal').click();
-    await page.getByTestId('goal-10').click();
-    await expect(page.getByTestId('settings-goal')).toContainText('10');
+
+    // assert
+    await expect.poll(async () => (await serverSettings(page)).daily_goal, {timeout: 15_000}).toBe(15);
+    await expect(page.getByTestId('settings-native')).toBeEnabled();
+    await expect(page.getByTestId('settings-theme')).toBeEnabled();
+    await patchSettings(page, {daily_goal: 10});
+});
+
+test('the speaker on the study screen turns off without a network and the change reaches the server when it is back', async ({page, context}, info) => {
+    // arrange
+    await signIn(page, 'erin');
+    await seedCategory(page, `Quiet ${info.project.name}`, [[`σιωπή ${info.project.name}`, 'тишина']]);
+    await patchSettings(page, {auto_pronounce: true});
+    await page.reload();
+    await expect(page.getByTestId('main-choose')).toContainText(/[1-9]\d* categor(y|ies) chosen/);
+    await page.getByTestId('main-learn').click();
+    const speaker = page.getByTestId('study-pronounce');
+    await expect(speaker).toHaveAttribute('aria-pressed', 'true');
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+
+    // act
+    await speaker.click();
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+    // assert
+    await expect.poll(async () => (await serverSettings(page)).auto_pronounce, {timeout: 15_000}).toBe(false);
 });
